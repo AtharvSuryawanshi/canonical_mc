@@ -1,11 +1,11 @@
 // The pooled Yang front, slowly swinging (slide "The front"). Canvas 2D via plot3d.js; data in assets/front_data.js
-// (build_figs.py front): 573 networks of the 4 NSGA-III searches, the 4 points (5-seed means), and the smoothed
+// (build_figs.py front): 861 networks of the 5 NSGA-III searches, the 4 points (5-seed means), and the smoothed
 // worst-task-accuracy surface that the next slide's top view contours. Drag to turn it by hand.
 (function () {
   const tick = v => ({ v, label: String(v) });
   const CFG = {
-    X: [-2.85, -0.2], Y: [-2.75, -1.3], Z: [0.6, 1.0],
-    XT: [-2.5, -2, -1.5, -1, -0.5].map(tick), YT: [-2.6, -2.2, -1.8].map(tick),
+    X: [-3.35, -0.2], Y: [-2.85, -1.3], Z: [0.6, 1.0],
+    XT: [-3, -2.5, -2, -1.5, -1, -0.5].map(tick), YT: [-2.8, -2.4, -2, -1.6].map(tick),
     ZT: [0.6, 0.7, 0.8, 0.9, 1.0].map(v => ({ v, label: v.toFixed(1) })),
     xTitle: "rate cost (log₁₀)", yTitle: "synaptic cost (log₁₀)", zTitle: "worst-task accuracy",
     aspect: [1, 1, 0.66], margin: { l: 30, r: 104, t: 8, b: 62 },

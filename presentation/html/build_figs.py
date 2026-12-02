@@ -1,10 +1,10 @@
 """Optional interactive extras for the deck appendix (slides.qmd), from the same data as the PDF figures.
 
-  _front3d.qmd            rotatable 3D front (4 NSGA-III searches pooled), hover = one network; the 4 points as stars
+  _front3d.qmd            rotatable 3D front (5 NSGA-III searches pooled), hover = one network; the 4 points as stars
   _auc.qmd                like-to-like AUC table, 4 connection types x 4 points (mean over 5 seeds), colour-coded
   assets/plotly.min.js    plotly.js, loaded once by the deck (inlined by Quarto: works offline)
-  assets/nsga_data.js     data for the NSGA-III animation (nsga_anim.js): generations 0 and 1 of the ms1 search
-  assets/front_data.js    data for the rotating front (front_anim.js): 4 searches pooled, the 4 points, the surface
+  assets/nsga_data.js     data for the NSGA-III animation (nsga_anim.js): all 6 generations of Filippo's p48g6 search
+  assets/front_data.js    data for the rotating front (front_anim.js): 5 searches pooled, the 4 points, the surface
   assets/l2l_data.js      data for the like-to-like animation (l2l_anim.js): the slide-15 example network
 
     python presentation/html/build_figs.py [nsga] [front] [l2l]   (cmc_env, repo root; plotly; names = only those)
@@ -20,7 +20,7 @@ from matplotlib import colormaps, colors
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "results/scripts"))
-from front_yang import POINTS, load_front, load_points  # noqa: E402
+from front_yang import POINTS, SEARCHES, load_front, load_points  # noqa: E402
 from talk_style import LABEL  # noqa: E402
 
 OUT = HERE / "assets"
@@ -31,7 +31,8 @@ CSCALE = [[i / 10, colors.to_hex(RDYLGN(i / 10))] for i in range(11)]
 
 
 def hover(d):
-    return [f"{r.run} · budgets rate {r.rate_budget:.3g}, synaptic {r.conn_budget:.3g}<br>"
+    search = {r: f"search {i + 1}" for i, r in enumerate(SEARCHES)}
+    return [f"{search[r.run]} · budgets rate {r.rate_budget:.3g}, synaptic {r.conn_budget:.3g}<br>"
             f"worst-task accuracy <b>{r.z:.2f}</b><br>rate cost {r.metabolic_cost:.3g} · synaptic cost "
             f"{r.wiring_cost:.3g} · {100 * r.conn_frac:.1f}% synapses kept" for r in d.itertuples()]
 
@@ -97,23 +98,55 @@ def auc_table():
     print("->", HERE / "_auc.qmd")
 
 
+NSGA_RUN = "runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang"
+
+
 def nsga_data():
-    """Generations 0 and 1 of the real ms1 search, as anim_nsga3.py uses them: budgets (before training), reached
-    costs (after), worst-task accuracy and its RdYlGn colour, feasibility, front of gen 0 and of gens 0 + 1."""
+    """All 6 generations of one real search (NSGA_RUN, 288 networks) for nsga_anim.js: per network its generation,
+    budgets (log, before training), reached costs (log), worst-task accuracy, k = bit G set if it is in the population
+    NSGA-III kept after generation G, f = bit G set if it is on the front of generations 0..G.
+    The kept populations are not stored by cmc.moo: the search is replayed with pymoo from runs.csv (ask() is
+    deterministic given the seed and what was told, as for resuming), checking every asked genome is the stored one."""
     import json
-    from anim_nsga3 import front1, load
-    d = load()
-    g0 = d[d.generation == 0].reset_index(drop=True)
-    both = d[d.generation <= 1].reset_index(drop=True)
-    f0, fb = front1(g0), front1(both)
-    rows = []
-    for i, r in both.iterrows():
-        rows.append(dict(g=int(r.generation), bx=round(r.bx, 4), by=round(r.by, 4), rx=round(r.rx, 4),
-                         ry=round(r.ry, 4), acc=round(r.acc, 4), col=colors.to_hex(RDYLGN(r.acc)),
-                         ok=bool(r.acc >= 0.6), f0=bool(i < len(g0) and f0[i]), fb=bool(fb[i])))
+    from pymoo.algorithms.moo.nsga3 import NSGA3
+    from pymoo.core.duplicate import DefaultDuplicateElimination
+    from pymoo.core.evaluator import Evaluator
+    from pymoo.core.problem import Problem
+    from pymoo.problems.static import StaticProblem
+    from pymoo.util.ref_dirs import get_reference_directions
+    from cmc.front import pareto_mask
+    from cmc.moo import genome_key
+    a = json.loads((REPO / NSGA_RUN / "summary.json").read_text())["args"]
+    d = pd.read_csv(REPO / NSGA_RUN / "runs.csv").sort_values(["generation", "index"]).reset_index(drop=True)
+    d["key"] = [genome_key((u, v)) for u, v in zip(d.x0, d.x1)]
+    row = {k: i for i, k in enumerate(d.key)}
+    obj = np.c_[1 - d.min_task_acc, np.log10(d.metabolic_cost), np.log10(d.wiring_cost)]
+    problem = Problem(n_var=2, n_obj=3, n_ieq_constr=1, xl=np.log10([a["rate_budget_min"], a["conn_budget_min"]]),
+                      xu=np.log10([a["rate_budget_max"], a["conn_budget_max"]]))
+    alg = NSGA3(ref_dirs=get_reference_directions("das-dennis", 3, n_partitions=a["n_partitions"]),
+                pop_size=a["pop_size"], eliminate_duplicates=DefaultDuplicateElimination(epsilon=a["dedup_eps"]))
+    alg.setup(problem, termination=("n_gen", a["n_gen"]), seed=a["moo_seed"], verbose=False)
+    kept, front, g = np.zeros(len(d), int), np.zeros(len(d), int), 0
+    while alg.has_next():
+        pop = alg.ask()
+        idx = [row[genome_key(x)] for x in pop.get("X")]
+        assert (d.generation[idx] == g).all(), f"replay differs from {NSGA_RUN} at generation {g}"
+        G = (a["feasible_min_task_acc"] - d.min_task_acc[idx].to_numpy())[:, None]
+        Evaluator().eval(StaticProblem(problem, F=obj[idx], G=G), pop)
+        alg.tell(infills=pop)
+        kept[[row[genome_key(x)] for x in alg.pop.get("X")]] |= 1 << g
+        sub = np.where((d.generation <= g) & (d.min_task_acc >= a["feasible_min_task_acc"]))[0]
+        front[sub[pareto_mask(d.loc[sub, ["min_task_acc", "metabolic_cost", "wiring_cost"]].to_numpy(),
+                              maximize=(True, False, False))]] |= 1 << g
+        g += 1
+    L = lambda v: round(float(np.log10(v)), 4)
+    rows = [dict(g=int(r.generation), bx=round(r.x0, 4), by=round(r.x1, 4), rx=L(r.metabolic_cost),
+                 ry=L(r.wiring_cost), a=round(r.min_task_acc, 4), k=int(kept[i]), f=int(front[i]))
+            for i, r in d.iterrows()]
     (OUT / "nsga_data.js").write_text("window.NSGA_DATA = " + json.dumps(rows, separators=(",", ":")) + ";\n",
                                       encoding="utf-8")
-    print("->", OUT / "nsga_data.js", f"({len(rows)} networks, front gen 0: {int(f0.sum())}, gens 0+1: {int(fb.sum())})")
+    print("->", OUT / "nsga_data.js", f"({len(rows)} networks, {g} generations, front per generation:",
+          [int((front >> j & 1).sum()) for j in range(g)], ")")
 
 
 def front_data(n=44):

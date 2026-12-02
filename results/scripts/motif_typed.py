@@ -50,6 +50,13 @@ MOTIFS = {
     "loop_inh": ("inhibition\nonto sender", {"E1": ("E", *TRI["a"]), "E2": ("E", *TRI["b"]), "I": ("I", *TRI["c"])},
                  [("E1", "E2", 0), ("E2", "I", 0), ("I", "E1", 0)]),
 }
+# the two motifs used only across the front (front_all.py motifs9; motif9_front_map.py)
+EXTRA = {
+    "shared_inh": ("shared\ninhibition", {"E1": ("E", *TRI["a"]), "E2": ("E", *TRI["b"]), "I": ("I", *TRI["c"])},
+                   [("I", "E1", 0), ("I", "E2", 0)]),
+    "e_clust": ("clustered\nE triad", {"E1": ("E", *TRI["a"]), "E2": ("E", *TRI["b"]), "E3": ("E", *TRI["c"])},
+                [("E1", "E2", 1), ("E2", "E1", 1), ("E1", "E3", 0), ("E2", "E3", 0)]),
+}
 
 
 def offsum(X):
@@ -112,7 +119,7 @@ def compute():
 
 def draw_motif(ax, key, r=0.17, lw=1.1, font=7, head=1.0):
     """Nodes coloured by type (E blue, I red); edges in the sender's colour, arrowhead from E, bar from I."""
-    _, nodes, edges = MOTIFS[key]
+    _, nodes, edges = {**MOTIFS, **EXTRA}[key]
     for name, (t, x, y) in nodes.items():
         ax.add_patch(Circle((x, y), r, color=E_COL if t == "E" else I_COL, zorder=3, lw=0))
         ax.text(x, y, name, ha="center", va="center", color="white", fontsize=font, zorder=4)

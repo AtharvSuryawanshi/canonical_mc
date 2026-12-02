@@ -1,8 +1,10 @@
-"""Talk figures of the Yang-battery front (slides 11-12): the 4 NSGA-III searches pooled, with the 4 points of the
+"""Talk figures of the Yang-battery front (slides 12-13): the 5 NSGA-III searches pooled, with the 4 points of the
 front run (control, rate, synaptic, both constraints; 5 seeds each) on it.
 
-Front: runs/moo/dale_all_nsga3_budget_p48g3_fanin_150k_yang_fullgpu_{ms1,ms2,ext_ms3,ext_ms4} (573 networks; feasible
-= worst-task accuracy >= 0.6; Pareto over feasible on (accuracy max, log rate cost min, log synaptic cost min)).
+Front: runs/moo/dale_all_nsga3_budget_p48g3_fanin_150k_yang_fullgpu_{ms1,ms2,ext_ms3,ext_ms4} (573 networks) and
+Filippo's runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang (288; 6 generations, rate budget down to 0.0003): 861
+networks, all training seed 0, same settings; feasible = worst-task accuracy >= 0.6; Pareto over feasible on (accuracy
+max, log rate cost min, log synaptic cost min).
 Points: fig_tv_ei_fanin.RUNS["front"].
 
     python results/scripts/front_yang.py [frames top summary]      (default: all)
@@ -21,16 +23,16 @@ from cmc.front import FEASIBLE_MIN_TASK_ACC, pareto_mask
 from fig_tv_ei_fanin import COLORS, RUNS
 from talk_style import LABEL, OUT, REPO, save
 
-SEARCHES = [f"runs/moo/dale_all_nsga3_budget_p48g3_fanin_150k_yang_fullgpu_{t}"
-            for t in ("ms1", "ms2", "ext_ms3", "ext_ms4")]
+SEARCHES = {t: f"runs/moo/dale_all_nsga3_budget_p48g3_fanin_150k_yang_fullgpu_{t}"
+            for t in ("ms1", "ms2", "ext_ms3", "ext_ms4")}
+SEARCHES["p48g6"] = "runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang"
 POINTS = ["control", "firing", "wiring", "both"]
 ACC = plt.get_cmap("RdYlGn")                       # accuracy colour, always 0 (red) - 1 (green)
 X_LAB, Y_LAB = "rate cost (log$_{10}$)", "synaptic cost (log$_{10}$)"
 
 
 def load_front():
-    d = pd.concat([pd.read_csv(REPO / r / "runs.csv").assign(run=r.rsplit("_", 1)[-1]) for r in SEARCHES],
-                  ignore_index=True)
+    d = pd.concat([pd.read_csv(REPO / r / "runs.csv").assign(run=t) for t, r in SEARCHES.items()], ignore_index=True)
     d["x"], d["y"], d["z"] = np.log10(d.metabolic_cost), np.log10(d.wiring_cost), d.min_task_acc
     d["feasible"] = d.z >= FEASIBLE_MIN_TASK_ACC
     d["pareto"] = False
