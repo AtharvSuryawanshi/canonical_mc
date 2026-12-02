@@ -1,0 +1,38 @@
+#!/bin/bash
+# CPU-only variant of slurm/front_all_cluster.sjob, for when the GPU nodes are full: only the `lesion` part (or any
+# --parts passed after the script name, last flag wins), on cpu-big (cpu-parallel caps a job at 5 GB), JOBS worker processes x THREADS torch threads
+# per array task. Same results as --device cuda; finished networks are skipped, so tasks can be resubmitted/mixed.
+# Submit from the repo root (~/canonical_mc):
+#   RUNS_ROOT=$HOME/cmc_slim sbatch --array=0 slurm/front_all_cluster_cpu.sjob --n-shards 1 --limit 2        (test)
+#   RUNS_ROOT=$HOME/cmc_slim sbatch --array=0-60 slurm/front_all_cluster_cpu.sjob --n-shards 61              (all 490)
+# Limits here: QOS standard 512 CPUs and 400G per user; cpu-big at most 10 running jobs per user.
+
+#SBATCH -J cmc_front_lesion_cpu
+#SBATCH -D ./
+#SBATCH -o ./%x.%A_%a.%N.out
+#SBATCH -e ./%x.%A_%a.%N.err
+#SBATCH --partition=cpu-big
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH --time=04:00:00
+
+set -euo pipefail
+
+source /opt/software/lmod/lmod/init/bash
+module use /opt/software/modulefiles
+module load miniconda3
+eval "$(conda shell.bash hook)"
+conda activate "${CONDA_ENV:-cmc_env}"
+
+export MPLBACKEND=Agg
+THREADS="${THREADS:-4}"
+JOBS="${JOBS:-$(( SLURM_CPUS_PER_TASK / THREADS ))}"
+export OMP_NUM_THREADS="${THREADS}" MKL_NUM_THREADS="${THREADS}"
+
+echo "Host: $(hostname)  Date: $(date)  Array task: ${SLURM_ARRAY_TASK_ID:-none}  CPUs: ${SLURM_CPUS_PER_TASK}  ${JOBS} jobs x ${THREADS} threads"
+
+python results/scripts/front_all.py --parts lesion --device cpu --jobs "${JOBS}" --threads "${THREADS}" \
+    --runs-root "${RUNS_ROOT:-.}" --shard "${SLURM_ARRAY_TASK_ID:-0}" "$@"
+
+echo "Finished: $(date)"
