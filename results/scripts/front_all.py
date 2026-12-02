@@ -18,6 +18,12 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
   motifs  binary connections (|W| / c > 0.01), all neurons: reciprocity P(a<->b) / (P(a->b) P(b->a)) for E<->E, I<->I,
           E<->I, null = senders shuffled per target (N_PERM); triad census of E->E vs Song et al. 2005's pair null
           (observed / expected for 030T, 030C, 120 = 120D+120U+120C, 210, 300).
+  motifs9 the 9 typed motifs chosen for the front, as on the motif slides (motif_typed.counts / .shuffle): E<->E,
+          E<->I, I<->I reciprocal, feedforward inhibition, lateral inhibition, disinhibition, shared inhibition
+          (I -> E1, I -> E2), E feedforward triangle, clustered E triads (reciprocal E pair both linked to a third E);
+          plus E cycle and inhibition onto sender. All neurons, M[pre, post] = |W| / c; counted (M > 0.01) and
+          weighted (M), each a sum of edge products; null: per target, E senders shuffled among E and I senders among
+          I (N_SHUF9); observed, null mean, ratio = observed / null mean, p_up = fraction of shuffles >= observed.
   lesion  task-group lesions, mean-clamped (lesion_taskgroups.py, batched, exact): per task the top-m neurons by raw
           task variance, SIZES = E 10, E 20, I 2 (where the 4 points differed most); N_RAND random groups of m active
           neurons per size; family specificity (damage on the other tasks of the group's family / on other families),
@@ -25,6 +31,7 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
 
     python results/scripts/front_all.py --parts l2l,tv,motifs --jobs 4             (CPU, here: ~1 h for all)
     python results/scripts/front_all.py --parts lesion --device cuda --jobs 4      (GPU)
+    python results/scripts/front_all.py --parts motifs9 --jobs 4                   (CPU only, ~2 s per network)
     python results/scripts/front_all.py --shard 3 --n-shards 16 ...                (one Slurm array task)
     python results/scripts/front_all.py --aggregate                                (tables + figures)
     python results/scripts/front_all.py --check                                    (vs the existing 4-point results)
@@ -54,12 +61,15 @@ RUNS_ALL = {"front90": "runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4
             "front4": "runs/moo_zoom/dale_all_woutfree_fanin_front4_5seed_150k_yang",
             "4pt": "runs/moo_zoom/dale_all_woutfree_fanin_4pt_5seed_150k_yang"}
 SKIP = {("4pt", "control")}
-PARTS = ("l2l", "tv", "motifs", "lesion", "sparse")
+PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9")       # append only: the index seeds rng_for
 SPARSE_THR = (0.01, 0.05, 0.10)
 THRESH, N_SHUFFLE, N_PERM, N_RAND, K_MAX = 1e-2, 500, 200, 20, 20
 SIZES = (("E", 10), ("E", 20), ("I", 2))
 QUADS = ("EE", "EI", "IE", "II")
 TRIADS = ("030T", "030C", "120", "210", "300")
+N_SHUF9 = 100                                                                     # as motif_typed.NPERM (slides)
+MOTIFS9 = ("ee_recip", "ei_recip", "ii_recip", "ffi", "lateral", "disinh", "shared_inh", "e_fftri", "e_clust",
+           "e_cycle", "loop_inh")
 
 
 # ------------------------------------------------------------------ networks
@@ -216,6 +226,23 @@ def part_motifs(model, ck, rng):
     return out
 
 
+def part_motifs9(model, ck, rng):
+    from motif_typed import counts, shuffle
+    _, _, Wn = _base(model, ck)
+    ne = model.n_e
+    out = {}
+    for kind, M in (("count", (Wn > THRESH).astype(float)), ("weighted", Wn)):
+        obs = counts(M, ne, False)
+        null = [counts(shuffle(M, ne, rng), ne, False) for _ in range(N_SHUF9)]
+        for k in MOTIFS9:
+            nk = np.array([n[k] for n in null])
+            out[f"m9_{kind}_{k}_obs"] = float(obs[k])
+            out[f"m9_{kind}_{k}_null"] = float(nk.mean())
+            out[f"m9_{kind}_{k}"] = float(obs[k] / max(nk.mean(), 1e-12))
+            out[f"m9_{kind}_{k}_pup"] = float((nk >= obs[k]).mean())
+    return out
+
+
 def _treves_rolls(r, axis):
     """Sparseness (Treves & Rolls 1991; Vinje & Gallant 2000): 0 = equal everywhere, 1 = a single nonzero entry."""
     n = r.shape[axis]
@@ -300,7 +327,8 @@ def work(args):
             if part == "lesion":
                 res = part_lesion(model, ck, rng, cfg, device)
             else:
-                res = {"l2l": part_l2l, "tv": part_tv, "motifs": part_motifs, "sparse": part_sparse}[part](model, ck, rng)
+                res = {"l2l": part_l2l, "tv": part_tv, "motifs": part_motifs, "sparse": part_sparse,
+                       "motifs9": part_motifs9}[part](model, ck, rng)
         f = cache_file(row["run"], row["point"], row["seed"], part)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(dict(run=row["run"], point=row["point"], seed=int(row["seed"]), **res)))
@@ -371,6 +399,8 @@ METRICS = {
     "motifs": ["recip_EE", "recip_II", "recip_EI", "triad_030T", "triad_030C", "triad_120"],
     "sparseness": ["frac_active_E5", "frac_active_E10", "life_sparse_E5", "pop_sparse_E", "tasks_tv10_E",
                    "frac_active_I5", "life_sparse_I5", "tasks_tv10_I"],
+    "motifs9 counted": [f"m9_count_{k}" for k in MOTIFS9[:9]],
+    "motifs9 weighted": [f"m9_weighted_{k}" for k in MOTIFS9[:9]],
     "lesions": ["les_E10_fam", "les_E20_fam", "les_I2_fam", "les_E10_other", "les_E20_own", "les_I2_own"],
 }
 
@@ -506,6 +536,20 @@ def check():
             print(f"l2l {q}: {len(j)} networks, max |diff| {np.abs(j[f'auc_{q}'] - j[t]).max():.2e}")
     if "tasks_E" in f4:
         print("tasks per E neuron by point:", f4.groupby("point").tasks_E.mean().round(2).to_dict())
+    if "m9_count_ee_recip_obs" in f4:
+        ref = pd.read_csv(REPO / "results/cache/front/motif_typed.csv").set_index(["point", "seed", "kind", "motif"])
+        diffs, ratios = [], []
+        for _, r in f4[f4.point.isin(("control", "firing", "wiring", "both"))].iterrows():
+            for kind in ("count", "weighted"):
+                for k in ref.index.get_level_values("motif").unique():
+                    if f"m9_{kind}_{k}_obs" in r and (r.point, r.seed, kind, k) in ref.index:
+                        o = ref.loc[(r.point, r.seed, kind, k)]
+                        diffs.append(abs(o.obs - r[f"m9_{kind}_{k}_obs"]) / max(abs(o.obs), 1e-12))
+                        ratios.append((o.ratio, r[f"m9_{kind}_{k}"]))
+        ratios = np.array(ratios)
+        print(f"motifs9 vs motif_typed.csv: {len(diffs)} values, max relative |diff| of observed "
+              f"{max(diffs) if diffs else float('nan'):.1e}; ratios (different shuffles) median |diff| "
+              f"{np.median(np.abs(ratios[:, 0] - ratios[:, 1])) if len(ratios) else float('nan'):.3f}")
     if "les_E10_fam" in f4:
         from lesion_taskgroups import family_scores, load, path
         for (pop, m) in SIZES:

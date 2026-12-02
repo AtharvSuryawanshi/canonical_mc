@@ -1,7 +1,10 @@
 """Typed 2- and 3-neuron connectivity motifs on the front networks (4 points x 5 seeds), slides 23-24.
 
 M[a, b] = 1 if a -> b (rows of W_rec are presynaptic). Counting: |W|/c > 0.01 (as like-to-like); weighted: |W|/c.
-Each motif count is a sum of edge products (a matrix product). Null: for every target, its senders are shuffled
+Each motif count is a sum of edge products (a matrix product). counts() also gives shared_inh (one I onto two E) and
+e_clust (a reciprocal E pair whose two neurons are both linked, in either direction, to a third E neuron: the closed,
+clustered triads of Song et al. 2005, 120D/U/C, 210, 300), used across the front (front_all.py part motifs9); the
+slides show the MOTIFS below. Null: for every target, its senders are shuffled
 among the E neurons and, separately, among the I neurons (every neuron keeps its E and I in-degree and in-weights),
 100x. Ratio = observed / mean over shuffles; p_up = fraction of shuffles >= observed.
 
@@ -55,10 +58,13 @@ def offsum(X):
 
 def counts(M, ne, binary):
     EE, EI, IE, II = M[:ne, :ne], M[:ne, ne:], M[ne:, :ne], M[ne:, ne:]
+    S = EE + EE.T                                                          # E pair connected, either direction
     out = {"ee_recip": (EE * EE.T).sum() / 2, "ii_recip": (II * II.T).sum() / 2, "ei_recip": (EI * IE.T).sum(),
            "lateral": offsum(EI @ IE), "ffi": (EE * (EI @ IE)).sum(), "disinh": (II @ IE).sum(),
            "e_cycle": np.trace(EE @ EE @ EE) / 3, "e_fftri": ((EE @ EE) * EE).sum(),
-           "loop_inh": np.trace(EE @ EI @ IE)}
+           "loop_inh": np.trace(EE @ EI @ IE),
+           "shared_inh": offsum(IE.T @ IE) / 2,                             # I -> E1 and I -> E2
+           "e_clust": (EE * EE.T * (S @ S)).sum() / 2}                      # E1 <-> E2, both linked to E3
     if binary:   # "pure" versions (the competing direct edge absent); printed only
         out["lateral_pure"] = offsum((EI * (1 - IE.T)) @ IE)
         out["disinh_pure"] = ((II @ IE) * (1 - IE)).sum()
