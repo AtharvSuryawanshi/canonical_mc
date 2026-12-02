@@ -54,7 +54,8 @@ RUNS_ALL = {"front90": "runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4
             "front4": "runs/moo_zoom/dale_all_woutfree_fanin_front4_5seed_150k_yang",
             "4pt": "runs/moo_zoom/dale_all_woutfree_fanin_4pt_5seed_150k_yang"}
 SKIP = {("4pt", "control")}
-PARTS = ("l2l", "tv", "motifs", "lesion")
+PARTS = ("l2l", "tv", "motifs", "lesion", "sparse")
+SPARSE_THR = (0.01, 0.05, 0.10)
 THRESH, N_SHUFFLE, N_PERM, N_RAND, K_MAX = 1e-2, 500, 200, 20, 20
 SIZES = (("E", 10), ("E", 20), ("I", 2))
 QUADS = ("EE", "EI", "IE", "II")
@@ -215,6 +216,42 @@ def part_motifs(model, ck, rng):
     return out
 
 
+def _treves_rolls(r, axis):
+    """Sparseness (Treves & Rolls 1991; Vinje & Gallant 2000): 0 = equal everywhere, 1 = a single nonzero entry."""
+    n = r.shape[axis]
+    a = r.mean(axis) ** 2 / np.maximum((r ** 2).mean(axis), 1e-30)
+    return (1 - a) / (1 - 1 / n)
+
+
+def part_sparse(model, ck, rng):
+    """Silencing vs specialisation, from the stored per-task mean rates (no simulation). Per population: fraction of
+    neurons whose mean rate over tasks is above 1 / 5 / 10% of the population's maximum; lifetime sparseness over the
+    20 tasks among those neurons; population sparseness per task over all neurons of the population, mean over tasks;
+    tasks per neuron (normalized TV > 0.5) among neurons whose total TV is above 1 / 5 / 10% of the network's maximum
+    (1% = the usual `tasks_E`)."""
+    R = np.asarray(ck["mean_rate"], float)                                       # (tasks, N), post-fixation mean
+    tv = np.asarray(ck["task_variance"], float)
+    total = tv.sum(0)
+    norm = tv / np.maximum(tv.max(0, keepdims=True), 1e-30)
+    idx = np.arange(model.n_rnn)
+    out = {}
+    for pop, sel in (("E", idx < model.n_e), ("I", idx >= model.n_e)):
+        r = R[:, sel]
+        m = r.mean(0)
+        out[f"rate_mean_{pop}"] = float(m.mean())
+        out[f"pop_sparse_{pop}"] = float(np.mean(_treves_rolls(r, axis=1)))
+        for t in SPARSE_THR:
+            k = f"{pop}{int(t * 100)}"
+            act = m > t * m.max()
+            out[f"frac_active_{k}"] = float(act.mean())
+            out[f"life_sparse_{k}"] = float(np.mean(_treves_rolls(r[:, act], axis=0))) if act.any() else float("nan")
+            strong = sel & (total > t * total.max())
+            out[f"tasks_tv{int(t * 100)}_{pop}"] = (float((norm[:, strong] > 0.5).sum(0).mean())
+                                                   if strong.any() else float("nan"))
+            out[f"frac_tv{int(t * 100)}_{pop}"] = float(strong.sum() / sel.sum())
+    return out
+
+
 def part_lesion(model, ck, rng, cfg, device):
     from lesion_taskgroups import family_scores, lesion_changes, summary
     tv, active, _ = _base(model, ck)
@@ -247,17 +284,23 @@ def work(args):
     todo = [p for p in parts if force or not cache_file(row["run"], row["point"], row["seed"], p).exists()]
     if not todo:
         return row["run"], row["point"], row["seed"], "cached", 0.0
-    from cmc.train_cog import load_checkpoint
     t0 = time.time()
-    with contextlib.redirect_stdout(io.StringIO()):
-        model, cfg, ck = load_checkpoint(row["path"])
+    if set(todo) <= {"sparse"}:                    # stored rates only: skip rebuilding the model (14 s vs 0.6 s)
+        from types import SimpleNamespace
+        ck = torch.load(row["path"], map_location="cpu", weights_only=False)
+        kw = ck["model_kwargs"]
+        model, cfg = SimpleNamespace(n_rnn=kw["n_neurons"], n_e=int(kw["n_neurons"] * kw["frac_e"])), None
+    else:
+        from cmc.train_cog import load_checkpoint
+        with contextlib.redirect_stdout(io.StringIO()):
+            model, cfg, ck = load_checkpoint(row["path"])
     for part in todo:
         rng = rng_for(row["run"], row["point"], row["seed"], part)
         with torch.no_grad():
             if part == "lesion":
                 res = part_lesion(model, ck, rng, cfg, device)
             else:
-                res = {"l2l": part_l2l, "tv": part_tv, "motifs": part_motifs}[part](model, ck, rng)
+                res = {"l2l": part_l2l, "tv": part_tv, "motifs": part_motifs, "sparse": part_sparse}[part](model, ck, rng)
         f = cache_file(row["run"], row["point"], row["seed"], part)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(dict(run=row["run"], point=row["point"], seed=int(row["seed"]), **res)))
@@ -326,6 +369,8 @@ METRICS = {
     "like-to-like": ["auc_EE", "auc_EI", "auc_IE", "auc_II"],
     "task variance": ["tasks_E", "tasks_I", "sil_best_E", "sil_best_I", "k_E", "k_I"],
     "motifs": ["recip_EE", "recip_II", "recip_EI", "triad_030T", "triad_030C", "triad_120"],
+    "sparseness": ["frac_active_E5", "frac_active_E10", "life_sparse_E5", "pop_sparse_E", "tasks_tv10_E",
+                   "frac_active_I5", "life_sparse_I5", "tasks_tv10_I"],
     "lesions": ["les_E10_fam", "les_E20_fam", "les_I2_fam", "les_E10_other", "les_E20_own", "les_I2_own"],
 }
 
@@ -388,8 +433,17 @@ MAPS = [("min_task_acc", "worst-task accuracy", "RdYlGn", None),
         ("les_E10_other", "lesion damage on other families, 10 E", "magma_r", None),
         ("les_I2_own", "lesion own-task damage, 2 I", "magma_r", None)]
 
+SPARSE_MAPS = [("tasks_E", "tasks per E neuron (all active)", "magma_r", None),
+               ("tasks_tv10_E", "tasks per E neuron (TV > 10% of max)", "magma_r", None),
+               ("frac_active_E5", "fraction of E active (rate > 5% of max)", "viridis", None),
+               ("life_sparse_E5", "E lifetime sparseness (active)", "viridis", None),
+               ("pop_sparse_E", "E population sparseness", "viridis", None),
+               ("frac_active_I5", "fraction of I active (rate > 5% of max)", "viridis", None),
+               ("life_sparse_I5", "I lifetime sparseness (active)", "viridis", None),
+               ("tasks_tv10_I", "tasks per I neuron (TV > 10% of max)", "magma_r", None)]
 
-def maps(smoothing=1.0, max_gap=0.3):
+
+def maps(smoothing=1.0, max_gap=0.3, panels=None, name="front_maps", shape=(3, 4)):
     """The front seen from above (log rate cost x log synaptic cost), one panel per metric: point means (5 seeds) as
     dots, a thin-plate fit over them as the background, drawn only within max_gap (log10 units) of a point (smoothing on the standardized metric,
     as front_yang.surface), our named points as stars."""
@@ -405,8 +459,9 @@ def maps(smoothing=1.0, max_gap=0.3):
     from scipy.spatial import cKDTree
     inside = (Delaunay(P).find_simplex(G) >= 0) & (cKDTree(P).query(G)[0] < max_gap)   # only near data
     named = p[p.run != "front90"]
-    fig, axes = plt.subplots(3, 4, figsize=(17, 11.5), sharex=True, sharey=True, constrained_layout=True)
-    for ax, (m, title, cmap, tf) in zip(axes.ravel(), MAPS):
+    fig, axes = plt.subplots(*shape, figsize=(4.25 * shape[1], 3.85 * shape[0]), sharex=True, sharey=True,
+                             constrained_layout=True)
+    for ax, (m, title, cmap, tf) in zip(axes.ravel(), panels or MAPS):
         v = p[m].to_numpy(float)
         v = tf(v) if tf else v
         ok = np.isfinite(v)
@@ -430,7 +485,7 @@ def maps(smoothing=1.0, max_gap=0.3):
         ax.set_ylabel("synaptic cost (log10)")
     fig.suptitle("The front from above: 98 budget points (dots: mean of 5 seeds; background: smooth fit, shown "
                  "only near data; stars: our named points). Colour = the metric.", fontsize=11)
-    out = FIGS / "front_maps.png"
+    out = FIGS / f"{name}.png"
     fig.savefig(out, dpi=140)
     plt.close(fig)
     print("->", out)
@@ -486,8 +541,10 @@ if __name__ == "__main__":
     elif a.aggregate:
         aggregate()
         maps()
+        maps(panels=SPARSE_MAPS, name="front_maps_sparseness", shape=(2, 4))
     elif a.maps:
         maps()
+        maps(panels=SPARSE_MAPS, name="front_maps_sparseness", shape=(2, 4))
     elif a.check:
         check()
     else:

@@ -920,3 +920,20 @@ Ratios, mean over 5 seeds (control / rate / synaptic / both):
 - The dense-synapse / high-rate and sparse-synapse / high-rate corners hold only our points (control, loose, A3; wiring,
   B0): the two interactions rest on few networks. Training a few points there would test them.
 - Not extended to the front: convergence (needs training history), full dose curves, the experimental slides.
+
+### 15.6 Sparseness: silencing vs specialisation (`front_all.py --parts sparse`, no simulation, ~40 s)
+
+- From the stored per-task mean rates (`ck["mean_rate"]`, post-fixation, same trials as task variance) and task
+  variance, per population: fraction active (mean rate over tasks > 1 / 5 / 10% of the population max), lifetime
+  sparseness (Treves-Rolls over the 20 tasks, active neurons), population sparseness per task, tasks per neuron among
+  neurons with total TV > 1 / 5 / 10% of the network max (`tasks_tv1_E` == `tasks_E`), fraction with strong TV.
+  Rates-only parts skip `load_checkpoint` (14 s per network) for a plain `torch.load` (0.6 s); identical results.
+- Fits (point means), E: fraction active R2 0.79, set by accuracy (+0.83), not rate (-0.04): 85-90% of E stay active
+  on the low-rate front, ~99% in control. Lifetime sparseness R2 0.91, rate -1.09: 0.35 (control) to 0.67 (lowest
+  rates). Fraction with strong TV (> 10% of max): 75% (control) to 26%, rate +0.69 and synaptic +0.79. Tasks per
+  neuron among strongly modulated neurons: 4.2-4.5 across the front, no rate trend (R2 0.07), control 5.1.
+- So the rate budget does not silence neurons and does not narrow the strongly modulated ones: it makes firing sparse
+  across tasks and concentrates strong task modulation in a smaller core. Slide 20's "3.1 vs 5.0 tasks per neuron"
+  counts all active neurons and is carried by the weakly modulated ones; lifetime sparseness shows the rate effect
+  cleanly. Caveats: time-averaged rates per task (not stimulus tuning); thresholds relative to each network's max.
+- Figures `results/front_all/sparseness.png`, `front_maps_sparseness.png`.
