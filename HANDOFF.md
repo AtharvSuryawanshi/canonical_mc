@@ -830,3 +830,93 @@ Ratios, mean over 5 seeds (control / rate / synaptic / both):
 - New slides 23-24 after slide 22: motif definitions (icon + formula per motif, counting / weighted / shuffle null),
   then the counting and weighted bar plots (log observed / shuffled, seed dots, icons under the axis).
   `build_assets.py` converts `motif_typed_front.pdf`.
+
+## 15. Filippo's 90-point front and every analysis across it (2026-12-02, Windows)
+
+### 15.1 Data
+
+- Filippo's cog20 Yang-battery runs (lab cluster), write-up `reports/LAB_CLUSTER_RUNS_filippo.md`:
+  search `runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang` (288 networks, training seed 0, metrics only; rate
+  budget 0.0003-0.15, wiring 0.0015-0.06) and its 90 front points re-trained with seeds 0-4,
+  `runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4` (450 networks, every one saved; the name is wrong, it
+  holds seeds 0-4). The 4.5 GB of `.pt` files are git-ignored (`.gitignore`); runs.csv / summary.json are committed.
+- Same training settings as our front4 / 4pt runs: of 42 stored settings only the two budgets differ.
+- Re-trained seed 0 is not the search's seed 0 (batched GPU training, other batch size): worst-task accuracy differs by
+  a median 0.035. A point = its 5 networks.
+
+### 15.2 His front vs ours (`results/front/front_compare_filippo.png`, scratch analysis)
+
+- Same landscape: accuracy set by synaptic cost (Spearman 0.62 vs ours 0.68), cliff at 10^-2.4 to -2.6, best
+  worst-task accuracy 0.991 in both, DMS No-Go the usual worst task. At matched costs his networks equal ours (thin-plate
+  surface of ours evaluated at his 206 networks inside our hull: median +0.008, IQR -0.02 to +0.02).
+- His search reaches lower rate costs (feasible down to 0.0009 vs 0.0018) and no high rates (front rate <= 0.056).
+  Cross-dominance: 24/90 of his front dominated by ours, 34/116 of ours by his; pooled front 148 (82 ours, 66 his).
+- 5-seed re-training: the selected search network is a median 0.05 above its point's 5-seed mean (selection bias);
+  seed sd of worst-task accuracy median 0.07 (max 0.20); 68/90 points feasible in all 5 seeds. The front is a band.
+- Our points vs his 5-seed means: only control is dominated; firing, wiring, both, loose are on the averaged front.
+
+### 15.3 Pipeline `results/scripts/front_all.py`
+
+- 490 networks = front90 (450) + front4 (25) + 4pt (A3, B0, C0; 15). 4pt's control is left out: same budgets and
+  seeds as front4's control, near-duplicate networks. A network is (run, point, seed); block = run x seed.
+- Parts (definitions in the docstring), one json per network and part in `results/cache/front_all/<run>/`:
+  `l2l` (AUC E->E, E->I, I->E, I->I, per-task profiles, 500 shuffles), `tv` (tasks per neuron, k-means k = 2-20,
+  chosen k, best silhouette k = 3-20, E and I), `motifs` (binary reciprocity E<->E, I<->I, E<->I vs senders-shuffled
+  null; E->E triad census vs Song's pair null), `lesion` (mean-clamped top-m groups, E m = 10 and 20, I m = 2, 20
+  random groups per size; sizes picked where the 4 points differed most, §13.1).
+- Lesions use the new batched `lesion_taskgroups.lesion_changes` (all lesions of a trial batch at once, CPU or GPU):
+  identical to `compute` (0 of 400 values differ), ~3x faster on CPU.
+- Checks (`--check`): like-to-like equals `like2like_task.csv` (max diff 6e-17, 20 networks); lesion same / other
+  family damage equals the 4-point caches (0.00, 20 networks x 3 sizes); tasks per E neuron 5.0 / 3.1 / 4.7 / 3.4.
+- `--aggregate`: `results/cache/front_all/metrics.csv` (per network), `metrics_points.csv` (per point, mean and sd),
+  figures `results/front_all/{liketolike,task_variance,motifs,lesions}.png` (each metric vs each cost) and
+  `front_maps.png` (`--maps`: the front from above, log rate x log synaptic cost, 12 metrics as colour; point means
+  as dots, thin-plate fit as background shown only within 0.3 log10 of a point; the high-rate side holds only our
+  points, control / wiring / B0, so it shows as separate islands).
+- Where it ran: l2l / tv / motifs on the laptop (38 min, 4 workers x 2 threads, ~26 s per network); lesions on the
+  lab cluster as a CPU array (`slurm/front_all_cluster_cpu.sjob`, partition cpu-big; the A40s were booked until the
+  next day). `--slim OUT` writes weights-only copies (no training history, 0.7 MB instead of 10.7 MB, 307 MB for all
+  490, with their runs.csv), used as `--runs-root`. GPU scripts `slurm/front_all.sjob` (LRZ, MIG slice) and
+  `slurm/front_all_cluster.sjob` (lab A40) exist but the `--device cuda` path has **never run**.
+
+### 15.4 Results (98 point means; standardized OLS: metric ~ log rate + log syn + interaction + worst-task acc)
+
+| metric | R2 | rate | synaptic | rate x syn | accuracy |
+|---|---|---|---|---|---|
+| like-to-like E->E | 0.89 | -0.08 | **-0.75** | +0.01 | -0.32 |
+| like-to-like I->E | 0.89 | -0.10 | **-0.88** | -0.04 | -0.17 |
+| tasks per E neuron | 0.79 | **+1.02** | +0.34 | +0.03 | -0.09 |
+| tasks per I neuron | 0.81 | +0.58 | **+0.97** | +0.10 | +0.01 |
+| best silhouette E | 0.83 | **-0.72** | -0.05 | -0.04 | -0.40 |
+| E<->E reciprocity | 0.77 | +0.23 | -0.39 | -0.14 | **-0.56** |
+| E<->I reciprocity | 0.62 | -0.40 | +0.52 | +0.42 | -0.30 |
+| lesion family specificity E10 | 0.87 | -0.13 | **+0.81** | -0.16 | +0.04 |
+| lesion family specificity E20 | 0.88 | -0.09 | **+0.87** | -0.22 | -0.04 |
+| lesion damage, other families, E10 | 0.91 | -0.02 | **-0.63** | +0.06 | -0.45 |
+| lesion family specificity I2 | 0.37 | -0.21 | +0.39 | +0.05 | +0.20 |
+| lesion own-task damage I2 | 0.51 | **-0.77** | -0.27 | -0.25 | +0.31 |
+
+- **Like-to-like follows the synaptic cost** (E->E 0.52 at 10^-1.4 to ~0.85 at 10^-2.6; I->E 0.46 to 0.84). But our two
+  high-rate sparse points fall far below the curve at their synaptic cost: synaptic constraint (rate 0.23) 0.57 vs
+  0.71, B0 (rate 0.81) 0.51 vs 0.67; both / C0 (rate ~0.02) are on it. **Like-to-like also needs a low rate**
+  (2 points; the front has no other high-rate sparse points).
+- **Tasks per E neuron follow the rate cost** (3.0 at 10^-3 to 4.2 at 10^-1.25, control 5.0), **tasks per I neuron the
+  synaptic cost** (3.3 to 5.3).
+- **E lesion specificity follows the synaptic cost**: sparse synapses (below ~10^-2.2) give 1.3-2.0 at any rate
+  (damage leaks across families and own-family damage rises). Only dense synapses with a low rate give 3-4.5; at
+  synaptic cost ~10^-1.55: control (rate 0.47) 1.6, loose (0.023) 2.9, front90 (~0.003) 3-4.5. This answers §13's
+  open question: both constraints is not specific because its synapses are sparse, not because its rate budget is
+  loose (front points with rate cost 0.001-0.003 and sparse synapses reach only ~2).
+- Selectivity and lesion specificity dissociate: tasks per E neuron vs E10 specificity, Spearman -0.29 over networks.
+- Reciprocity and triads grow with synaptic scarcity but are confounded with accuracy (cliff); I<->I and 030C ratios
+  of 50-265x come from tiny counts.
+- k (chosen number of groups) is noisy across the front, as expected; use best silhouette and tasks per neuron.
+
+### 15.5 Caveats and open
+
+- On the front the two costs are partly traded (Spearman -0.48 between log rate and log syn over points) and accuracy
+  falls with synaptic cost (0.54): accuracy is in every fit; sparsity (conn_frac) not yet.
+- Fits use point means; the version with run x seed blocks is not done (statsmodels is not installed).
+- The dense-synapse / high-rate and sparse-synapse / high-rate corners hold only our points (control, loose, A3; wiring,
+  B0): the two interactions rest on few networks. Training a few points there would test them.
+- Not extended to the front: convergence (needs training history), full dose curves, the experimental slides.

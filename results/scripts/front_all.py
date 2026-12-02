@@ -377,6 +377,65 @@ def aggregate():
         print("->", out)
 
 
+MAPS = [("min_task_acc", "worst-task accuracy", "RdYlGn", None),
+        ("auc_EE", "like-to-like AUC, E→E", "viridis", None), ("auc_IE", "like-to-like AUC, I→E", "viridis", None),
+        ("tasks_E", "tasks per E neuron", "magma_r", None), ("tasks_I", "tasks per I neuron", "magma_r", None),
+        ("sil_best_E", "best silhouette, E (k = 3-20)", "viridis", None),
+        ("recip_EE", "E↔E reciprocity (log10, × chance)", "viridis", np.log10),
+        ("recip_EI", "E↔I reciprocity (× chance)", "viridis", None),
+        ("triad_030T", "E feed-forward triangles (log10, × pair null)", "viridis", np.log10),
+        ("les_E10_fam", "lesion family specificity, 10 E", "viridis", None),
+        ("les_E10_other", "lesion damage on other families, 10 E", "magma_r", None),
+        ("les_I2_own", "lesion own-task damage, 2 I", "magma_r", None)]
+
+
+def maps(smoothing=1.0, max_gap=0.3):
+    """The front seen from above (log rate cost x log synaptic cost), one panel per metric: point means (5 seeds) as
+    dots, a thin-plate fit over them as the background, drawn only within max_gap (log10 units) of a point (smoothing on the standardized metric,
+    as front_yang.surface), our named points as stars."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from scipy.interpolate import RBFInterpolator
+    from scipy.spatial import Delaunay
+    p = pd.read_csv(CACHE / "metrics_points.csv")
+    P = p[["log_rate", "log_syn"]].to_numpy()
+    xx, yy = np.meshgrid(np.linspace(P[:, 0].min(), P[:, 0].max(), 200), np.linspace(P[:, 1].min(), P[:, 1].max(), 200))
+    G = np.c_[xx.ravel(), yy.ravel()]
+    from scipy.spatial import cKDTree
+    inside = (Delaunay(P).find_simplex(G) >= 0) & (cKDTree(P).query(G)[0] < max_gap)   # only near data
+    named = p[p.run != "front90"]
+    fig, axes = plt.subplots(3, 4, figsize=(17, 11.5), sharex=True, sharey=True, constrained_layout=True)
+    for ax, (m, title, cmap, tf) in zip(axes.ravel(), MAPS):
+        v = p[m].to_numpy(float)
+        v = tf(v) if tf else v
+        ok = np.isfinite(v)
+        mu, sd = v[ok].mean(), v[ok].std()
+        zz = RBFInterpolator(P[ok], (v[ok] - mu) / sd, kernel="thin_plate_spline", smoothing=smoothing)(G) * sd + mu
+        zz[~inside] = np.nan
+        lo, hi = np.nanpercentile(v, [2, 98])
+        ax.contourf(xx, yy, zz.reshape(xx.shape), levels=np.linspace(lo, hi, 15), cmap=cmap, alpha=0.55, extend="both")
+        sc = ax.scatter(P[ok, 0], P[ok, 1], c=v[ok], cmap=cmap, vmin=lo, vmax=hi, s=30, edgecolors="k", linewidths=0.4)
+        nv = tf(named[m].to_numpy(float)) if tf else named[m].to_numpy(float)
+        ax.scatter(named.log_rate, named.log_syn, c=nv, cmap=cmap, vmin=lo, vmax=hi, s=230, marker="*",
+                   edgecolors="k", linewidths=0.8, zorder=5)
+        for _, r in named.iterrows():
+            ax.annotate(r.point, (r.log_rate, r.log_syn), xytext=(5, 4), textcoords="offset points", fontsize=7.5)
+        ax.set_title(title, fontsize=10)
+        fig.colorbar(sc, ax=ax, shrink=0.85, pad=0.01)
+        ax.tick_params(labelsize=8)
+    for ax in axes[-1]:
+        ax.set_xlabel("rate cost (log10)")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("synaptic cost (log10)")
+    fig.suptitle("The front from above: 98 budget points (dots: mean of 5 seeds; background: smooth fit, shown "
+                 "only near data; stars: our named points). Colour = the metric.", fontsize=11)
+    out = FIGS / "front_maps.png"
+    fig.savefig(out, dpi=140)
+    plt.close(fig)
+    print("->", out)
+
+
 def check():
     """The pipeline vs the existing 4-point results (front4 run): like-to-like AUCs (like2like_task.csv), tasks per
     neuron, lesion family specificity at E m = 10 / 20 and I m = 2 (lesion_taskgroups caches; different random
@@ -419,12 +478,16 @@ if __name__ == "__main__":
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--aggregate", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--maps", action="store_true", help="2D maps of every metric over the front")
     ap.add_argument("--slim", default="")
     a = ap.parse_args()
     if a.slim:
         slim(a.slim)
     elif a.aggregate:
         aggregate()
+        maps()
+    elif a.maps:
+        maps()
     elif a.check:
         check()
     else:
