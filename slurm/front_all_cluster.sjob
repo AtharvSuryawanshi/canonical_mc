@@ -1,0 +1,42 @@
+#!/bin/bash
+# results/scripts/front_all.py on the lab cluster (2 x A40 per node, max 2 GPUs per user): a Slurm array, each task
+# takes every n-th network (--shard = SLURM_ARRAY_TASK_ID), runs the lesions on its A40 (batched) and the CPU parts
+# in 8 worker processes. Finished networks are skipped, so a resubmitted task resumes. Counterpart of
+# slurm/front_all.sjob (LRZ); differences as in Filippo's lab scripts: partition gpu, no --qos, no --get-user-env /
+# --export=NONE (they hold the job here), Lmod sourced by hand.
+#
+# Weights: the slim copies (front_all.py --slim on the laptop, scp'd to the cluster), passed as RUNS_ROOT.
+# Submit from the repo root (~/canonical_mc):
+#   RUNS_ROOT=$HOME/cmc_slim sbatch --array=0 slurm/front_all_cluster.sjob --n-shards 1 --limit 2      (test)
+#   RUNS_ROOT=$HOME/cmc_slim sbatch --array=0-1 slurm/front_all_cluster.sjob --n-shards 2              (all 490)
+# Results: results/cache/front_all/<run>/<point>_s<seed>_<part>.json; copy back to the laptop with scp.
+
+#SBATCH -J cmc_front_all
+#SBATCH -D ./
+#SBATCH -o ./%x.%A_%a.%N.out
+#SBATCH -e ./%x.%A_%a.%N.err
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:a40:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=48G
+#SBATCH --time=08:00:00
+
+set -euo pipefail
+
+source /opt/software/lmod/lmod/init/bash
+module use /opt/software/modulefiles
+module load miniconda3
+eval "$(conda shell.bash hook)"
+conda activate "${CONDA_ENV:-cmc_env}"
+
+export MPLBACKEND=Agg
+export OMP_NUM_THREADS="${OMP_NUM_THREADS_PER_WORKER:-2}"
+
+echo "Host: $(hostname)  Date: $(date)  Array task: ${SLURM_ARRAY_TASK_ID:-none}  GPU: ${CUDA_VISIBLE_DEVICES:-unset}"
+python -c "import torch, networkx; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"
+
+python results/scripts/front_all.py --parts l2l,tv,motifs,lesion --device cuda --jobs 8 \
+    --threads "${OMP_NUM_THREADS}" --runs-root "${RUNS_ROOT:-.}" --shard "${SLURM_ARRAY_TASK_ID:-0}" "$@"
+
+echo "Finished: $(date)"

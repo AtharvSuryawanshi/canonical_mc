@@ -55,9 +55,9 @@ def run(model, x, units=None, mode=None, mean=None):
     """Noise-free DaleRNN dynamics (as DaleRNN.simulate / fig_lesion_period.simulate); the rates of `units` are held
     at 0 (mode "zero") or at mean[t] (mode "mean") at every step. Returns outputs (B, T, n_out) and rates (B, T, N)."""
     x = model._normalize_input(x)
-    h = torch.zeros(x.shape[0], model.n_rnn)
+    h = x.new_zeros(x.shape[0], model.n_rnn)
     W = model.effective_w_rec()
-    keep = torch.ones(model.n_rnn)
+    keep = x.new_ones(model.n_rnn)
     if units is not None:
         keep[torch.as_tensor(units, dtype=torch.long)] = 0.0
     ys, hs = [], []
@@ -68,6 +68,55 @@ def run(model, x, units=None, mode=None, mean=None):
         hs.append(h)
         ys.append(torch.sigmoid(h[:, :model.n_e] @ model.w_out + model.b_out))
     return torch.stack(ys, 1), torch.stack(hs, 1)
+
+
+@torch.no_grad()
+def run_lesioned(model, x, keeps, mean, mode="mean"):
+    """`run` for many lesions at once. keeps (G, N): 1 = free, 0 = held at mean[t] (mode "mean") or at 0. Same
+    noise-free dynamics, lesions along a leading axis; returns outputs (G, B, T, n_out) only (rates not kept)."""
+    x = model._normalize_input(x)
+    W = model.effective_w_rec()
+    K = keeps[:, None, :]                                                        # (G, 1, N)
+    h = x.new_zeros(keeps.shape[0], x.shape[0], model.n_rnn)                     # (G, B, N)
+    ys = []
+    for t in range(x.shape[2]):
+        h = (1 - model.alpha) * h + model.alpha * model._cell_act(x[:, :, t] @ model.w_in + h @ W + model.bias)
+        h = h * K + ((1 - K) * mean[t] if mode == "mean" else 0.0)
+        ys.append(torch.sigmoid(h[..., :model.n_e] @ model.w_out + model.b_out))
+    return torch.stack(ys, 2)
+
+
+@torch.no_grad()
+def lesion_changes(model, cfg, ck, sets, mode="mean", n_eval=N_EVAL, device="cpu", chunk=60):
+    """Accuracy change on every task, vs the intact network on the same trials, for many lesion groups at once (the
+    computation of `compute`, batched over groups; any checkpoint, CPU or GPU). sets: {name: list of unit arrays}.
+    Returns intact accuracy (tasks,) and {name: (n_groups, tasks)} changes."""
+    tasks = list(ck["active_tasks"])
+    model = model.to(device)
+    names = [(n, i) for n, gs in sets.items() for i in range(len(gs))]
+    keeps = torch.ones(len(names), model.n_rnn, device=device)
+    for j, (n, i) in enumerate(names):
+        keeps[j, torch.as_tensor(np.asarray(sets[n][i]), dtype=torch.long)] = 0.0
+    intact, acc = {r: [] for r in tasks}, {r: [] for r in tasks}
+    for rule in tasks:
+        for s in list(ck["eval_seeds"])[:n_eval]:
+            c = eval_config_from(cfg, s, easy_task=True)
+            tr = generate_trials(rule, c, BATCH, noise_on=False)
+            x, _, _, y_loc = trial_to_tensors(tr, device)
+            mask, prefs = response_mask(tr, device), ring_prefs(c, device, torch.float32)
+            y, h = run(model, x)
+            intact[rule].append(batch_accuracy(y, y_loc, prefs, resp_mask=mask)["acc"])
+            mean, row = h.mean(0), []
+            for a in range(0, len(names), chunk):
+                Y = run_lesioned(model, x, keeps[a:a + chunk], mean, mode)
+                row += [batch_accuracy(Yg, y_loc, prefs, resp_mask=mask)["acc"] for Yg in Y]
+            acc[rule].append(row)
+    base = np.array([np.mean(intact[r]) for r in tasks])
+    A = np.array([np.mean(acc[r], axis=0) for r in tasks]).T                    # (lesions, tasks)
+    out = {}
+    for j, (n, _) in enumerate(names):
+        out.setdefault(n, []).append(A[j] - base)
+    return base, {n: np.array(v) for n, v in out.items()}
 
 
 @torch.no_grad()

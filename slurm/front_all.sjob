@@ -1,0 +1,47 @@
+#!/bin/bash
+# results/scripts/front_all.py on the LRZ AI Systems, as a Slurm array: each array task takes every n-th network
+# (--shard = SLURM_ARRAY_TASK_ID), runs the lesions on its GPU slice (batched) and the CPU parts in 4 worker
+# processes. Finished networks are skipped, so a task that hit its time limit resumes when resubmitted.
+#
+# Weights: the slim copies (python results/scripts/front_all.py --slim OUT on the laptop, ~350 MB, copied with
+# scp/rsync), passed as RUNS_ROOT. Submit from the repo root, n-shards = array size:
+#   RUNS_ROOT=$SCRATCH/cmc_slim sbatch --array=0-7 slurm/front_all.sjob --n-shards 8
+#   RUNS_ROOT=$SCRATCH/cmc_slim sbatch --array=0-7 slurm/front_all.sjob --n-shards 8 --parts lesion   (one part only)
+# Results: results/cache/front_all/<run>/<point>_s<seed>_<part>.json (small; bring back with git or scp), then
+#   python results/scripts/front_all.py --aggregate
+
+#SBATCH -J cmc_front_all
+#SBATCH -D ./
+#SBATCH -o ./%x.%A_%a.%N.out
+#SBATCH -e ./%x.%A_%a.%N.err
+#SBATCH --get-user-env
+#SBATCH --export=NONE
+#SBATCH --partition=lrz-dgx-a100-40x8-mig
+#SBATCH --qos=mig
+#SBATCH --gres=gpu:3g.20gb
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=24G
+#SBATCH --time=03:00:00
+
+set -euo pipefail
+
+if command -v module >/dev/null 2>&1; then
+    module load slurm_setup 2>/dev/null || true
+fi
+
+CONDA_ROOT="${CONDA_ROOT:-$HOME/miniconda3}"
+# shellcheck source=/dev/null
+source "${CONDA_ROOT}/etc/profile.d/conda.sh"
+conda activate "${CONDA_ENV:-cmc_env}"
+
+export MPLBACKEND=Agg
+export OMP_NUM_THREADS="${OMP_NUM_THREADS_PER_WORKER:-2}"
+
+echo "Host: $(hostname)  Date: $(date)  Array task: ${SLURM_ARRAY_TASK_ID:-none}  GPU: ${CUDA_VISIBLE_DEVICES:-unset}"
+python -c "import torch, networkx; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"
+
+python results/scripts/front_all.py --parts l2l,tv,motifs,lesion --device cuda --jobs 4 \
+    --threads "${OMP_NUM_THREADS}" --runs-root "${RUNS_ROOT:-.}" --shard "${SLURM_ARRAY_TASK_ID:-0}" "$@"
+
+echo "Finished: $(date)"
