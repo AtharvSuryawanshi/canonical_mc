@@ -9,7 +9,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = REPO / "presentation/figs/talk"
+OUT = REPO / "presentation/figs/talk"                          # PDFs for main.tex (git-ignored) and GIF frames
+SVG_OUT = REPO / "presentation/html/assets"                    # the HTML deck's figures (save() writes them here)
 
 NAMES = {"control": "Control", "A3": "Rate constraint", "B0": "Synaptic constraint", "C0": "Both constraints"}
 # labels of every point name (old 4-point runs first, so list(LABEL).index of an old point is unchanged)
@@ -34,9 +35,13 @@ plt.rcParams.update({
 
 
 def save(fig, name, run=None):
-    """presentation/figs/talk/<name>[_<run>].pdf"""
+    """The HTML deck's figure: presentation/html/assets/<name>[_<run>].svg (tracked in git), written directly, no PDF
+    conversion. Also presentation/figs/talk/<name>[_<run>].pdf for the old LaTeX deck (main.tex, not maintained):
+    an intermediate, git-ignored."""
+    stem = f"{name}_{run}" if run else name
+    SVG_OUT.mkdir(exist_ok=True)
+    fig.savefig(SVG_OUT / f"{stem}.svg", bbox_inches="tight", pad_inches=0.02)
     OUT.mkdir(exist_ok=True)
-    out = OUT / (f"{name}_{run}.pdf" if run else f"{name}.pdf")
-    fig.savefig(out, bbox_inches="tight", pad_inches=0.02)
+    fig.savefig(OUT / f"{stem}.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
-    print("->", out)
+    print("->", SVG_OUT / f"{stem}.svg")

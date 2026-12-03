@@ -408,7 +408,7 @@ Question: are neurons that work in the same tasks more likely to be connected? (
 
 [Yang et al. 2019; significance: profiles shuffled within <span class="E">E</span> and within <span class="I">I</span>, synapses fixed, 500×.]{.cite-line}
 
-## Like-to-like connectivity: example network
+## Like-to-like connectivity: example network [better results present, likely removed]{.tag}
 
 ![](assets/like2like_example_s0_front_task.svg){.fig style="height:440px"}
 

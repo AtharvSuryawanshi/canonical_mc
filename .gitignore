@@ -238,3 +238,7 @@ papers/driscoll2024.pdf
 # runs.csv and summary.json can still be committed.
 runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4/**/*.pt
 runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4_slim/**/*.pt
+
+# Talk-figure PDFs are intermediates for the old LaTeX deck (main.tex); the HTML deck uses the SVGs that
+# results/scripts/talk_style.save writes into presentation/html/assets/.
+presentation/figs/talk/*.pdf

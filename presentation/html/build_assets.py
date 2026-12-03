@@ -21,17 +21,10 @@ PRES = HERE.parent
 REPO = PRES.parent
 OUT = HERE / "assets"
 
-SVG = {  # source pdf (relative to presentation/) -> pages to convert
+SVG = {  # hand-made source pdf (relative to presentation/) -> pages to convert. The talk figures are not listed:
+    # results/scripts/talk_style.save writes their SVGs straight into assets/ (their PDFs are git-ignored leftovers)
     "figs/fig1_intro_question.pdf": [1], "figs/yang2019_crops.pdf": [1, 2], "figs/song2016_crops.pdf": [1],
     "figs/fakhar2026_crops.pdf": [1], "figs/fig_setup.pdf": [1], "figs/driscoll2024_crops.pdf": [1],
-    "figs/talk/front_top_front.pdf": [1], "figs/talk/points_summary_front.pdf": [1],
-    "figs/talk/convergence_front.pdf": [1], "figs/talk/like2like_schematic_front.pdf": [1],
-    "figs/talk/like2like_example_s0_front_task.pdf": [1], "figs/talk/like2like_seeds_front_task.pdf": [1],
-    "figs/talk/silhouette_seeds_task_front.pdf": [1], "figs/talk/tv_s0_front.pdf": [1],
-    "figs/talk/selectivity_front.pdf": [1], "figs/talk/lesion_dose_front.pdf": [1],
-    "figs/talk/motif_typed_front.pdf": [1], "figs/talk/l2l_front_map_front.pdf": [1],
-    "figs/talk/motif9_front_map_2n_front.pdf": [1], "figs/talk/motif9_front_map_3n_inh_front.pdf": [1],
-    "figs/talk/motif9_front_map_3n_e_front.pdf": [1],
 }
 PNG = ["figs/wiring_control.png", "figs/wiring_A3.png", "figs/wiring_B0.png", "figs/wiring_C0.png",
        "../results/front/tv_period_driscoll_control_s4.png", "../results/front/tv_period_driscoll_A3_s4.png",

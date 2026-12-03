@@ -16,8 +16,9 @@ cmc/            installable package: task.py, network.py, train_cog.py,
                 moo_zoom.py, batched.py, paths.py. pareto.py / zoom_lambda.py are deprecated shims.
 notebooks/      lambda_pareto_analysis, moo_pareto_analysis, ...; import cmc.*
 slurm/          LRZ batch scripts
-runs/           ALL output, committed incl. weights (git is the cluster transfer):
-                checkpoints/, lambda_pareto/, lambda_zoom/, moo/, moo_zoom/
+runs/           ALL output: checkpoints/, lambda_pareto/, lambda_zoom/, moo/, moo_zoom/. Small runs
+                are committed incl. weights; large network sets (e.g. moo_zoom/..._front90_..., 4.5 GB)
+                are git-ignored and moved by scp/rsync/USB (see "Machines and data flow")
 archives/       legacy code, not imported by anything
 reports/        theory.md (neuroscience the objectives encode), FIXED_ISSUES.md (audit
                 of theory/code mismatches), IMPLEMENTATION.md, PRESENTATION.md, ABSTRACT.md
@@ -30,6 +31,39 @@ don't duplicate them here.
 Naming: `lambda_*` = anything driven by hand-set lambdas (weighted sum),
 `moo_*` = the NSGA-III budget search. Shared, method-agnostic code lives in
 `cmc.front` / `cmc.runner`, never in a `lambda_*` or `moo` module.
+
+## Machines and data flow (agreed 2026-12-03; every session follows this)
+
+Machines: clusters = LRZ AI Systems (login.ai.lrz.de) and the lab cluster (tuwzc1n-amygdala);
+workstations = the Windows laptop and the Ubuntu machine (Dell Vostro).
+
+What travels how:
+- **git**: code (`cmc/`, `results/scripts/`, `slurm/`), small results (per-network caches
+  `results/cache/**/*.json|*.npz`, small `*.csv`), docs (`HANDOFF.md`, `reports/`), the deck
+  (`presentation/` sources and built assets).
+- **scp / rsync / USB, never git**: network files of large runs (full or slim `.pt`), training
+  histories, activity dumps, anything over ~50 MB.
+- **neither** (stays on the machine that made it): scratch scripts and figures, Slurm `.out`/`.err`
+  logs, slim copies (`front_all.py --slim`, rebuilt from the full files), `runs.csv.appended`,
+  per-seed debug plots.
+
+Who does what:
+- **Clusters** may: run jobs; add or extend the analysis code a job needs (e.g. a new
+  `front_all.py` part, a new `.sjob`); write per-network caches and run `--aggregate`; run sanity
+  checks; print text summaries; commit and push only those files.
+- **Clusters must not**: make figures (png/pdf/svg); touch `presentation/`, `HANDOFF.md`,
+  `reports/`, `IDEAS.md` or `CLAUDE.md`; edit `cmc/` unless asked; `git add runs/`; force-push or
+  rebase.
+- **Workstations**: figures, the deck, HANDOFF and reports, interpretation. Never commit large
+  network files.
+
+Avoiding conflicts:
+- `git pull` before starting, push when done, on every machine.
+- One machine edits a given file at a time; if a cluster is working on a script, workstations wait
+  for its push before editing it.
+- Results come by git *or* by scp, never both for the same files (git then refuses to overwrite).
+- `results/cache/front_all/metrics.csv` and `metrics_points.csv` are generated: never merge them by
+  hand; on a conflict take either version and re-run `front_all.py --aggregate`.
 
 ## Model
 

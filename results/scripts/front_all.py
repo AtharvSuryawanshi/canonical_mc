@@ -602,6 +602,19 @@ SPARSE_MAPS = [("tasks_E", "tasks per E neuron (all active)", "magma_r", None),
                ("life_sparse_I5", "I lifetime sparseness (active)", "viridis", None),
                ("tasks_tv10_I", "tasks per I neuron (TV > 10% of max)", "magma_r", None)]
 
+BASIC_MAPS = [("p_ALL", "synapses kept, p (log10)", "viridis", np.log10),
+              ("S_kept_ALL", "Σw over kept synapses (log10)", "viridis", np.log10),
+              ("pr_all_ALL", "effective fraction of synapses, PR/N (log10)", "viridis", np.log10),
+              ("pr_kept_ALL", "evenness among kept, PR/n_kept", "viridis", None),
+              ("rate_E", "mean E rate (log10)", "magma", np.log10),
+              ("rate_I", "mean I rate (log10)", "magma", np.log10),
+              ("rate_ratio_IE", "I rate / E rate", "magma", None),
+              ("pop_sparse_t_E", "E population sparseness, per time step", "viridis", None),
+              ("w_ratio_IE", "total I / total E weight", "PuOr_r", None),
+              ("drive_ratio_med_E", "I / E drive onto E neurons (median)", "PuOr_r", None),
+              ("drive_pearson_E", "E-I drive correlation across E neurons", "viridis", None),
+              ("frac_active_t_E", "fraction of E active, per time step", "viridis", None)]
+
 
 def maps(panels=None, name="front_maps", shape=(3, 4)):
     """The front seen from above (log rate cost x log synaptic cost), one panel per metric: every budget point a circle
@@ -701,9 +714,11 @@ if __name__ == "__main__":
         aggregate()
         maps()
         maps(panels=SPARSE_MAPS, name="front_maps_sparseness", shape=(2, 4))
+        maps(panels=BASIC_MAPS, name="front_maps_basics", shape=(3, 4))
     elif a.maps:
         maps()
         maps(panels=SPARSE_MAPS, name="front_maps_sparseness", shape=(2, 4))
+        maps(panels=BASIC_MAPS, name="front_maps_basics", shape=(3, 4))
     elif a.check:
         check()
     else:
