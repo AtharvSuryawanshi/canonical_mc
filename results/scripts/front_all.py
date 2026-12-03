@@ -24,6 +24,20 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
           plus E cycle and inhibition onto sender. All neurons, M[pre, post] = |W| / c; counted (M > 0.01) and
           weighted (M), each a sum of edge products; null: per target, E senders shuffled among E and I senders among
           I (N_SHUF9); observed, null mean, ratio = observed / null mean, p_up = fraction of shuffles >= observed.
+  weights connection sparsity and E/I balance, no simulation. w = |W| / c (as the synaptic cost and the 0.01 threshold),
+          diagonal ignored; per block EE, EI, IE, II (pre -> post) and ALL: p = fraction of possible synapses with
+          w > 0.01, S_kept = sum of w over those, pr_all = (sum w)^2 / (N sum w^2) over all N possible synapses,
+          pr_kept = the same over the kept ones only, w_mean = mean w (ALL: = the synaptic cost). Balance from the stored
+          post-fixation rates R (tasks x N) and raw |W|: mean E / I rate, rI / rE, inhibitory share of activity; total
+          |W| from I senders / from E senders, and per target (median over E and over I targets); per target and task
+          the E and I drives D_E = sum_{i in E} |W_ij| R_ti (D_I likewise), averaged over tasks: median D_I / D_E over E
+          and I targets, Pearson / Spearman of D_E with D_I across neurons (all, E targets, I targets).
+  popsparse population sparseness at each moment: the eval trials of cmc.runner.activity_summary (eval seeds, batch
+          64, noise-free, easy task), rates from fixation onset on; at every (trial, time step), per population, the
+          Treves-Rolls sparseness over its neurons (steps with all rates 0 skipped and counted) and the fraction active
+          (r > 1% of the population's largest time-averaged rate); mean over steps and trials per task, then over
+          tasks (pop_sparse_t_E/I, frac_active_t_E/I). The same two numbers from the time-averaged rates per task
+          (pop_sparse_avg_*, frac_active_avg_*), and the max |difference| of those rates from ck["mean_rate"].
   lesion  task-group lesions, mean-clamped (lesion_taskgroups.py, batched, exact): per task the top-m neurons by raw
           task variance, SIZES = E 10, E 20, I 2 (where the 4 points differed most); N_RAND random groups of m active
           neurons per size; family specificity (damage on the other tasks of the group's family / on other families),
@@ -61,12 +75,13 @@ RUNS_ALL = {"front90": "runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4
             "front4": "runs/moo_zoom/dale_all_woutfree_fanin_front4_5seed_150k_yang",
             "4pt": "runs/moo_zoom/dale_all_woutfree_fanin_4pt_5seed_150k_yang"}
 SKIP = {("4pt", "control")}
-PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9")       # append only: the index seeds rng_for
+PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse")  # append only: index seeds rng_for
 SPARSE_THR = (0.01, 0.05, 0.10)
 THRESH, N_SHUFFLE, N_PERM, N_RAND, K_MAX = 1e-2, 500, 200, 20, 20
 SIZES = (("E", 10), ("E", 20), ("I", 2))
 QUADS = ("EE", "EI", "IE", "II")
 TRIADS = ("030T", "030C", "120", "210", "300")
+EVAL_BATCH = 64                                                                   # eval_batch_size of all 3 runs
 N_SHUF9 = 100                                                                     # as motif_typed.NPERM (slides)
 MOTIFS9 = ("ee_recip", "ei_recip", "ii_recip", "ffi", "lateral", "disinh", "shared_inh", "e_fftri", "e_clust",
            "e_cycle", "loop_inh")
@@ -279,6 +294,98 @@ def part_sparse(model, ck, rng):
     return out
 
 
+def _part_ratio(w):
+    """(sum w)^2 / (n sum w^2): 1 when all n entries are equal, 1/n when one carries everything."""
+    s2 = (w ** 2).sum()
+    return float(w.sum() ** 2 / (w.size * s2)) if w.size and s2 > 0 else float("nan")
+
+
+def part_weights(model, ck, rng):
+    from scipy.stats import pearsonr, spearmanr
+    ne, n = model.n_e, model.n_rnn
+    W = np.abs(model.effective_w_rec().detach().cpu().numpy())                   # raw |W|[pre, post]
+    np.fill_diagonal(W, 0.0)
+    Wn = W / model.ei_row_scale().detach().cpu().numpy()[:, None]
+    isE = np.arange(n) < ne
+    off = ~np.eye(n, dtype=bool)
+    out = {}
+    for b in QUADS + ("ALL",):
+        mk = off if b == "ALL" else off & np.outer(isE if b[0] == "E" else ~isE, isE if b[1] == "E" else ~isE)
+        w = Wn[mk]
+        kept = w[w > THRESH]
+        out[f"p_{b}"] = float(kept.size / w.size)
+        out[f"S_kept_{b}"] = float(kept.sum())
+        out[f"w_mean_{b}"] = float(w.mean())
+        out[f"pr_all_{b}"] = _part_ratio(w)
+        out[f"pr_kept_{b}"] = _part_ratio(kept)
+    R = np.asarray(ck["mean_rate"], float)                                       # (tasks, N), post-fixation mean
+    rE, rI = R[:, isE].mean(), R[:, ~isE].mean()
+    out.update(rate_E=float(rE), rate_I=float(rI), rate_ratio_IE=float(rI / rE) if rE > 0 else float("nan"),
+               inh_share=float((~isE).sum() * rI / max(isE.sum() * rE + (~isE).sum() * rI, 1e-30)))
+    fromE, fromI = W[isE].sum(0), W[~isE].sum(0)                                 # per target
+    out["w_ratio_IE"] = float(fromI.sum() / fromE.sum())
+    with np.errstate(divide="ignore", invalid="ignore"):
+        wr = fromI / fromE
+        DE = (R[:, isE] @ W[isE]).mean(0)                                        # (N,): drive from E, mean over tasks
+        DI = (R[:, ~isE] @ W[~isE]).mean(0)
+        dr = DI / DE
+    for pop, sel in (("E", isE), ("I", ~isE)):
+        out[f"w_ratio_IE_med_{pop}"] = float(np.nanmedian(np.where(np.isfinite(wr[sel]), wr[sel], np.nan)))
+        out[f"drive_ratio_med_{pop}"] = float(np.nanmedian(np.where(np.isfinite(dr[sel]), dr[sel], np.nan)))
+    for pop, sel in (("all", np.ones(n, bool)), ("E", isE), ("I", ~isE)):
+        x, y = DE[sel], DI[sel]
+        ok = (x.std() > 0) and (y.std() > 0)
+        out[f"drive_pearson_{pop}"] = float(pearsonr(x, y)[0]) if ok else float("nan")
+        out[f"drive_spearman_{pop}"] = float(spearmanr(x, y)[0]) if ok else float("nan")
+    return out
+
+
+def part_popsparse(model, ck, rng, cfg):
+    from cmc.task import generate_trials
+    from cmc.train_cog import eval_config_from, trial_to_tensors
+    ne, n = model.n_e, model.n_rnn
+    pops = {"E": slice(0, ne), "I": slice(ne, n)}
+    R = np.asarray(ck["mean_rate"], float)                                       # (tasks, N), stored
+    thr = {p: 0.01 * R[:, sl].mean(0).max() for p, sl in pops.items()}           # 1% of the largest time-avg rate
+    S_t, F_t, skipped, steps, Rsim = {p: [] for p in pops}, {p: [] for p in pops}, dict.fromkeys(pops, 0), 0, []
+    for rule in ck["active_tasks"]:
+        s_sum, f_sum, n_ok, rate = dict.fromkeys(pops, 0.0), dict.fromkeys(pops, 0.0), dict.fromkeys(pops, 0), []
+        n_steps = 0
+        for seed_k in ck["eval_seeds"]:                          # as activity_summary: one batch per eval seed
+            c = eval_config_from(cfg, seed_k, easy_task=True)
+            trial = generate_trials(rule, c, EVAL_BATCH, noise_on=False)
+            x = trial_to_tensors(trial, "cpu")[0]
+            h = model.simulate(x, noise_level=0.0)[0][:, trial.epochs["fix1"][1]:, :]     # (B, T, N)
+            rate.append(h.mean(dim=(0, 1)).numpy())
+            h = h.numpy().astype(np.float64)
+            n_steps += h.shape[0] * h.shape[1]
+            for p, sl in pops.items():
+                r = h[..., sl]
+                m2 = (r ** 2).mean(-1)
+                ok = m2 > 0
+                S = (1 - r.mean(-1) ** 2 / np.where(ok, m2, 1)) / (1 - 1 / r.shape[-1])
+                s_sum[p] += S[ok].sum()
+                n_ok[p] += int(ok.sum())
+                skipped[p] += int((~ok).sum())
+                f_sum[p] += (r > thr[p]).mean(-1).sum()
+        steps += n_steps
+        for p in pops:
+            S_t[p].append(s_sum[p] / n_ok[p] if n_ok[p] else np.nan)
+            F_t[p].append(f_sum[p] / n_steps)
+        Rsim.append(np.mean(rate, axis=0))                       # mean over seeds of per-seed means, as stored
+    Rsim = np.array(Rsim)
+    out = dict(rate_maxdiff=float(np.abs(Rsim - R).max()), rate_maxrel=float(np.abs(Rsim - R).max() / R.max()),
+               n_steps=int(steps))
+    for p, sl in pops.items():
+        out[f"pop_sparse_t_{p}"] = float(np.nanmean(S_t[p]))
+        out[f"frac_active_t_{p}"] = float(np.mean(F_t[p]))
+        out[f"skipped_{p}"] = int(skipped[p])
+        out[f"pop_sparse_avg_{p}"] = float(np.mean(_treves_rolls(Rsim[:, sl], axis=1)))
+        out[f"frac_active_avg_{p}"] = float((Rsim[:, sl] > thr[p]).mean())
+        out[f"pop_sparse_t_{p}_task"] = [float(v) for v in S_t[p]]
+    return out
+
+
 def part_lesion(model, ck, rng, cfg, device):
     from lesion_taskgroups import family_scores, lesion_changes, summary
     tv, active, _ = _base(model, ck)
@@ -305,6 +412,24 @@ def part_lesion(model, ck, rng, cfg, device):
 
 # ------------------------------------------------------------------ running
 
+FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9"}
+
+
+def fast_model(path):
+    """The DaleRNN of a checkpoint built straight from model_kwargs + state_dict, and its config (as load_checkpoint:
+    effective_w_rec() and ei_row_scale() checked identical on 2026-12-03; ~4x faster, no printing)."""
+    from cmc.network import DaleRNN
+    from cmc.train_cog import _restore_config
+    ck = torch.load(path, map_location="cpu", weights_only=False)
+    c, kw = ck["config"], ck["model_kwargs"]
+    model = DaleRNN(c["n_input"], kw["n_neurons"], c["n_output"], alpha=c["alpha"], sigma_rec=kw["sigma_rec"],
+                    frac_e=kw["frac_e"], target_rho=kw["g"], prune_eps=kw["prune_eps"], seed=kw["seed"],
+                    w_out_init=kw["w_out_init"])
+    model.load_state_dict(ck["state_dict"])
+    model.eval()
+    return model, _restore_config(c, seed=ck.get("seed", 0)), ck
+
+
 def work(args):
     row, parts, threads, device, force = args
     torch.set_num_threads(threads)
@@ -317,6 +442,8 @@ def work(args):
         ck = torch.load(row["path"], map_location="cpu", weights_only=False)
         kw = ck["model_kwargs"]
         model, cfg = SimpleNamespace(n_rnn=kw["n_neurons"], n_e=int(kw["n_neurons"] * kw["frac_e"])), None
+    elif set(todo) <= FAST_PARTS:                  # model from model_kwargs + state_dict: same weights, no reload
+        model, cfg, ck = fast_model(row["path"])
     else:
         from cmc.train_cog import load_checkpoint
         with contextlib.redirect_stdout(io.StringIO()):
@@ -326,9 +453,11 @@ def work(args):
         with torch.no_grad():
             if part == "lesion":
                 res = part_lesion(model, ck, rng, cfg, device)
+            elif part == "popsparse":
+                res = part_popsparse(model, ck, rng, cfg)
             else:
                 res = {"l2l": part_l2l, "tv": part_tv, "motifs": part_motifs, "sparse": part_sparse,
-                       "motifs9": part_motifs9}[part](model, ck, rng)
+                       "motifs9": part_motifs9, "weights": part_weights}[part](model, ck, rng)
         f = cache_file(row["run"], row["point"], row["seed"], part)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(dict(run=row["run"], point=row["point"], seed=int(row["seed"]), **res)))
@@ -386,7 +515,8 @@ def table():
             continue
         d = pd.DataFrame(rows)
         d = d[[c for c in d.columns if not (c.endswith("_D") or c.endswith("_R") or c.startswith("sil_curve")
-                                            or c == "intact")]]
+                                            or c.endswith("_task") or c == "intact")]]
+        d = d[[c for c in d.columns if c in ("run", "point", "seed") or c not in net]]   # weights' p_EE.. = motifs'
         net = net.merge(d, on=["run", "point", "seed"], how="left")
     net["feasible"] = net.feasible.astype(int)
     net["log_rate"], net["log_syn"] = np.log10(net.metabolic_cost), np.log10(net.wiring_cost)

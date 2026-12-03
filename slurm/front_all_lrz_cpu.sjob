@@ -1,0 +1,45 @@
+#!/bin/bash
+# results/scripts/front_all.py on the LRZ AI Systems' CPU partition (lrz-cpu, QOS cpu), for the parts that need no GPU
+# (weights, popsparse, motifs9, sparse, ...). A Slurm array: each task takes every n-th network (--shard =
+# SLURM_ARRAY_TASK_ID) and runs JOBS worker processes x THREADS torch threads. Finished networks are skipped, so tasks
+# can be resubmitted. Weights: the slim copies (front_all.py --slim), passed as --runs-root (an environment variable
+# would not arrive: --export=NONE). Submit from the repo root, n-shards = array size:
+#   sbatch --array=0-3 slurm/front_all_lrz_cpu.sjob --n-shards 4 --parts weights,popsparse --runs-root $HOME/Codes/cmc_slim
+# Measured 2026-12-03: weights ~0.5 s, popsparse ~30 CPU-s per network; all 490 in ~10 min with 4 x 16 CPUs.
+# Limits: QOS cpu, at most 2 days and 10 running jobs per user. Then: python results/scripts/front_all.py --aggregate
+
+#SBATCH -J cmc_front_cpu
+#SBATCH -D ./
+#SBATCH -o ./%x.%A_%a.%N.out
+#SBATCH -e ./%x.%A_%a.%N.err
+#SBATCH --get-user-env
+#SBATCH --export=NONE
+#SBATCH --partition=lrz-cpu
+#SBATCH --qos=cpu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=32G
+#SBATCH --time=01:00:00
+
+set -euo pipefail
+
+if command -v module >/dev/null 2>&1; then
+    module load slurm_setup 2>/dev/null || true
+fi
+
+CONDA_ROOT="${CONDA_ROOT:-$HOME/miniconda3}"
+# shellcheck source=/dev/null
+source "${CONDA_ROOT}/etc/profile.d/conda.sh"
+conda activate "${CONDA_ENV:-cmc_env}"
+
+export MPLBACKEND=Agg
+THREADS="${THREADS:-2}"
+JOBS="${JOBS:-$(( SLURM_CPUS_PER_TASK / THREADS ))}"
+export OMP_NUM_THREADS="${THREADS}" MKL_NUM_THREADS="${THREADS}"
+
+echo "Host: $(hostname)  Date: $(date)  Array task: ${SLURM_ARRAY_TASK_ID:-none}  CPUs: ${SLURM_CPUS_PER_TASK}  ${JOBS} jobs x ${THREADS} threads"
+
+python results/scripts/front_all.py --device cpu --jobs "${JOBS}" --threads "${THREADS}" \
+    --shard "${SLURM_ARRAY_TASK_ID:-0}" "$@"
+
+echo "Finished: $(date)"
