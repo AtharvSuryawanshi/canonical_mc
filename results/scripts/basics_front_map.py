@@ -7,7 +7,7 @@ synaptic cost), one circle per budget point (mean of its 5 networks), interpolat
          set by the rate budget, so the bands are vertical
 
 Slide 16 (structure_activity): fraction of synapses kept per connection type (E->E, E->I, I->E, I->I) and fraction of
-E and of I neurons active at each moment. Slide 17 (ei_drive): recurrent I/E drive onto E and onto I neurons.
+E and of I neurons active at each moment. Slide 17 (ei_drive): I/E weights, I/E rate and I/E drive.
 
 Data: results/cache/front_all/metrics_points.csv (front_all.py parts weights, popsparse; rates from the checkpoints).
 
@@ -89,28 +89,34 @@ def structure_activity():
 
 
 def ei_drive():
-    """Slide 17: recurrent I/E drive onto E and onto I neurons (front_all.py part weights): per target j,
-    D_E = sum_{i in E} |W_ij| rbar_i, D_I = the same over I senders (raw |W|, rates averaged over time and trials per
-    task, then over tasks), median of D_I / D_E over the population. Log colour scale centred on 1."""
+    """Slide 17: I/E weights, rates and drive (front_all.py part weights), one log colour scale centred on 1.
+    Top: median over targets j of W_I(j) / W_E(j), W_P(j) = sum_{i in P} |W_ij| (raw), onto E and onto I neurons;
+    network I/E mean firing rate. Bottom: median of D_I(j) / D_E(j), D_P(j) = sum_{i in P} |W_ij| rbar_i."""
     from matplotlib.colors import TwoSlopeNorm
     from scipy.stats import spearmanr
     p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv")
     x, y = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
-    v = {pop: np.log10(p[f"drive_ratio_med_{pop}"]) for pop in "EI"}
-    m = np.nanpercentile(np.abs(np.r_[v["E"], v["I"]]), 98)
+    panels = [(0, 0, "w_ratio_IE_med_E", "I/E weights onto E"), (0, 1, "w_ratio_IE_med_I", "I/E weights onto I"),
+              (0, 2, "rate_ratio_IE", "I/E firing rate"),
+              (1, 0, "drive_ratio_med_E", "I/E drive onto E"), (1, 1, "drive_ratio_med_I", "I/E drive onto I")]
+    m = np.nanpercentile(np.abs(np.r_[[np.log10(p[c]) for _, _, c, _ in panels]].ravel()), 98)
     norm = TwoSlopeNorm(vmin=-m, vcenter=0, vmax=m)
-    fig, axes = plt.subplots(1, 2, figsize=(6.6, 3.2), sharey=True, gridspec_kw=dict(wspace=0.12))
-    for c, (ax, pop) in enumerate(zip(axes, "EI")):
-        sc = front_panel(ax, x, y, v[pop], "PuOr_r", norm, s=24, xlim=XLIM, ylim=YLIM, levels=np.linspace(-m, m, 21))
-        _axes(ax, c == 0, f"I / E drive onto {pop} neurons")
-        r = p[f"drive_ratio_med_{pop}"]
-        print(f"I/E onto {pop}: {r.min():.2f}-{r.max():.2f} (median {r.median():.2f}); Spearman with log rate "
-              f"{spearmanr(r, x)[0]:+.2f}, log syn {spearmanr(r, y)[0]:+.2f}; points above 1: {(r > 1).sum()}/98")
-    cb = fig.colorbar(sc, ax=axes.tolist(), fraction=0.03, pad=0.02)
+    fig = plt.figure(figsize=(7.4, 5.0))
+    gs = fig.add_gridspec(2, 4, width_ratios=[1, 1, 1, 0.07], hspace=0.38, wspace=0.14,
+                          left=0.08, right=0.92, bottom=0.09, top=0.94)
+    for r, c, col, title in panels:
+        ax = fig.add_subplot(gs[r, c])
+        sc = front_panel(ax, x, y, np.log10(p[col]), "PuOr_r", norm, s=14, lw=0.25, xlim=XLIM, ylim=YLIM,
+                         levels=np.linspace(-m, m, 21))
+        _axes(ax, c == 0, title)
+        v = p[col]
+        print(f"{col}: {v.min():.2f}-{v.max():.2f} (median {v.median():.2f}); Spearman with log rate "
+              f"{spearmanr(v, x)[0]:+.2f}, log syn {spearmanr(v, y)[0]:+.2f}; above 1: {(v > 1).sum()}/{len(v)}")
+    cb = fig.colorbar(sc, cax=fig.add_subplot(gs[:, 3]))
     t = [tv for tv in (-1, -0.5, 0, 0.5, 1) if -m <= tv <= m]
     cb.set_ticks(t)
     cb.set_ticklabels([f"{10 ** tv:.2g}×" for tv in t])
-    cb.set_label("inhibitory / excitatory drive")
+    cb.set_label("inhibitory / excitatory")
     cb.outline.set_visible(False)
     save(fig, "basics_ei_drive", run="front")
 

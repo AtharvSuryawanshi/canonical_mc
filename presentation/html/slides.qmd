@@ -407,24 +407,24 @@ Synapses kept follow the synaptic cost, the same for every connection type, and 
 ## Trends across the front: inhibition vs excitation
 
 ::: {.row .top}
-::: {style="width:60%"}
-![](assets/basics_ei_drive_front.svg){.fig .nostretch style="width:100%;margin-top:20px"}
+::: {style="width:62%"}
+![](assets/basics_ei_drive_front.svg){.fig .nostretch style="width:100%;margin-top:10px"}
 :::
-::: {.grow .defs style="margin-top:20px"}
-<p>Recurrent drive onto neuron $j$, from each population:</p>
-$$D_E(j) = \sum_{i \in E} |W_{ij}|\, \bar r_i \qquad D_I(j) = \sum_{i \in I} |W_{ij}|\, \bar r_i$$
-<p>$|W_{ij}|$: raw synaptic weight $i \to j$; $\bar r_i$: rate of $i$, averaged over time and trials, per task; drives
-averaged over the 20 tasks.</p>
-$$\text{I/E drive} = \operatorname{median}_{j \in P}\, \frac{D_I(j)}{D_E(j)}$$
-<p>Above 1: inhibition outweighs excitation. Recurrent input only (task inputs not included); average drive, not
-its time course.</p>
+::: {.grow .defs style="margin-top:10px"}
+<p>Onto neuron $j$, from each population $P \in \{E, I\}$ ($|W_{ij}|$: raw weight $i \to j$):</p>
+$$W_P(j) = \sum_{i \in P} |W_{ij}| \qquad D_P(j) = \sum_{i \in P} |W_{ij}|\, \bar r_i$$
+<p>$\bar r_i$: rate of $i$, averaged over time and trials, per task; drives averaged over the 20 tasks.</p>
+$$\text{I/E weights} = \operatorname{median}_{j} \frac{W_I(j)}{W_E(j)} \qquad \text{I/E rate} = \frac{\langle \bar r \rangle_I}{\langle \bar r \rangle_E}$$
+$$\text{I/E drive} = \operatorname{median}_{j} \frac{D_I(j)}{D_E(j)} \;\approx\; \text{weights} \times \text{rate}$$
+<p>At initialisation I/E weights = 1 (I synapses $n_E/n_I \approx 4\times$ stronger, $4\times$ fewer). Above 1:
+inhibition outweighs excitation. Recurrent input only.</p>
 :::
 :::
 
 ::: take
-With dense synapses, recurrent input is dominated by inhibition: up to 8× onto <span class="E">E</span> neurons, most at
-low rates. With sparse synapses, excitation dominates (down to 0.2×). <span class="I">I</span> neurons follow the same
-pattern, weaker.
+I neurons fire faster than E almost everywhere (median 2.4×). Dense synapses shift the weights onto E towards
+inhibition (up to 2.7×); together, inhibition dominates the drive onto <span class="E">E</span> (up to 8×). With sparse
+synapses, excitation dominates (down to 0.2×).
 :::
 
 ## Like-to-like connectivity
