@@ -6,7 +6,10 @@ Points: results/cache/front_all/metrics_points.csv (front_all.py --aggregate: Fi
 points and A3/B0/C0, 5 seeds each; costs = mean reached costs). AUC = P(r_conn > r_unconn) on normalized task-variance
 profiles, connected = |W|/c > 0.01 (as like2like_task).
 
-    python l2l_front_map.py            (from results/scripts) -> presentation/figs/talk/l2l_front_map_front.pdf
+Second figure (slide 21): the same with connected = the top 1% strongest synapses of each type (part l2ltop).
+
+    python l2l_front_map.py            (from results/scripts) -> presentation/html/assets/l2l_front_map_front.svg,
+                                          l2l_top1_front_map_front.svg
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -19,14 +22,20 @@ from talk_style import REPO, save
 TYPES = [("EE", "E", "E"), ("EI", "E", "I"), ("IE", "I", "E"), ("II", "I", "I")]
 NORM = TwoSlopeNorm(vmin=0.4, vcenter=0.5, vmax=0.85)     # 0.5 = no relation; purple like-to-like, orange unlike
 XLIM, YLIM = (-3.25, 0.1), (-2.75, -1.2)
+MIN_NETS = 3                                              # top-x% maps: valid networks a point needs
 
 
-def main():
+def main(tag=None):
+    """tag None: connected = |W|/c > 0.01 (auc_<type>). tag "1" (or "0p5", "2", "5"): connected = the top x% strongest
+    synapses of each type (front_all.py part l2ltop, auctop_<tag>_<type>); a point is shown if at least MIN_NETS of its
+    5 networks are valid (they keep >= x% of that type and x% is >= 20 synapses), else grey x."""
     p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv").copy()
     p["x"], p["y"] = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
     fig, axes = plt.subplots(1, 4, figsize=(11.2, 3.15), sharex=True, sharey=True, gridspec_kw=dict(wspace=0.08))
     for ax, (t, a, b) in zip(axes, TYPES):
-        sc = front_panel(ax, p.x, p.y, p[f"auc_{t}"], "PuOr", NORM, s=30, xlim=XLIM, ylim=YLIM,
+        col = f"auc_{t}" if tag is None else f"auctop_{tag}_{t}"
+        ok = None if tag is None else (p[f"{col}_n"] >= MIN_NETS).values
+        sc = front_panel(ax, p.x, p.y, p[col], "PuOr", NORM, ok=ok, s=30, xlim=XLIM, ylim=YLIM,
                          levels=np.linspace(0.4, 0.85, 19))
         ax.set_xlim(*XLIM)
         ax.set_ylim(*YLIM)
@@ -37,15 +46,16 @@ def main():
         ax.tick_params(labelsize=8)
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
+        v = p[col] if ok is None else p[col][ok]
+        print(col, "points", len(v), "range", round(v.min(), 3), round(v.max(), 3))
     axes[0].set_ylabel("synaptic cost (log$_{10}$)", fontsize=9)
     cb = fig.colorbar(sc, ax=axes, fraction=0.025, pad=0.015, aspect=22, ticks=[0.4, 0.5, 0.6, 0.7, 0.8])
     cb.set_label("like-to-like AUC", fontsize=9)
     cb.ax.tick_params(labelsize=8)
     cb.outline.set_visible(False)
-    save(fig, "l2l_front_map", run="front")
-    for t, *_ in TYPES:
-        print(t, "range", round(p[f"auc_{t}"].min(), 3), round(p[f"auc_{t}"].max(), 3))
+    save(fig, "l2l_front_map" if tag is None else f"l2l_top{tag}_front_map", run="front")
 
 
 if __name__ == "__main__":
     main()
+    main("1")

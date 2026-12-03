@@ -494,23 +494,19 @@ Like-to-like grows as synaptic cost falls, for every connection type (<span clas
 same synaptic cost, the two points with a high rate cost (Synaptic constraint, and the point at the far right) have less of it.
 :::
 
-## Like-to-like connectivity: all 20 networks
+## Like-to-like connectivity: the strongest synapses only
 
-::: {.row .top}
-::: {style="width:64%"}
-![](assets/like2like_seeds_front_task.svg){.fig .nostretch style="height:490px"}
-:::
-::: {.grow .defs style="margin-top:40px;margin-right:24px"}
-<p>For each connection type: ROC, mean over 5 seeds (band: seed range), and AUC per network, filled if $p < 0.05$;
-grey lines join the same seed.</p>
-<p>Synapses kept: control 70%, rate 61%, synaptic 2.7%, both 1.8%.</p>
-<p>Cutting control and rate-constraint networks to 1.8% afterwards (strongest synapses kept) gives AUC $\leq 0.54$.</p>
-:::
-:::
+![](assets/l2l_top1_front_map_front.svg){.fig style="width:100%;margin-top:18px"}
+
+<p class="caption">As the previous slide, but "connected" = the top 1% strongest synapses of each type, in every network:
+the same fraction everywhere (the 0.01 threshold keeps 0.17% to 76%). Grey ×: fewer than 3 of the 5 networks keep 1% of
+that type, or 1% is under 20 synapses. Same trend at 0.5%, 2% and 5%.</p>
 
 ::: take
-Like-to-like connectivity comes with the synaptic budget, and is strongest where the fewest synapses are left (both
-constraints, AUC 0.61–0.66). Pruning a dense network afterwards does not produce it.
+With the same set everywhere, the trend stays, so it is not a matter of how many synapses are left. At low synaptic cost
+the strongest synapses are like-to-like (<span class="E">E</span>→<span class="I">I</span> up to 0.82). In dense networks
+with a high rate cost they join neurons with *different* task profiles (<span class="I">I</span>→<span class="I">I</span>
+down to 0.30): keeping only the strongest synapses of a dense network does not make it like-to-like.
 :::
 
 ## Normalized task variance analysis at the four points

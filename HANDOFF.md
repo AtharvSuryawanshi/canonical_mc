@@ -1,4 +1,4 @@
-# Session handoff, updated 2026-11-26 (Windows) — read §0 first, then §12 (deck revision + HTML deck, newest), §11 (analyses on the new points), §10 (Yang front + new 5 points), then §9
+# Session handoff, updated 2026-12-04 (Windows) — read §0 first, then §16 (newest: basic properties, like-to-like on the strongest synapses, data-flow rules), §15 (Filippo's front, analyses across it), §12 (HTML deck), §11
 
 Read this first in a new Claude Code session, together with `CLAUDE.md`. **Section 8 is the newest**: the
 Driscoll-style analysis (task variance per period, fixed points) and the clustering-free like-to-like wiring test,
@@ -937,3 +937,84 @@ Ratios, mean over 5 seeds (control / rate / synaptic / both):
   counts all active neurons and is carried by the weakly modulated ones; lifetime sparseness shows the rate effect
   cleanly. Caveats: time-averaged rates per task (not stimulus tuning); thresholds relative to each network's max.
 - Figures `results/front_all/sparseness.png`, `front_maps_sparseness.png`.
+
+## 16. Basic properties, data-flow rules, SVG deck figures, like-to-like on the strongest synapses (2026-12-02 to 12-04, Windows + LRZ)
+
+Commits 2c1b371 .. 4e27da7 and the slide-21 change. Deck numbering below is the current one (45 slides).
+
+### 16.1 New front_all.py parts (all 490 networks, appended to PARTS; definitions in the docstring)
+
+- `motifs9` (2c1b371, 478db53; LRZ lrz-cpu, slim weights): the 9 typed 2- and 3-neuron motifs of §14 (counted and
+  weighted, 100 shuffles), plus shared inhibition and clustered E triads (`motif_typed.counts`). `--check`: equals
+  `motif_typed.csv` (360 values; weighted rel. diff 2e-7, float32 order).
+- `weights` (1a107bf, LRZ lrz-cpu, ~6 min): per block EE/EI/IE/II/ALL fraction kept `p_` (|W|/c > 0.01), kept weight
+  `S_kept_`, mean `w_mean_`, participation ratio PR = (sum w)^2 / sum w^2 (Kish effective number) as `pr_all_` = PR/N
+  and `pr_kept_` = PR/n_kept = 1/(1+CV^2); rate_E, rate_I, rate ratio, inhibitory share; raw-|W| I/E weight and I/E
+  drive (D_P(j) = sum_{i in P} |W_ij| rbar_i) per target, medians onto E and I; E-I drive correlation across neurons.
+  Checks: p_ALL = conn_frac, w_mean_ALL = wiring_cost (float precision).
+- `popsparse` (1a107bf): simulated per-time-step population sparseness and fraction active (r > 1% of the population
+  max), E and I; time-averaged rates match the stored mean_rate (rel. diff 1e-6).
+- `l2ltop` (4e27da7, LRZ CPU, git worktree on main): like-to-like AUC with "connected" = the top x% strongest |W|/c of
+  each type among active pairs, x = 0.5/1/2/5%; NaN unless 20 <= k <= n_kept (never pruned synapses). Point tables
+  carry `auctop_<x>_<type>_n` (valid networks per point). `--aggregate --no-figs` = tables only (clusters).
+  Check: k = n_kept reproduces `auc_<type>` exactly in 490/490 networks. Previous metrics columns unchanged (verified).
+- Fast model build from model_kwargs + state_dict for weights-only parts (identical effective_w_rec / ei_row_scale).
+
+### 16.2 Results
+
+- **Synaptic cost is not sparsity.** Synaptic cost ~ p x mean kept weight: at the same synaptic cost a lower rate keeps
+  fewer, stronger synapses (within-cost-bin Spearman +0.76). Fraction kept: E->E 0.17%-74% across networks.
+- **Like-to-like follows the fraction kept.** Point means: Spearman(AUC, log p_ALL) -0.98 / -0.96 / -0.99 / -0.91
+  (EE/EI/IE/II), R2 0.90 from p alone (0.97 adding drive, rate, fraction active). §15.4's "like-to-like also needs a
+  low rate" is mostly this: the rate term at fixed synaptic cost (-0.27) disappears when p replaces synaptic cost.
+- **Not a counting effect (l2ltop).** Same top-x% set in every network: Spearman with log p_ALL at 1% -0.79 / -0.97 /
+  -0.87 / -0.76 (0.5%: -0.93 / -0.96 / -0.81 / II none; 2% and 5% weaker, only the dense half qualifies). Strongest
+  synapses are like-to-like at low synaptic cost (E->I up to 0.82 at 1%) and like-to-*unlike* in dense, high-rate
+  networks (I->I down to 0.30), matching §11.2's matched-sparsity test on the 4 points. Valid points at 1%: 61/91/86/61
+  of 98; I->I at 0.5% has <= 13 synapses (52 x 51 x 0.005) in every network, so none. Scratch maps for all four x in
+  the session scratchpad only; deck uses 1% (slide 21).
+- **Activity.** E neurons active at a moment follow the rate cost alone (8%-66%); I also depends on the synapses.
+- **E/I.** I fire faster than E almost everywhere (rate ratio median 2.35, 95/98 points > 1). I/E weights start at 1
+  (I rows x n_E/n_I ~ 3.9 at init, `ei_row_scale`); learned weights onto E 0.26-2.7, onto I 0.17-1.4. I/E drive onto E
+  0.18-8.2 (median 1.74): inhibition-dominated with dense synapses, excitation-dominated with sparse ones; drive ~
+  weights x rate (Spearman 0.97 with weight ratio, 0.86 with rate ratio, 0.85 with p). No detailed E/I balance:
+  correlation of D_E and D_I across E neurons ~0 (-0.22 to 0.15). Drive uses raw |W| on purpose (the real current);
+  only p and the cost measures divide by ei_row_scale.
+- Drive adds little beyond sparsity for like-to-like; slide 17 kept as context, decision on it open.
+
+### 16.3 Deck (HTML; main.tex not updated)
+
+- 11: all 6 NSGA-III generations of one search, replayed from pymoo; failing networks stay at their accuracy (red x).
+- 12: 5 searches pooled (861 networks); failing networks red x at their own accuracy under a transparent 0.6 plane;
+  surface fitted over every network; z 0.2-1. 13 top view: square, box filled with the fit, thick 0.6 line, failing
+  networks as crosses coloured by worst-task accuracy (`front_yang.surface(everyone=True)`).
+- 15-17 (`basics_front_map.py`): 15 sanity maps (kept weight = synaptic budget, mean rate = rate budget, reading rule);
+  16 synapses kept per type + E/I fraction active per moment, with formulas; 17 I/E weights onto E and I, I/E rate, I/E
+  drive onto E and I, one diverging log scale, formulas incl. drive ~ weights x rate.
+- 19 (example network) tagged "better results present, likely removed".
+- 20 like-to-like across the front (threshold); **21 replaced**: was "all 20 networks" (4-point ROC/AUC), now the top-1%
+  maps (`l2l_front_map.main("1")` -> `l2l_top1_front_map_front.svg`).
+- 29-31: motifs across the front split in three (2 neurons; 3 with inhibition; 3 E), `motif9_front_map.py`.
+- All 2D maps share `results/scripts/front_map_style.front_panel`: square panels, every point a circle, thin-plate RBF
+  fill over the hull, grey area + x where too few (motifs: mean over networks of max(observed, expected) < 5;
+  top-x% maps: < 3 valid networks).
+- Figures go straight to SVG: `talk_style.save` writes `presentation/html/assets/<name>.svg` (+ a git-ignored PDF in
+  `presentation/figs/talk/` for the old main.tex); `build_assets.py` converts only hand-made source PDFs.
+
+### 16.4 Machines and data flow
+
+- Rules agreed 2026-12-03 are in CLAUDE.md ("Machines and data flow"): git = code, caches, tables, docs, deck;
+  scp/rsync/USB = network files; clusters run jobs and push caches/code only, never figures or docs.
+- Filippo's 450 networks: on the laptop (full), on LRZ and the lab cluster (slim, `--runs-root`), on the Dell Vostro
+  via USB stick (Wi-Fi client isolation blocks scp between the laptop and the Vostro).
+- A cluster busy on another branch runs main work in a `git worktree` (second folder on main, same .git), never by
+  switching branches under a running job; `front_all_lrz_cpu.sjob` puts the submit directory first on PYTHONPATH.
+- `.pt` files committed in the past should be purged from history eventually (not yet: needs filter-repo, a
+  coordinated force-push and re-clones).
+
+### 16.5 Open
+
+- Network-level (run x seed block) refit of §15.4 and §16.2 fits; statsmodels not installed.
+- Slide 16's four synapse panels look alike (collapse?); slide 17's role (drive) undecided; slide 19 likely removed.
+- Slide 20's take still says high-rate points "have less" like-to-like: reword as sparsity (16.2).
+- Weighted, threshold-free like-to-like (weight vs profile similarity among kept synapses) not done.
