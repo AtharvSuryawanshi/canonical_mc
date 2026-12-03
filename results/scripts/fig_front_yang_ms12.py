@@ -64,6 +64,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     xx, yy, zz = top.accuracy_surface(d[["x", "y", "z"]])
     fig, ax = plt.subplots(figsize=(7, 5.4))
+    ax.set_box_aspect(1)                                                          # top views are square
     cf = ax.contourf(xx, yy, zz, levels=np.arange(0.0, 1.0001, 0.05), cmap="RdYlGn", vmin=0.0, vmax=1.0, zorder=0)
     cl = ax.contour(xx, yy, zz, levels=[0.7, 0.8, 0.9], colors="0.15", linewidths=0.7, zorder=1)
     for t in ax.clabel(cl, fmt="%.1f", fontsize=7.5, inline_spacing=3):

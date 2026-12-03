@@ -143,7 +143,8 @@
 .reveal .fl-sep { height: 1px; background: var(--line); margin: 12px 0; }
 .reveal .fl-cb-title { font-size: 14px; color: var(--muted); margin-bottom: 5px; }
 .reveal .fl-cb { height: 12px; border-radius: 6px;
-                 background: linear-gradient(90deg, #d9ef8b, #a5d86a, #66bd63, #199750, #006837); }
+                 background: linear-gradient(90deg, #a50026, #d73027, #f46d43, #fdae61, #fee08b, #d9ef8b, #a6d96a,
+                             #66bd63, #1a9850, #006837); }
 .reveal .fl-cb-ticks { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 3px; }
 .reveal .fl-note { font-size: 13px !important; line-height: 1.35; color: var(--muted); margin-top: 12px !important; }
 

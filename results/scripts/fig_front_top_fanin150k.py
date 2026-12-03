@@ -81,6 +81,7 @@ def main():
     m = budget_means(d)
     xx, yy, zz = accuracy_surface(m)
     fig, ax = plt.subplots(figsize=(7, 5.4))
+    ax.set_box_aspect(1)                                                          # top views are square
     levels = np.arange(0.0, 1.0001, 0.05)
     cf = ax.contourf(xx, yy, zz, levels=levels, cmap="RdYlGn", vmin=0.0, vmax=1.0, zorder=0)
     cl = ax.contour(xx, yy, zz, levels=[0.7, 0.8, 0.9], colors="0.15", linewidths=0.7, zorder=1)

@@ -88,6 +88,7 @@ def draw(ax, d, hl):
 def draw_top(d, hl, out):
     """Top view: every network at its reached costs, coloured by worst-task accuracy."""
     fig, ax = plt.subplots(figsize=(6.4, 5))
+    ax.set_box_aspect(1)                                                          # top views are square
     kw = dict(cmap="RdYlGn", vmin=0.0, vmax=1)
     inf, feas, par = d[~d.feasible], d[d.feasible & ~d.pareto], d[d.pareto]
     ax.scatter(inf.x, inf.y, c=inf.z, marker="X", s=28, edgecolors="0.3", linewidths=0.4, **kw)

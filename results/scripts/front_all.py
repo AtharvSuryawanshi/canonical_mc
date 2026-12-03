@@ -473,39 +473,24 @@ SPARSE_MAPS = [("tasks_E", "tasks per E neuron (all active)", "magma_r", None),
                ("tasks_tv10_I", "tasks per I neuron (TV > 10% of max)", "magma_r", None)]
 
 
-def maps(smoothing=1.0, max_gap=0.3, panels=None, name="front_maps", shape=(3, 4)):
-    """The front seen from above (log rate cost x log synaptic cost), one panel per metric: point means (5 seeds) as
-    dots, a thin-plate fit over them as the background, drawn only within max_gap (log10 units) of a point (smoothing on the standardized metric,
-    as front_yang.surface), our named points as stars."""
+def maps(panels=None, name="front_maps", shape=(3, 4)):
+    """The front seen from above (log rate cost x log synaptic cost), one panel per metric: every budget point a circle
+    coloured by its mean over 5 seeds (our points and Filippo's alike), with an interpolated contour filling the points'
+    hull (front_map_style.front_panel)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from scipy.interpolate import RBFInterpolator
-    from scipy.spatial import Delaunay
+    from matplotlib.colors import Normalize
+
+    from front_map_style import front_panel
     p = pd.read_csv(CACHE / "metrics_points.csv")
-    P = p[["log_rate", "log_syn"]].to_numpy()
-    xx, yy = np.meshgrid(np.linspace(P[:, 0].min(), P[:, 0].max(), 200), np.linspace(P[:, 1].min(), P[:, 1].max(), 200))
-    G = np.c_[xx.ravel(), yy.ravel()]
-    from scipy.spatial import cKDTree
-    inside = (Delaunay(P).find_simplex(G) >= 0) & (cKDTree(P).query(G)[0] < max_gap)   # only near data
-    named = p[p.run != "front90"]
     fig, axes = plt.subplots(*shape, figsize=(4.25 * shape[1], 3.85 * shape[0]), sharex=True, sharey=True,
                              constrained_layout=True)
     for ax, (m, title, cmap, tf) in zip(axes.ravel(), panels or MAPS):
         v = p[m].to_numpy(float)
         v = tf(v) if tf else v
-        ok = np.isfinite(v)
-        mu, sd = v[ok].mean(), v[ok].std()
-        zz = RBFInterpolator(P[ok], (v[ok] - mu) / sd, kernel="thin_plate_spline", smoothing=smoothing)(G) * sd + mu
-        zz[~inside] = np.nan
         lo, hi = np.nanpercentile(v, [2, 98])
-        ax.contourf(xx, yy, zz.reshape(xx.shape), levels=np.linspace(lo, hi, 15), cmap=cmap, alpha=0.55, extend="both")
-        sc = ax.scatter(P[ok, 0], P[ok, 1], c=v[ok], cmap=cmap, vmin=lo, vmax=hi, s=30, edgecolors="k", linewidths=0.4)
-        nv = tf(named[m].to_numpy(float)) if tf else named[m].to_numpy(float)
-        ax.scatter(named.log_rate, named.log_syn, c=nv, cmap=cmap, vmin=lo, vmax=hi, s=230, marker="*",
-                   edgecolors="k", linewidths=0.8, zorder=5)
-        for _, r in named.iterrows():
-            ax.annotate(r.point, (r.log_rate, r.log_syn), xytext=(5, 4), textcoords="offset points", fontsize=7.5)
+        sc = front_panel(ax, p.log_rate, p.log_syn, v, cmap, Normalize(lo, hi), s=30)
         ax.set_title(title, fontsize=10)
         fig.colorbar(sc, ax=ax, shrink=0.85, pad=0.01)
         ax.tick_params(labelsize=8)
@@ -513,8 +498,8 @@ def maps(smoothing=1.0, max_gap=0.3, panels=None, name="front_maps", shape=(3, 4
         ax.set_xlabel("rate cost (log10)")
     for ax in axes[:, 0]:
         ax.set_ylabel("synaptic cost (log10)")
-    fig.suptitle("The front from above: 98 budget points (dots: mean of 5 seeds; background: smooth fit, shown "
-                 "only near data; stars: our named points). Colour = the metric.", fontsize=11)
+    fig.suptitle("The front from above: 98 budget points (circles: mean of 5 seeds; background: interpolated). "
+                 "Colour = the metric.", fontsize=11)
     out = FIGS / f"{name}.png"
     fig.savefig(out, dpi=140)
     plt.close(fig)

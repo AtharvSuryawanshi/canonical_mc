@@ -1,48 +1,35 @@
 """Like-to-like across the front (slide 17): the front from above (log rate cost x log synaptic cost), every budget point
-coloured by its like-to-like AUC (mean over its 5 networks), one panel per connection type.
+coloured by its like-to-like AUC (mean over its 5 networks), one panel per connection type; every point a circle,
+our points and Filippo's alike, with an interpolated contour between them (front_map_style.front_panel).
 
 Points: results/cache/front_all/metrics_points.csv (front_all.py --aggregate: Filippo's 90 front points, our front4
 points and A3/B0/C0, 5 seeds each; costs = mean reached costs). AUC = P(r_conn > r_unconn) on normalized task-variance
-profiles, connected = |W|/c > 0.01 (as like2like_task). Grey: the 861 networks of the 5 pooled searches (front_yang).
+profiles, connected = |W|/c > 0.01 (as like2like_task).
 
     python l2l_front_map.py            (from results/scripts) -> presentation/figs/talk/l2l_front_map_front.pdf
 """
-import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import TwoSlopeNorm
 
-from fig_tv_ei_fanin import COLORS
-from front_yang import POINTS, SHORT, load_front
+from front_map_style import front_panel
 from talk_style import REPO, save
 
 TYPES = [("EE", "E", "E"), ("EI", "E", "I"), ("IE", "I", "E"), ("II", "I", "I")]
 NORM = TwoSlopeNorm(vmin=0.4, vcenter=0.5, vmax=0.85)     # 0.5 = no relation; purple like-to-like, orange unlike
+XLIM, YLIM = (-3.25, 0.1), (-2.75, -1.2)
 
 
 def main():
     p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv").copy()
     p["x"], p["y"] = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
-    is_named = (p.run == "front4") & p.point.isin(POINTS)
-    named, rest = p[is_named].set_index("point"), p[~is_named]
-    s = load_front()
-    fig, axes = plt.subplots(1, 4, figsize=(11.2, 3.15), sharex=True, sharey=True,
-                             gridspec_kw=dict(wspace=0.08))
+    fig, axes = plt.subplots(1, 4, figsize=(11.2, 3.15), sharex=True, sharey=True, gridspec_kw=dict(wspace=0.08))
     for ax, (t, a, b) in zip(axes, TYPES):
-        col = f"auc_{t}"
-        ax.scatter(s.x, s.y, s=2, color="0.82", edgecolors="none", zorder=0, rasterized=True)
-        o = rest.sort_values(col)
-        sc = ax.scatter(o.x, o.y, c=o[col], cmap="PuOr", norm=NORM, s=34, edgecolors="0.25", linewidths=0.4,
-                        zorder=2)
-        for n in POINTS:
-            r = named.loc[n]
-            ax.scatter(r.x, r.y, c=[r[col]], cmap="PuOr", norm=NORM, s=230, marker="*", edgecolors="black",
-                       linewidths=0.9, zorder=4)
-            if ax is axes[0]:
-                dx, ha = (0.12, "left") if r.x < -0.8 else (-0.12, "right")
-                ax.text(r.x + dx, r.y - 0.08, SHORT[n], ha=ha, va="center", fontsize=8, color=COLORS[n], zorder=5,
-                        path_effects=[pe.withStroke(linewidth=3, foreground="white")])
+        sc = front_panel(ax, p.x, p.y, p[f"auc_{t}"], "PuOr", NORM, s=30, xlim=XLIM, ylim=YLIM,
+                         levels=np.linspace(0.4, 0.85, 19))
+        ax.set_xlim(*XLIM)
+        ax.set_ylim(*YLIM)
         ax.set_title(f"{a} → {b}", fontsize=11, pad=4)
         ax.set_xticks([-3, -2, -1])
         ax.set_yticks([-2.5, -2.0, -1.5])
@@ -57,8 +44,7 @@ def main():
     cb.outline.set_visible(False)
     save(fig, "l2l_front_map", run="front")
     for t, *_ in TYPES:
-        print(t, "named:", {n: round(named.loc[n, f"auc_{t}"], 3) for n in POINTS},
-              "range", round(p[f"auc_{t}"].min(), 3), round(p[f"auc_{t}"].max(), 3))
+        print(t, "range", round(p[f"auc_{t}"].min(), 3), round(p[f"auc_{t}"].max(), 3))
 
 
 if __name__ == "__main__":

@@ -319,12 +319,13 @@ The search only chooses budgets; training does the rest. Good networks appear in
 <div class="fl-sep"></div>
 <div class="fl-row"><span class="fl-dot front"></span><span>on the front (148)</span></div>
 <div class="fl-row"><span class="fl-dot other"></span><span>other networks</span></div>
-<div class="fl-row"><span class="fl-x">×</span><span>fails a task (floor)</span></div>
+<div class="fl-row"><span class="fl-x" style="color:#E0393E">×</span><span>fails a task (below the 0.6 plane)</span></div>
 <div class="fl-sep"></div>
 <div class="fl-cb-title">worst-task accuracy</div>
 <div class="fl-cb"></div>
-<div class="fl-cb-ticks"><span>0.6</span><span>0.8</span><span>1.0</span></div>
-<p class="fl-note">Surface: smoothed accuracy of all networks that do every task; the next slide shows it from above.</p>
+<div class="fl-cb-ticks"><span>0</span><span>0.5</span><span>1.0</span></div>
+<p class="fl-note">Surface: smoothed accuracy of all networks, those that fail a task included; the next slide shows it
+from above.</p>
 </div>
 </div>
 
@@ -425,8 +426,8 @@ the rate budget the two distributions overlap.
 
 <p class="caption">98 budget points, 5 networks each: the 90 front points of the search on slide 11, each re-trained
 with 5 seeds, and 8 points of ours. Colour:
-AUC, mean over the 5 networks; purple: like-to-like, white: no relation (0.5), orange: the opposite. Stars: the four
-points. Grey: all 861 networks of the 5 searches.</p>
+AUC, mean over the 5 networks; purple: like-to-like, white: no relation (0.5), orange: the opposite. Background:
+interpolated between the points.</p>
 
 ::: take
 Like-to-like grows as synaptic cost falls, for every connection type (<span class="E">E</span>→<span class="E">E</span>: 0.51 to 0.85). At the
@@ -633,18 +634,45 @@ Synaptic budget: <span class="E">E</span>↔<span class="E">E</span> 3.5–8×, 
 <span class="E">E</span> neuron feeding it is nearly absent (0.0–0.4×). Control and rate: within 30% of chance.
 :::
 
-## Connectivity motifs across the front
+## Motifs across the front: 2 neurons
 
-![](assets/motif9_front_map_front.svg){.fig .nostretch style="height:438px;margin-top:0"}
+![](assets/motif9_front_map_2n_front.svg){.fig .nostretch style="height:430px;margin-top:0"}
 
-<p class="caption" style="margin-top:2px">One dot per budget point (98, 5 networks each): observed / shuffled, geometric
-mean. Top: counted; bottom: weighted. Open: too few to tell (under 5 observed and expected). Stars: the four points.</p>
+<p class="caption" style="margin-top:2px">One circle per budget point (98, 5 networks each): observed / shuffled,
+geometric mean over the networks, clipped to 0.1–10× (a network without the motif counts as 0.1×). Background:
+interpolated. Top: counted; bottom: weighted. ×: too few to tell (under 5 observed and expected).</p>
 
 ::: take
-With sparse synapses, <span class="E">E</span>↔<span class="E">E</span>, <span class="I">I</span>↔<span class="I">I</span>,
-<span class="E">E</span> triangles and clustered <span class="E">E</span> triads are over-represented, while
-<span class="E">E</span>↔<span class="I">I</span> loops and feedforward inhibition are rare. Lateral inhibition,
-disinhibition and shared inhibition stay near chance everywhere.
+The scarcer the synapses, the more <span class="E">E</span>↔<span class="E">E</span> pairs (up to about 8× chance) and
+<span class="I">I</span>↔<span class="I">I</span> pairs (up to about 5×) are reciprocal, and the rarer reciprocal
+<span class="E">E</span>↔<span class="I">I</span> pairs become (down to about 0.2×). Below about 10<sup>−2.4</sup> there
+are too few <span class="I">I</span> synapses to tell.
+:::
+
+## Motifs across the front: 3 neurons, with inhibition
+
+![](assets/motif9_front_map_3n_inh_front.svg){.fig .nostretch style="height:430px;margin-top:0"}
+
+<p class="caption" style="margin-top:2px">As on the previous slide: one circle per budget point, observed / shuffled;
+top counted, bottom weighted; ×: too few to tell.</p>
+
+::: take
+Feedforward inhibition becomes rare as synapses get scarcer (down to about 0.2×). Lateral inhibition, disinhibition
+and shared inhibition change much less (about 0.5–2×), and for lateral inhibition and disinhibition counted and
+weighted disagree in direction.
+:::
+
+## Motifs across the front: 3 <span class="E">E</span> neurons
+
+![](assets/motif9_front_map_3n_e_front.svg){.fig .nostretch style="height:430px;margin-top:0"}
+
+<p class="caption" style="margin-top:2px">As on the previous slides: one circle per budget point, observed / shuffled;
+top counted, bottom weighted; ×: too few to tell.</p>
+
+::: take
+<span class="E">E</span> feedforward triangles (up to about 5× counted, 3× weighted) and clustered
+<span class="E">E</span> triads (reaching the 10× limit of the scale) are over-represented, more so the scarcer the
+synapses.
 :::
 
 ## Summary

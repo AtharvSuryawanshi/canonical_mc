@@ -103,8 +103,7 @@
         const tr = ease(stagger(prog(k, p, "train", d.g), d.idx, nG[d.g], 0.5));
         const ck = d.ok ? 0 : ease(prog(k, p, "check", d.g) * 1.4 - 0.2);
         const x = lerp(d.bx, d.rx, tr), y = lerp(d.by, d.ry, tr);
-        let z = lerp(Z[0], d.a, tr);
-        if (!d.ok) z = lerp(z, Z[0], ck);
+        const z = lerp(Z[0], d.a, tr);                        // failing networks stay at their accuracy (red cross)
         let c = mix(d.g === 0 ? [142, 142, 147] : rgb(BLUE), d.c, tr);
         if (!d.ok) c = mix(c, rgb(RED), clamp(ck * 2, 0, 1));
         // kept / not kept after each generation's "keep" (exact NSGA-III population), then the result

@@ -151,8 +151,9 @@ def nsga_data():
 
 def front_data(n=44):
     """The pooled Yang front for front_anim.js: every network (log costs, worst-task accuracy, kind 0 = fails a task,
-    1 = feasible, 2 = on the front), the 4 points (5-seed mean and seeds), the smoothed accuracy surface that the top
-    view (front_yang.top) contours, on an n x n grid (null outside the hull), and the RdYlGn lookup table."""
+    1 = feasible, 2 = on the front), the 4 points (5-seed mean and seeds), the smoothed accuracy surface over every
+    network, failing ones included (as the top view, front_yang.top), on an n x n grid (null outside the networks'
+    hull), and the RdYlGn lookup table."""
     import json
     from front_yang import surface
     d, z = load_front(), load_points()
@@ -164,7 +165,7 @@ def front_data(n=44):
         pts.append(dict(name=LABEL[p], col=COL[p], x=round(g.x.mean(), 4), y=round(g.y.mean(), 4),
                         z=round(g.z.mean(), 4), seeds=[[round(a, 4), round(b, 4), round(c, 4)]
                                                        for a, b, c in zip(g.x, g.y, g.z)]))
-    xx, yy, zz = surface(d, n=n)
+    xx, yy, zz = surface(d, n=n, everyone=True)          # failing networks included: the surface dips below 0.6
     grid = [[None if np.isnan(v) else round(float(v), 4) for v in row] for row in zz]
     out = dict(nets=nets, points=pts, xs=[round(v, 4) for v in xx[0]], ys=[round(v, 4) for v in yy[:, 0]],
                zz=grid, lut=[colors.to_hex(RDYLGN(i / 100)) for i in range(101)],

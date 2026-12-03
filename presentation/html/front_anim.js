@@ -1,14 +1,15 @@
 // The pooled Yang front, slowly swinging (slide "The front"). Canvas 2D via plot3d.js; data in assets/front_data.js
 // (build_figs.py front): 861 networks of the 5 NSGA-III searches, the 4 points (5-seed means), and the smoothed
-// worst-task-accuracy surface that the next slide's top view contours. Drag to turn it by hand.
+// worst-task-accuracy surface over every network, failing ones included (as the next slide's top view). Networks that fail a task are red crosses at
+// their own worst-task accuracy, below a transparent plane at 0.6 (as on the NSGA-III slide). Drag to turn it by hand.
 (function () {
   const tick = v => ({ v, label: String(v) });
   const CFG = {
-    X: [-3.35, -0.2], Y: [-2.85, -1.3], Z: [0.6, 1.0],
+    X: [-3.35, -0.2], Y: [-2.85, -1.3], Z: [0.2, 1.0],
     XT: [-3, -2.5, -2, -1.5, -1, -0.5].map(tick), YT: [-2.8, -2.4, -2, -1.6].map(tick),
-    ZT: [0.6, 0.7, 0.8, 0.9, 1.0].map(v => ({ v, label: v.toFixed(1) })),
+    ZT: [0.2, 0.4, 0.6, 0.8, 1.0].map(v => ({ v, label: v.toFixed(1) })),
     xTitle: "rate cost (log₁₀)", yTitle: "synaptic cost (log₁₀)", zTitle: "worst-task accuracy",
-    aspect: [1, 1, 0.66], margin: { l: 30, r: 104, t: 8, b: 62 },
+    aspect: [1, 1, 0.8], margin: { l: 30, r: 104, t: 8, b: 62 },
   };
   // camera swings slowly between AZ[0] and AZ[1] degrees (one way in PERIOD / 2 s): always a 3/4 view, axes readable
   const PERIOD = 28, AZ = [-72, -18], EL = 26 * Math.PI / 180;
@@ -17,6 +18,7 @@
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const css = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+  const RED = [224, 57, 62], FEAS = 0.6;                      // networks that fail a task; the 0.6 line
 
   function star(ctx, x, y, r) {
     ctx.beginPath();
@@ -43,9 +45,10 @@
       if (zs.some(v => v === null)) continue;
       const v = [[D.xs[i], D.ys[j]], [D.xs[i + 1], D.ys[j]], [D.xs[i + 1], D.ys[j + 1]], [D.xs[i], D.ys[j + 1]]]
         .map(([x, y], k) => [x, y, Math.max(zs[k], Z[0])]);
-      cells.push({ v, c: col(zs.reduce((s, x) => s + x, 0) / 4) });
+      const zm = zs.reduce((s, x) => s + x, 0) / 4;
+      cells.push({ v, z: zm, c: col(zm) });
     }
-    const nets = D.nets.map(([x, y, z, k]) => ({ x, y, z: k === 0 ? Z[0] : z, k, c: col(z) }));
+    const nets = D.nets.map(([x, y, z, k]) => ({ x, y, z, k, c: col(z) }));      // failing ones at their own accuracy
 
     // rotation: automatic, or by dragging (then it carries on from where it was left)
     let azOff = 0, elNow = EL, drag = null;
@@ -76,30 +79,35 @@
       P.drawBox();
       P.drawAxes();
 
-      // networks that fail a task: crosses on the floor
-      ctx.strokeStyle = "rgba(110,110,115,0.55)"; ctx.lineWidth = 1.2;
-      nets.forEach(n => {
-        if (n.k !== 0) return;
-        const q = P.proj(n.x, n.y, Z[0]), s = 3.2 * q.f;
-        P.line({ x: q.x - s, y: q.y - s }, { x: q.x + s, y: q.y + s });
-        P.line({ x: q.x - s, y: q.y + s }, { x: q.x + s, y: q.y - s });
-      });
-
-      // surface cells and networks together, far to near
-      const items = [];
+      // surface cells, networks and the failing networks' red crosses (at their own worst-task accuracy), far to near;
+      // the transparent plane at 0.6 goes between what lies below it and what lies above it
+      const plane = [[CFG.X[0], CFG.Y[0]], [CFG.X[1], CFG.Y[0]], [CFG.X[1], CFG.Y[1]], [CFG.X[0], CFG.Y[1]]]
+        .map(([x, y]) => P.proj(x, y, FEAS));
+      // everything below 0.6 first (red crosses at their own accuracy, the low part of the surface), then the
+      // transparent plane, then everything above it; within each layer far to near
+      const low = [], high = [];
       cells.forEach(c => {
         const q = c.v.map(v => P.proj(...v));
-        items.push({ d: (q[0].d + q[1].d + q[2].d + q[3].d) / 4, cell: q, c: c.c });
+        (c.z < FEAS ? low : high).push({ d: (q[0].d + q[1].d + q[2].d + q[3].d) / 4, cell: q, c: c.c });
       });
-      nets.forEach(n => { if (n.k) { const q = P.proj(n.x, n.y, n.z); items.push({ d: q.d - 0.02, q, n }); } });
-      items.sort((a, b) => b.d - a.d);
-      items.forEach(it => {
+      nets.forEach(n => {
+        const q = P.proj(n.x, n.y, Math.max(n.z, Z[0]));
+        (n.z < FEAS ? low : high).push({ d: q.d - 0.02, q, n });
+      });
+      const drawItem = it => {
         if (it.cell) {
           P.poly(it.cell); ctx.fillStyle = css(it.c, 0.5); ctx.fill();
           ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.stroke();
           return;
         }
         const { q, n } = it;
+        if (n.k === 0) {                                       // fails a task: red cross
+          const s = 3.4 * q.f;
+          ctx.strokeStyle = css(RED, 0.85); ctx.lineWidth = 1.5;
+          P.line({ x: q.x - s, y: q.y - s }, { x: q.x + s, y: q.y + s });
+          P.line({ x: q.x - s, y: q.y + s }, { x: q.x + s, y: q.y - s });
+          return;
+        }
         ctx.beginPath();
         if (n.k === 2) {
           ctx.arc(q.x, q.y, 5.2 * q.f, 0, 2 * Math.PI); ctx.fillStyle = css(n.c, 1); ctx.fill();
@@ -107,7 +115,13 @@
         } else {
           ctx.arc(q.x, q.y, 2.4 * q.f, 0, 2 * Math.PI); ctx.fillStyle = "rgba(90,90,95,0.45)"; ctx.fill();
         }
-      });
+      };
+      low.sort((a, b) => b.d - a.d).forEach(drawItem);
+      P.poly(plane); ctx.fillStyle = css(RED, 0.07); ctx.fill();
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = css(RED, 0.6); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+      const lab = plane.reduce((a, b) => (b.x < a.x ? b : a));
+      P.text("every task ≥ 0.6", { x: lab.x - 8, y: lab.y }, { color: "#E0393E", align: "right", size: 14 });
+      high.sort((a, b) => b.d - a.d).forEach(drawItem);
 
       // the 4 points on top: drop line and floor mark, then the star
       D.points.forEach(p => {

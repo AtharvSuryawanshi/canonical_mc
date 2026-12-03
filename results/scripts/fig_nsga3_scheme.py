@@ -45,6 +45,8 @@ def main():
     ax.set_title("1  choose budgets", loc="left")
     ax.set_xlabel("rate budget (log$_{10}$)"); ax.set_ylabel("synaptic budget (log$_{10}$)")
 
+    axes[0].set_box_aspect(1)                                                     # top views are square
+    axes[1].set_box_aspect(1)
     ax = axes[1]
     sc = ax.scatter(g0.x, g0.y, s=18, c=g0.min_task_acc, cmap="RdYlGn", vmin=0, vmax=1, edgecolors="k", lw=0.3)
     ax.set_title("→ 2  train each", loc="left")
