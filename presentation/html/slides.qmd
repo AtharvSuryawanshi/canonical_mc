@@ -367,6 +367,66 @@ All four points do every task by 100k steps. The worst task is the slow one: wit
 chance (0.5) until 75k.
 :::
 
+## Trends across the front: how to read the maps
+
+![](assets/basics_sanity_front.svg){.fig .nostretch style="height:420px;margin-top:10px"}
+
+<p class="caption">The front seen from above: one circle per budget point (98: the 90 front points of the search on
+slide 11 and 8 of ours, 5 networks each, mean), colour interpolated between them. Left: total weight of the kept
+synapses (|W|/c &gt; 0.01). Right: mean firing rate over all neurons, tasks, trials and time.</p>
+
+::: take
+Sanity check: the total synaptic weight is the synaptic budget (horizontal bands), the firing rate is the rate budget
+(vertical bands). On every map that follows, horizontal bands mean the synaptic cost sets a property, vertical bands
+the rate cost, tilted bands both.
+:::
+
+## Trends across the front: synapses kept and neurons active
+
+::: {.row .top}
+::: {style="width:68%"}
+![](assets/basics_structure_activity_front.svg){.fig .nostretch style="width:100%;margin-top:6px"}
+:::
+::: {.grow .defs style="margin-top:20px"}
+<p>Synapses kept, for each connection type X → Y (counted, not weighted):</p>
+$$p_{XY} = \frac{1}{N_{XY}} \sum_{i \in X,\, j \in Y,\, i \neq j} \mathbf{1}\!\left[\frac{|W_{ij}|}{c_i} > 0.01\right]$$
+<p>$W_{ij}$: synapse $i \to j$; $c_i$: <span class="E">E</span>/<span class="I">I</span> normalisation of the synaptic
+cost; $N_{XY}$: possible synapses.</p>
+<p>Neurons active at a moment, population $P$:</p>
+$$F_P = \Big\langle \frac{1}{n_P} \sum_{i \in P} \mathbf{1}\big[r_i(b,t,a) > \theta_P\big] \Big\rangle_{b,\,t,\,a}$$
+<p>$\theta_P = 0.01 \max_{i \in P} \bar r_i$; trials $b$, time steps $t$ after fixation, tasks $a$.</p>
+:::
+:::
+
+::: take
+Synapses kept follow the synaptic cost, the same for every connection type, and a lower rate keeps fewer.
+<span class="E">E</span> neurons active at a moment follow the rate cost alone (8% to 66%);
+<span class="I">I</span> neurons also depend on the synapses.
+:::
+
+## Trends across the front: inhibition vs excitation
+
+::: {.row .top}
+::: {style="width:60%"}
+![](assets/basics_ei_drive_front.svg){.fig .nostretch style="width:100%;margin-top:20px"}
+:::
+::: {.grow .defs style="margin-top:20px"}
+<p>Recurrent drive onto neuron $j$, from each population:</p>
+$$D_E(j) = \sum_{i \in E} |W_{ij}|\, \bar r_i \qquad D_I(j) = \sum_{i \in I} |W_{ij}|\, \bar r_i$$
+<p>$|W_{ij}|$: raw synaptic weight $i \to j$; $\bar r_i$: rate of $i$, averaged over time and trials, per task; drives
+averaged over the 20 tasks.</p>
+$$\text{I/E drive} = \operatorname{median}_{j \in P}\, \frac{D_I(j)}{D_E(j)}$$
+<p>Above 1: inhibition outweighs excitation. Recurrent input only (task inputs not included); average drive, not
+its time course.</p>
+:::
+:::
+
+::: take
+With dense synapses, recurrent input is dominated by inhibition: up to 8× onto <span class="E">E</span> neurons, most at
+low rates. With sparse synapses, excitation dominates (down to 0.2×). <span class="I">I</span> neurons follow the same
+pattern, weaker.
+:::
+
 ## Like-to-like connectivity
 
 <script src="assets/l2l_data.js"></script>
