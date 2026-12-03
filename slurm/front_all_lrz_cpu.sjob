@@ -33,10 +33,13 @@ source "${CONDA_ROOT}/etc/profile.d/conda.sh"
 conda activate "${CONDA_ENV:-cmc_env}"
 
 export MPLBACKEND=Agg
+# the cmc of the checkout this was submitted from (e.g. a git worktree), not the one pip -e points at
+export PYTHONPATH="${SLURM_SUBMIT_DIR:-$PWD}${PYTHONPATH:+:$PYTHONPATH}"
 THREADS="${THREADS:-2}"
 JOBS="${JOBS:-$(( SLURM_CPUS_PER_TASK / THREADS ))}"
 export OMP_NUM_THREADS="${THREADS}" MKL_NUM_THREADS="${THREADS}"
 
+python -c "import cmc; print('cmc from', cmc.__file__)"
 echo "Host: $(hostname)  Date: $(date)  Array task: ${SLURM_ARRAY_TASK_ID:-none}  CPUs: ${SLURM_CPUS_PER_TASK}  ${JOBS} jobs x ${THREADS} threads"
 
 python results/scripts/front_all.py --device cpu --jobs "${JOBS}" --threads "${THREADS}" \

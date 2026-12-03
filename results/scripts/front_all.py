@@ -38,6 +38,11 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
           (r > 1% of the population's largest time-averaged rate); mean over steps and trials per task, then over
           tasks (pop_sparse_t_E/I, frac_active_t_E/I). The same two numbers from the time-averaged rates per task
           (pop_sparse_avg_*, frac_active_avg_*), and the max |difference| of those rates from ck["mean_rate"].
+  l2ltop  like-to-like AUC as l2l, but "connected" = the k = round(x * n_pairs) strongest |W| / c of each type among the
+          active pairs, x = 0.5 / 1 / 2 / 5 % (auctop_<0p5|1|2|5>_<type>, _null, _p, _k; n_kept_<type>): the same set
+          everywhere on the front, where the 0.01 threshold keeps 0.17-76 % of synapses. NaN unless 20 <= k <= n_kept
+          (pairs above 0.01: never pruned synapses). --aggregate --no-figs writes the tables only, with the number of
+          valid networks per point (auctop_*_n).
   lesion  task-group lesions, mean-clamped (lesion_taskgroups.py, batched, exact): per task the top-m neurons by raw
           task variance, SIZES = E 10, E 20, I 2 (where the 4 points differed most); N_RAND random groups of m active
           neurons per size; family specificity (damage on the other tasks of the group's family / on other families),
@@ -48,6 +53,7 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
     python results/scripts/front_all.py --parts motifs9 --jobs 4                   (CPU only, ~2 s per network)
     python results/scripts/front_all.py --shard 3 --n-shards 16 ...                (one Slurm array task)
     python results/scripts/front_all.py --aggregate                                (tables + figures)
+    python results/scripts/front_all.py --aggregate --no-figs                      (tables only: clusters)
     python results/scripts/front_all.py --check                                    (vs the existing 4-point results)
     python results/scripts/front_all.py --slim OUT                                 (weights-only copies, ~0.7 MB each)
 On LRZ: slurm/front_all.sjob. --runs-root DIR reads the weights from DIR/runs/moo_zoom/... (e.g. the slim copies);
@@ -75,7 +81,7 @@ RUNS_ALL = {"front90": "runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4
             "front4": "runs/moo_zoom/dale_all_woutfree_fanin_front4_5seed_150k_yang",
             "4pt": "runs/moo_zoom/dale_all_woutfree_fanin_4pt_5seed_150k_yang"}
 SKIP = {("4pt", "control")}
-PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse")  # append only: index seeds rng_for
+PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse", "l2ltop")  # append only: index seeds rng_for
 SPARSE_THR = (0.01, 0.05, 0.10)
 THRESH, N_SHUFFLE, N_PERM, N_RAND, K_MAX = 1e-2, 500, 200, 20, 20
 SIZES = (("E", 10), ("E", 20), ("I", 2))
@@ -83,6 +89,8 @@ QUADS = ("EE", "EI", "IE", "II")
 TRIADS = ("030T", "030C", "120", "210", "300")
 EVAL_BATCH = 64                                                                   # eval_batch_size of all 3 runs
 N_SHUF9 = 100                                                                     # as motif_typed.NPERM (slides)
+TOP_X = ((0.005, "0p5"), (0.01, "1"), (0.02, "2"), (0.05, "5"))                  # part l2ltop: top x% per type
+TOP_MIN_K = 20                                                                    # fewer strongest synapses: NaN
 MOTIFS9 = ("ee_recip", "ei_recip", "ii_recip", "ffi", "lateral", "disinh", "shared_inh", "e_fftri", "e_clust",
            "e_cycle", "loop_inh")
 
@@ -156,6 +164,60 @@ def part_l2l(model, ck, rng):
         out[f"auc_{q}_null"] = float(np.nanmean(nul))
         out[f"auc_{q}_p"] = float((np.sum(np.abs(nul - 0.5) >= abs(obs[q] - 0.5)) + 1) / (len(nul) + 1))
         out[f"n_conn_{q}"] = int(C[mk].sum())
+    return out
+
+
+def part_l2ltop(model, ck, rng):
+    """Like-to-like AUC on a fixed fraction of synapses: in each type, the k = round(x * n_pairs) strongest |W|/c among
+    the active pairs (stable sort), for x = 0.5 / 1 / 2 / 5 %. NaN unless 20 <= k <= n_kept (pairs above THRESH: only
+    synapses the network kept). S and the within-E / within-I shuffle null as part_l2l; per shuffle S is ranked once
+    per type and those ranks serve all four x."""
+    tv, active, Wn = _base(model, ck)
+    units = np.flatnonzero(active)
+    F = tv[:, units] / tv[:, units].max(0, keepdims=True)
+    S = np.corrcoef(F.T)
+    W = Wn[np.ix_(units, units)]
+    isE = units < model.n_e
+    off = ~np.eye(len(units), dtype=bool)
+    pop = lambda c: isE if c == "E" else ~isE
+    masks = {q: off & np.outer(pop(q[0]), pop(q[1])) for q in QUADS}
+    out, conns = {}, {}
+    for q, mk in masks.items():
+        w = W[mk]
+        n_pairs, n_kept = w.size, int((w > THRESH).sum())
+        order = np.argsort(-w, kind="stable")
+        out[f"n_kept_{q}"] = n_kept
+        for x, tag in TOP_X:
+            k = int(round(x * n_pairs))
+            out[f"auctop_{tag}_{q}_k"] = k
+            if TOP_MIN_K <= k <= n_kept:
+                c = np.zeros(n_pairs, bool)
+                c[order[:k]] = True
+                conns[q, tag] = c
+    obs = {(q, tag): _auc(S[masks[q]], c) for (q, tag), c in conns.items()}
+    iE, iI = np.flatnonzero(isE), np.flatnonzero(~isE)
+    null = {key: [] for key in conns}
+    for _ in range(N_SHUFFLE):
+        perm = np.arange(len(units))
+        perm[iE], perm[iI] = rng.permutation(iE), rng.permutation(iI)
+        Sp = S[np.ix_(perm, perm)]
+        for q, mk in masks.items():
+            keys = [key for key in conns if key[0] == q]
+            if not keys:
+                continue
+            r = rankdata(Sp[mk])
+            for key in keys:
+                c = conns[key]
+                n1 = c.sum()
+                null[key].append((r[c].sum() - n1 * (n1 + 1) / 2) / (n1 * (c.size - n1)))
+    for q in QUADS:
+        for _, tag in TOP_X:
+            o, nul = obs.get((q, tag), np.nan), np.array(null.get((q, tag), []))
+            ok = len(nul) > 0
+            out[f"auctop_{tag}_{q}"] = float(o)
+            out[f"auctop_{tag}_{q}_null"] = float(np.nanmean(nul)) if ok else np.nan
+            out[f"auctop_{tag}_{q}_p"] = (float((np.sum(np.abs(nul - 0.5) >= abs(o - 0.5)) + 1) / (len(nul) + 1))
+                                          if ok else np.nan)
     return out
 
 
@@ -412,7 +474,7 @@ def part_lesion(model, ck, rng, cfg, device):
 
 # ------------------------------------------------------------------ running
 
-FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9"}
+FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9", "l2ltop"}
 
 
 def fast_model(path):
@@ -457,7 +519,7 @@ def work(args):
                 res = part_popsparse(model, ck, rng, cfg)
             else:
                 res = {"l2l": part_l2l, "tv": part_tv, "motifs": part_motifs, "sparse": part_sparse,
-                       "motifs9": part_motifs9, "weights": part_weights}[part](model, ck, rng)
+                       "motifs9": part_motifs9, "weights": part_weights, "l2ltop": part_l2ltop}[part](model, ck, rng)
         f = cache_file(row["run"], row["point"], row["seed"], part)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(dict(run=row["run"], point=row["point"], seed=int(row["seed"]), **res)))
@@ -535,7 +597,7 @@ METRICS = {
 }
 
 
-def aggregate():
+def aggregate(figs=True):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -549,8 +611,13 @@ def aggregate():
     pts.columns = [f"{a}" if b == "mean" else f"{a}_sd" for a, b in pts.columns]
     pts = pts.reset_index()
     pts["n"] = d.groupby(["run", "point"]).size().values
+    counted = [c for c in num if c.startswith("auctop_") and c.count("_") == 2]              # NaN by design
+    cnt = d.groupby(["run", "point"])[counted].count().add_suffix("_n").reset_index()   # valid networks per point
+    pts = pts.merge(cnt, on=["run", "point"], how="left")
     pts.to_csv(CACHE / "metrics_points.csv", index=False)
     print("->", CACHE / "metrics.csv", "and metrics_points.csv:", len(d), "networks,", len(pts), "points")
+    if not figs:
+        return
     for name, ms in METRICS.items():
         ms = [m for m in ms if m in pts]
         if not ms:
@@ -706,10 +773,13 @@ if __name__ == "__main__":
     ap.add_argument("--aggregate", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--maps", action="store_true", help="2D maps of every metric over the front")
+    ap.add_argument("--no-figs", action="store_true", help="--aggregate: the csv tables only (clusters make no figures)")
     ap.add_argument("--slim", default="")
     a = ap.parse_args()
     if a.slim:
         slim(a.slim)
+    elif a.aggregate and a.no_figs:
+        aggregate(figs=False)
     elif a.aggregate:
         aggregate()
         maps()
