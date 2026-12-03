@@ -6,6 +6,7 @@
   assets/nsga_data.js     data for the NSGA-III animation (nsga_anim.js): all 6 generations of Filippo's p48g6 search
   assets/front_data.js    data for the rotating front (front_anim.js): 5 searches pooled, the 4 points, the surface
   assets/l2l_data.js      data for the like-to-like animation (l2l_anim.js): the slide-15 example network
+  assets/tv_data.js       data for the task-variance explainer (tv_anim.js): two neurons of the same network
 
     python presentation/html/build_figs.py [nsga] [front] [l2l]   (cmc_env, repo root; plotly; names = only those)
 """
@@ -277,11 +278,66 @@ def trials_data(run="front", seed=0, eval_seed=1, n_e=16, n_i=4):
     print("->", OUT / "trial_data.js", f"{kb:.0f} kB; synapses shown:", {p: len(v["syn"]) for p, v in nets.items()})
 
 
+def tv_data(run="front", point="both", seed=0, units=(74, 47), task_a="contextdm1", task_b="contextdm2",
+            eval_seed=1, batch=64, n_a=6, n_b=4):
+    """Task-variance explainer (slide "What is task variance?", tv_anim.js), two real E neurons of one network (the
+    l2l example). Neuron 1 varies a lot across trials of task_a and not at all in task_b (same stimuli, other modality
+    attended); neuron 2 is a broad one (varies in both, and in 9 of 20 tasks). Per shown trial: the two input rings
+    averaged over the stimulus period (16 values each, 0-100), the response direction, each neuron's rate over time
+    (0-100) and its mean rate after fixation (the trial's dot), both scaled to that neuron's max over the shown
+    trials. Bars: each neuron's stored task variance over the 20 tasks (as on the like-to-like slide). Trials picked
+    to spread neuron 1's response evenly. Same trials as activity_summary (eval seed 1, noise-free)."""
+    import contextlib
+    import io
+    import json
+    import torch
+    from cmc.task import generate_trials, rule_name
+    from cmc.train_cog import eval_config_from, load_checkpoint, trial_to_tensors
+    from fig_tv_ei_fanin import RUNS
+    with contextlib.redirect_stdout(io.StringIO()):
+        model, config, ck = load_checkpoint(RUNS[run] / point / f"seed_{seed:02d}.pt")
+    tasks = list(ck["active_tasks"])
+    tv = np.asarray(ck["task_variance"], float)
+    units = list(units)
+    out = dict(tasks=[rule_name[t] for t in tasks], units=units, tv=[[float(v) for v in tv[:, u]] for u in units],
+               demo=[])
+    raw = []
+    for rule, n_show in ((task_a, n_a), (task_b, n_b)):
+        trial = generate_trials(rule, eval_config_from(config, eval_seed, easy_task=True), batch, noise_on=False)
+        x, _, _, _ = trial_to_tensors(trial, "cpu")
+        with torch.no_grad():
+            h, _, _ = model.simulate(x, noise_level=0.0)
+        r = h[:, :, units].numpy()                                            # (B, T, 2)
+        s0 = trial.epochs["fix1"][1]
+        resp = r[:, s0:].mean(1)                                              # (B, 2)
+        pick = []                                                             # neuron 1's responses evenly spread
+        for v in np.linspace(resp[:, 0].min(), resp[:, 0].max(), n_show):
+            pick.append(min((b for b in range(batch) if b not in pick), key=lambda b: abs(resp[b, 0] - v)))
+        pick = np.array(pick)[np.random.RandomState(3).permutation(n_show)]
+        raw.append((rule, trial, r, resp, pick))
+    top = np.max([r[pick].max((0, 1)) for _, _, r, _, pick in raw], 0)      # per neuron
+    q = lambda a: np.clip(np.rint(np.asarray(a) * 100), 0, 100).astype(int).tolist()
+    for rule, trial, r, resp, pick in raw:
+        st, n = trial.epochs["stim1"], trial.config["n_eachring"]
+        ring = lambda k, b: trial.x[st[0]:st[1], b, 1 + k * n:1 + (k + 1) * n].mean(0)
+        rmax = max(trial.x[st[0]:st[1], :, 1:1 + 2 * n].mean(0).max(), 1e-9)
+        out["demo"].append(dict(
+            rule=rule, name=rule_name[rule], task_index=tasks.index(rule), tdim=int(trial.tdim),
+            epochs={k: [int(a or 0), int(trial.tdim if b is None else b)] for k, (a, b) in trial.epochs.items()},
+            trials=[dict(ring1=q(ring(0, b) / rmax), ring2=q(ring(1, b) / rmax), target=round(float(trial.y_loc[-1, b]), 3),
+                         rate=[q(r[b, :, j] / max(top[j], 1e-9)) for j in range(2)],
+                         resp=[round(float(resp[b, j] / max(top[j], 1e-9)), 4) for j in range(2)]) for b in pick]))
+    (OUT / "tv_data.js").write_text("window.TV_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
+                                    encoding="utf-8")
+    print("->", OUT / "tv_data.js", f"{(OUT / 'tv_data.js').stat().st_size / 1e3:.0f} kB;",
+          {d["name"]: [t["resp"] for t in d["trials"]] for d in out["demo"]})
+
+
 def main():
     only = sys.argv[1:]
     if only:
         for name in only:
-            {"nsga": nsga_data, "front": front_data, "l2l": l2l_data, "trials": trials_data}[name]()
+            {"nsga": nsga_data, "front": front_data, "l2l": l2l_data, "trials": trials_data, "tv": tv_data}[name]()
         return
     from plotly.offline import get_plotlyjs
     OUT.mkdir(exist_ok=True)

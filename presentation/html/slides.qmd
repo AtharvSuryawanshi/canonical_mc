@@ -427,6 +427,21 @@ inhibition (up to 2.7×); together, inhibition dominates the drive onto <span cl
 synapses, excitation dominates (down to 0.2×).
 :::
 
+## What is task variance?
+
+<script src="assets/tv_data.js"></script>
+<script src="tv_anim.js"></script>
+
+::: {.anim-tv}
+<div class="anim-svg"></div>
+<div class="anim-cap"></div>
+<span class="fragment tv-frag"></span><span class="fragment tv-frag"></span>
+:::
+
+[Task variance (Yang et al. 2019): variance of the rate across trials at each moment, averaged over the trial. Dots:
+each trial's average response, for intuition. Two real E neurons of the both-constraints network (seed 0); 6 and 4 of
+64 trials shown.]{.cite-line}
+
 ## Like-to-like connectivity
 
 <script src="assets/l2l_data.js"></script>
@@ -521,27 +536,28 @@ Under a rate budget [E]{.E} neurons take part in fewer tasks (3.1 vs 5.0 per neu
 groups. A synaptic budget alone leaves them as broad as control (4.7).
 :::
 
-## Task variance and the number of groups
+## Groups of neurons across the front: how distinct?
 
 ::: {.row .top}
-::: {style="width:25%;margin-top:30px"}
+::: {style="width:27%;margin-top:30px"}
 ::: {.card .defs}
-[Reminder]{.kicker}
-<p>Profile: normalized task variance $x_i$ over the 20 tasks (slide 15).</p>
-<p>Groups: k-means on the profiles, <span class="E">E</span> and <span class="I">I</span> separately.</p>
+[Method]{.kicker}
+<p>Profile: normalized task variance over the 20 tasks (slide 18).</p>
+<p>Groups: k-means on the profiles, <span class="E">E</span> and <span class="I">I</span> separately, $k = 3$ to $20$.</p>
 $$s = \frac{b - a}{\max(a, b)}$$
-<p>$a$: mean distance to its own group, $b$: to the nearest other group.</p>
-<p>Chosen $k$: the highest peak with $k > 2$.</p>
+<p>$a$: mean distance to its own group, $b$: to the nearest other group; averaged over neurons, then over $k = 3$–$20$.</p>
+<p>No $k$ is chosen: it varies by ~3 between seeds of one point, more than between points.</p>
 :::
 :::
 ::: grow
-![](assets/silhouette_k_task_front.svg){.fig .nostretch style="height:500px"}
+![](assets/silhouette_front.svg){.fig .nostretch style="width:100%;margin-top:30px"}
 :::
 :::
 
 ::: take
-Under a rate budget the groups are the most distinct (highest silhouette, [E]{.E} and [I]{.I}) and the most numerous.
-The exact $k$ is soft: the curves are flat.
+The lower the rate cost, the more distinct the <span class="E">E</span> groups (silhouette 0.14 to 0.29; seeds agree),
+whatever the synaptic cost. <span class="I">I</span>: no clear trend. Structure is weak everywhere (silhouette below
+0.3): soft groupings, not separate clusters.
 :::
 
 ## Does a rate budget make neurons more selective?

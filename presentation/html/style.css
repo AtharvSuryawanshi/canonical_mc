@@ -156,6 +156,8 @@
 .reveal .l2l-def p { font-size: 13.5px; line-height: 1.3; color: #3a3a3c; margin: 0; }
 .reveal .anim-l2l { margin-top: 6px; }
 .reveal .anim-l2l .anim-cap { min-height: 30px; margin-top: 0; font-size: 18px; }
+.reveal .anim-tv { margin-top: 10px; }
+.reveal .anim-tv .anim-cap { min-height: 52px; margin-top: 4px; font-size: 19px; }
 
 /* section divider / title */
 .reveal .divider { display: flex; flex-direction: column; justify-content: center; height: 600px; }
