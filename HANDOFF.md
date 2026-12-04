@@ -1021,11 +1021,11 @@ Commits 2c1b371 .. 4e27da7 and the slide-21 change. Deck numbering below is the 
 
 ## 17. Deck restructure, dark mode, interactive front slides; lesions across the front with controls (2026-12-04, Windows + LRZ)
 
-Commits 698b4da .. 15c770c and the slide-28 change. Deck numbering below is the current one (38 slides).
+Commits 698b4da .. 6b874cd and the slide-29 change. Deck numbering below is the current one (39 slides).
 
 ### 17.1 Deck structure
 
-- Main part 1-32, then Thank you (33), Appendix divider (34), Appendix 35-38 (like-to-like example network; does a rate
+- Main part 1-33, then Thank you (34), Appendix divider (35), Appendix 36-39 (like-to-like example network; does a rate
   budget make neurons more selective; lesion dose E and I at the 4 points; motifs all 20 networks). Removed: Summary,
   the "Experimental" section, the extra slides.
 - New slides: 18 "What is task variance?" (animation, `tv_anim.js`, `assets/tv_data.js`); 21 like-to-like histograms
@@ -1033,7 +1033,9 @@ Commits 698b4da .. 15c770c and the slide-28 change. Deck numbering below is the 
   (animation, `lesion_anim.js`: every graph with both axes, pills "1: pick / 2: clamp / 3: test / 4: repeat", key rules
   stay visible, losses negative and red, bars hang down); 26 family specificity front maps E10 and I2, own colour bars
   (`lesion_front_map.py` -> `lesion_fam_front.svg`); 27 lesion matrices across the front (interactive); 28 "Lesions:
-  real sharing, or just sparse wiring?" (`lesion_wmatch.py` -> `lesion_wmatch_front.svg`).
+  a synaptic budget shares neurons across task families" (`lesion_wmatch.py` -> `lesion_wmatch_front.svg`); 29
+  "Lesions: a rate budget concentrates task information in fewer neurons" (`lesion_rate.py` -> `lesion_rate_front.svg`).
+  Motifs now 30-33.
 - Interactive front slides (hover or click a point; SVG, no libraries, data from `build_figs.py <name>`):
   - 21 `l2l_front_anim.js` + `assets/l2l_front_data.js` (`build_figs.py l2l_front`): per point the E->E, E->I, I->E,
     I->I histograms of profile similarity r, connected (line, sender colour) vs unconnected (grey bars), mean over 5
@@ -1067,7 +1069,10 @@ Commits 698b4da .. 15c770c and the slide-28 change. Deck numbering below is the 
   excluded; one control group per task; same clamp and trials as part lesion, so the targeted changes are part
   lesion's `les_*_D` (checked identical, not recomputed). Matched / targeted weight: E median 0.997 (5-95% 0.92-1.03),
   I 0.994 (0.76-1.33). Laptop: ~280 s per network with 7 jobs in parallel (~5.5 h), hence LRZ.
-- `results/scripts/lesion_wmatch.py` (slide 28), `lesion_front_map.py` (slide 26), `silhouette_front_map.py` (slide 24).
+- `results/scripts/lesion_wmatch.py` (slide 28; `load()` = per-point damage table used by both lesion-control slides:
+  picked / random / matched damage to other families, in_picked / in_matched on the other tasks of the picked task's
+  family, excess and in_excess = picked minus matched), `lesion_rate.py` (slide 29), `lesion_front_map.py` (slide 26),
+  `silhouette_front_map.py` (slide 24).
 - Scratch only (session scratchpad, not in the repo): 2 x 2 lesion matrices at the 4 points; random-corrected and
   weight-matched excess maps for E10 and I2 (`les_excess.py`, `les_wexcess.py`).
 
@@ -1079,7 +1084,7 @@ Commits 698b4da .. 15c770c and the slide-28 change. Deck numbering below is the 
   ~1.2x in sparse networks; Spearman log syn +0.92, log rate -0.57. I2 weak (1.1-2.2x), same direction (+0.58,
   -0.35). Group sizes: E10 headline, E20 as a check, I2; I5 not computed across the front.
 - **Every damage term rises as the synaptic budget tightens**, off-target ones most (E10, Spearman with log syn): own
-  task -0.76, same family -0.80, other families -0.91, random groups -0.95. Rate budget: random damage slightly lower.
+  task -0.76, same family -0.80, other families -0.91, random groups -0.95. Random damage vs rate cost: Spearman +0.34 over the front (front trade-off), but within synaptic slices it rises at a lower rate (next points).
 - **Hub share** (scratch, 490 networks): the top-10 task-variance E neurons carry 1.42x (median) the outgoing weight
   of random E neurons, up to 2.3x (3.1x of kept synapses) at low synaptic cost (rho -0.85 / -0.92 with log syn). It
   tracks the cross-family damage (rho +0.97), but the weight-matched control shows it is not the cause (next point).
@@ -1093,7 +1098,30 @@ Commits 698b4da .. 15c770c and the slide-28 change. Deck numbering below is the 
   - I2: out-of-family excess over weight-matched median 2.3, rho -0.73 log syn; weight-matched I damage itself rises
     under a rate budget (rho -0.56 with log rate), which the random control missed.
   - Reading: sparse networks are fragile in general (any 10 neurons hurt more), and on top of that the task-picked
-    neurons work for several families (sharing). A rate budget gives the most family-specific lesions.
+    neurons work for several families (sharing).
+- **What a rate budget does to lesions (slide 29): concentration, not specificity.** Fixed synaptic cost: points in
+  tertiles of log synaptic cost (dense / middle / sparse), each split at its median log rate. E10, % points, lower vs
+  higher rate:
+
+  | slice | own-family excess over w-matched | other-family excess | random alone | w-matched alone |
+  |---|---|---|---|---|
+  | dense | 8.0 vs 5.8 | 1.8 vs 1.4 | 1.0 vs 1.0 | 1.0 vs 0.9 |
+  | middle | 15.2 vs 8.4 | 5.6 vs 3.1 | 3.4 vs 2.0 | 4.5 vs 2.5 |
+  | sparse | 15.2 vs 11.1 | 8.1 vs 5.0 | 6.9 vs 5.6 | 7.6 vs 5.9 |
+
+  - At a lower rate, clamping a task's top 10 costs much more beyond equally wired neurons: own family +2 to +7
+    points, other families +0.4 to +3. In / out excess ratio within slices barely moves (dense 4.5 -> 4.9, middle 2.7 ->
+    2.8; sparse 2.4 -> 1.9).
+  - Standardized fit over the 98 points (log rate + log syn + worst-task accuracy): in-family excess rate -0.56 / syn
+    -0.84; out-of-family excess rate -0.09 / syn -0.63; specificity (log) raw rate -0.26 / syn +0.74, corrected rate
+    -0.28 / syn +0.61. The raw Spearman with rate (-0.57) is mostly the front's rate-syn trade-off (rho -0.48).
+  - Controls alone: no rate effect with dense synapses; with fewer synapses low-rate networks are also somewhat more
+    fragile (+1.3 to +2.0 points).
+  - Claim on the slide: under a rate budget, task information is concentrated in fewer neurons (fits §15.6: strong
+    task modulation in a smaller core, most neurons stay active; slide 24: more distinct E groups at low rate).
+    Whether the damage stays in the family is set by the synaptic budget. NOT supported: "a rate budget makes lesions
+    family-specific" or "spares the other families"; single neurons are not narrower (§15.6, 4.2-4.5 tasks per
+    strongly modulated neuron at every rate).
 - **Like-to-like histograms (slide 21).** At low synaptic cost the connected histograms shift to higher similarity for
   E->E, E->I, I->E (AUC ~0.8 at one sparse point); I->I can go the other way (0.39 there).
 
@@ -1103,7 +1131,7 @@ Commits 698b4da .. 15c770c and the slide-28 change. Deck numbering below is the 
 - Unused assets kept for now (`driscoll2024_crops`, `fig_setup`, `front_yang.gif`, `nsga.gif`, `lesion_period*`,
   `tv_period_driscoll_*`, `wiring_*`, `like2like_schematic`, `like2like_seeds`, `motif9_front_map_front`,
   `silhouette_k_task`, `silhouette_seeds_task`, `plotly.min.js`; `_plotly.html`, `_front3d.qmd`, `_auc.qmd`).
-- Appendix slide 37 (lesion dose, 4 points): its take ("Under a rate budget ...") conflicts with slide 26; reword or
+- Appendix slide 38 (lesion dose, 4 points): its take ("Under a rate budget ...") conflicts with slide 26; reword or
   drop.
 - Weight-matched control matches outgoing weight only (not incoming, not targets); dose-matched lesions (E2, E5)
   across the front not done.

@@ -38,7 +38,17 @@ def other_family(M):
     return np.mean([M[a][FAM != FAM[a]].mean() for a in range(len(FAM))])
 
 
+def same_family(M):
+    """Mean damage on the other tasks of row a's family (row a's own task excluded), mean over rows."""
+    n = np.arange(len(FAM))
+    return np.mean([M[a][(FAM == FAM[a]) & (n != a)].mean() for a in n])
+
+
 def load():
+    """Per front point (mean over its networks), % points: damage to other families of the task-picked (`picked`),
+    random (`random`, all tested tasks) and weight-matched (`matched`) groups; the same for the other tasks of the
+    picked task's family (`in_picked`, `in_matched`); `excess` = picked - matched, `in_excess` = in_picked - in_matched;
+    x, y = log10 rate and synaptic cost."""
     p = pd.read_csv(CACHE / "metrics_points.csv")[["run", "point", "metabolic_cost", "wiring_cost"]].copy()
     rows = []
     for r in p.itertuples():
@@ -49,10 +59,10 @@ def load():
             T = np.clip(-np.array(dl["les_E10_D"]), 0, None)
             R = np.clip(-np.array(dl["les_E10_R"]), 0, None)
             W = np.clip(-np.array(dw["lesw_E10_W"]), 0, None)
-            v.append((other_family(T), R.mean(), other_family(W)))
+            v.append((other_family(T), R.mean(), other_family(W), same_family(T), same_family(W)))
         rows.append(100 * np.mean(v, 0))
-    p[["picked", "random", "matched"]] = np.array(rows)
-    p["excess"] = p.picked - p.matched
+    p[["picked", "random", "matched", "in_picked", "in_matched"]] = np.array(rows)
+    p["excess"], p["in_excess"] = p.picked - p.matched, p.in_picked - p.in_matched
     p["x"], p["y"] = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
     return p
 

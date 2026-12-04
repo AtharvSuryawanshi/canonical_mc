@@ -615,7 +615,7 @@ everywhere (1.1–2.2×), same direction (+0.58, −0.35). Note the different co
 <span class="E">E</span> (10) or 4% of <span class="I">I</span> (2) by task variance per task, mean-clamped. Losses only.
 Hover or click a point.]{.cite-line}
 
-## Lesions: real sharing, or just sparse wiring?
+## Lesions: a synaptic budget shares neurons across task families
 
 ::: {.row .top}
 ::: {style="width:27%;margin-top:22px"}
@@ -635,13 +635,39 @@ alone explains the damage.</p>
 :::
 
 ::: take
-Clamping the same amount of wiring without the task role hurts no more than random neurons (8.6 vs 8.4 points in sparse
-networks). The task-picked neurons hurt other families by 8 points more, against 1 in dense networks: under a synaptic
-budget, neurons work for several task families (sharing), on top of a general fragility.
+Same wiring, no task role: no worse than random. Task-picked neurons hurt other families +8 points in sparse networks
+(+1 in dense): under a synaptic budget, neurons are shared across families. Family-specific groups need dense synapses
+(slide 26).
 :::
 
 [Damage = accuracy loss in % points, mean-clamped, E groups of 10; dot = one front point, mean over 5 networks. Same
 direction, weaker, for <span class="I">I</span> groups of 2.]{.cite-line}
+
+## Lesions: a rate budget concentrates task information in fewer neurons
+
+::: {.row .top}
+::: {style="width:27%;margin-top:22px"}
+::: {.card .defs}
+[Same synaptic cost, different rate]{.kicker}
+<p>Front points in three slices of synaptic cost; each slice split into its lower- and higher-rate half.</p>
+<p><b>Extra damage</b>: task-picked minus weight-matched (slide 28), on the picked task's
+<span class="E">own family</span> and on the other families.</p>
+<p>A rate budget keeps most neurons active but makes them fire sparsely; strong task modulation sits in fewer neurons.</p>
+:::
+:::
+::: grow
+![](assets/lesion_rate_front.svg){.fig .nostretch style="width:100%;margin-top:22px"}
+:::
+:::
+
+::: take
+At a lower rate, clamping a task's top 10 costs much more beyond equally wired neurons: own family +2 to +7 points,
+other families +0.4 to +3. Task information is concentrated in fewer neurons. Whether the damage stays in the family is
+set by the synaptic budget (slide 28).
+:::
+
+[% points, mean-clamped, E groups of 10; dot = one front point (5 networks). Controls alone: no rate effect with dense
+synapses, +1 to +2 points at a lower rate with fewer synapses.]{.cite-line}
 
 ## Connectivity motifs: 2 and 3 neurons
 
