@@ -499,6 +499,17 @@ Like-to-like grows as synaptic cost falls, for every connection type (<span clas
 same synaptic cost, the two points with a high rate cost (Synaptic constraint, and the point at the far right) have less of it.
 :::
 
+## Like-to-like histograms across the front
+
+<script src="assets/l2l_front_data.js"></script>
+<script src="l2l_front_anim.js"></script>
+
+::: {.anim-l2lfront}
+<div class="anim-svg"></div>
+:::
+
+[Each point: similarity of the task-variance profiles (slide 19) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 5 networks; AUC as on slide 20. Hover or click a point.]{.cite-line}
+
 ## Like-to-like connectivity: the strongest synapses only
 
 ![](assets/l2l_top1_front_map_front.svg){.fig style="width:100%;margin-top:18px"}
@@ -574,7 +585,7 @@ groups: Prince et al. 2024.]{.cite-line}
 ::: {.card .defs}
 [Method]{.kicker}
 <p>Per task: the top 5% of <span class="E">E</span> (10 of 204) or 4% of <span class="I">I</span> (2 of 52) by task
-variance, mean-clamped (slide 24).</p>
+variance, mean-clamped (slide 25).</p>
 <p>Family specificity = mean accuracy loss on the other tasks of the group's family ÷ on the other families, averaged
 over the 20 groups. 1× = the loss spreads evenly.</p>
 <p>Dot: one point of the front, mean over 5 seeds (98 points, 490 networks).</p>
@@ -590,6 +601,19 @@ over the 20 groups. 1× = the loss spreads evenly.</p>
 sparse networks spread it (≈ 1.2×). Spearman: synaptic cost +0.92, rate cost −0.57. <span class="I">I</span>: weak
 everywhere (1.1–2.2×), same direction (+0.58, −0.35). Note the different colour scales.
 :::
+
+## Lesion matrices across the front
+
+<script src="assets/lesion_front_data.js"></script>
+<script src="lesion_front_anim.js"></script>
+
+::: {.anim-lesfront}
+<div class="anim-svg"></div>
+:::
+
+[Each point: its 20 × 20 lesion matrix (slide 25), mean over 5 networks. Groups: top 5% of
+<span class="E">E</span> (10) or 4% of <span class="I">I</span> (2) by task variance per task, mean-clamped. Losses only.
+Hover or click a point.]{.cite-line}
 
 ## Connectivity motifs: 2 and 3 neurons
 

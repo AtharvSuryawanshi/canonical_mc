@@ -1,0 +1,151 @@
+// Like-to-like histograms across the front (slide "Like-to-like histograms across the front"): hover (or click) a point
+// of the front on the left, its four histograms appear on the right (E->E, E->I, I->E, I->I): similarity r of two
+// neurons' task-variance profiles, grey bars = unconnected pairs, line = connected pairs, each a fraction of its pairs,
+// mean over the point's 5 seeds. Data: assets/l2l_front_data.js (build_figs.py l2l_front). SVG, no libraries; all
+// colours are the deck's CSS variables, so key D (dark mode) applies.
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const XL = [-3.25, 0.1], YL = [-2.75, -1.2];                 // log10 rate cost, log10 synaptic cost
+  const AMIN = 0.5, AMAX = 0.85;                               // map colour: E->E AUC
+  const VIR = ["#440154", "#482878", "#3e4989", "#31688e", "#26828e", "#1f9e89", "#35b779", "#6ece58", "#b5de2b", "#fde725"];
+  const COL = { E: "var(--E)", I: "var(--I)" };
+
+  function el(parent, tag, attrs, text) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text !== undefined) n.textContent = text;
+    parent.appendChild(n);
+    return n;
+  }
+  const txt = (p, x, y, s, o) => el(p, "text", Object.assign({ x, y, "font-size": 14, fill: "var(--muted)", "font-family": FONT }, o), s);
+  const set = (n, a) => { for (const k in a) n.setAttribute(k, a[k]); };
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  function viridis(t) {
+    t = Math.min(Math.max(t, 0), 1) * (VIR.length - 1);
+    const i = Math.min(Math.floor(t), VIR.length - 2), f = t - i, a = hex(VIR[i]), b = hex(VIR[i + 1]);
+    return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`;
+  }
+  const aucCol = a => viridis((a - AMIN) / (AMAX - AMIN));
+  const sup = v => { const x = Math.pow(10, v); return x >= 0.1 ? x.toFixed(2) : x.toPrecision(2); };
+  const minus = s => String(s).replace("-", "−");
+
+  function setup(root) {
+    const D = window.L2L_FRONT;
+    if (!D) return;
+    const svg = el(root.querySelector(".anim-svg"), "svg", { viewBox: "0 0 1240 520", width: "100%" });
+    const nB = D.bins.length - 1;
+
+    // ------------------------------------------------------------ left: the front, coloured by E->E AUC
+    const X0 = 70, X1 = 350, Y0 = 96, Y1 = 376;
+    const sx = v => X0 + (X1 - X0) * (v - XL[0]) / (XL[1] - XL[0]);
+    const sy = v => Y1 - (Y1 - Y0) * (v - YL[0]) / (YL[1] - YL[0]);
+    txt(svg, (X0 + X1) / 2, 64, "the front: hover a point", { "text-anchor": "middle", "font-size": 16, fill: "var(--ink)", "font-weight": 600 });
+    el(svg, "rect", { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0, fill: "none", stroke: "var(--line)" });
+    el(svg, "line", { x1: X0, y1: Y1, x2: X1, y2: Y1, stroke: "var(--ax)" });
+    el(svg, "line", { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: "var(--ax)" });
+    [-3, -2, -1, 0].forEach(v => {
+      el(svg, "line", { x1: sx(v), x2: sx(v), y1: Y1, y2: Y1 + 5, stroke: "var(--ax)" });
+      txt(svg, sx(v), Y1 + 20, minus(v), { "text-anchor": "middle", "font-size": 13 });
+    });
+    [-2.5, -2, -1.5].forEach(v => {
+      el(svg, "line", { x1: X0 - 5, x2: X0, y1: sy(v), y2: sy(v), stroke: "var(--ax)" });
+      txt(svg, X0 - 9, sy(v) + 4, minus(v), { "text-anchor": "end", "font-size": 13 });
+    });
+    txt(svg, (X0 + X1) / 2, Y1 + 42, "rate cost (log₁₀)", { "text-anchor": "middle", "font-size": 14 });
+    txt(svg, X0 - 50, (Y0 + Y1) / 2, "synaptic cost (log₁₀)", { "text-anchor": "middle", "font-size": 14,
+                                                               transform: `rotate(-90 ${X0 - 50} ${(Y0 + Y1) / 2})` });
+    const CBX = X1 + 14, cbH = Y1 - Y0;
+    for (let k = 0; k < 40; k++) el(svg, "rect", { x: CBX, y: Y1 - (k + 1) * cbH / 40, width: 10, height: cbH / 40 + 0.5,
+                                                   fill: aucCol(AMIN + (AMAX - AMIN) * (k + 0.5) / 40) });
+    [0.5, 0.6, 0.7, 0.8].forEach(a => {
+      const y = Y1 - cbH * (a - AMIN) / (AMAX - AMIN);
+      el(svg, "line", { x1: CBX + 10, x2: CBX + 14, y1: y, y2: y, stroke: "var(--ax)" });
+      txt(svg, CBX + 17, y + 4, a.toFixed(1), { "font-size": 12 });
+    });
+    const cbt = txt(svg, CBX + 50, (Y0 + Y1) / 2, "", { "text-anchor": "middle", "font-size": 13,
+                                                        transform: `rotate(-90 ${CBX + 50} ${(Y0 + Y1) / 2})` });
+    el(cbt, "tspan", { fill: "var(--E)" }, "E");
+    el(cbt, "tspan", {}, "→");
+    el(cbt, "tspan", { fill: "var(--E)" }, "E");
+    el(cbt, "tspan", {}, " AUC");
+
+    const sel = el(svg, "circle", { r: 12, fill: "none", stroke: "var(--accent)", "stroke-width": 3, opacity: 0 });
+    D.points.forEach((p, i) => {
+      const cx = sx(p.x), cy = sy(p.y);
+      el(svg, "circle", { cx, cy, r: p.name ? 7 : 5, fill: aucCol(p.EE.auc), stroke: "var(--ink)",
+                          "stroke-width": p.name ? 1.4 : 0.6, "stroke-opacity": p.name ? 1 : 0.5 });
+      const hit = el(svg, "circle", { cx, cy, r: 9, fill: "transparent", style: "cursor: pointer" });
+      hit.addEventListener("mouseenter", () => show(i));
+      hit.addEventListener("click", () => show(i));
+    });
+
+    // ------------------------------------------------------------ right: 2 x 2 histograms of the chosen point
+    const head = txt(svg, 870, 26, "", { "text-anchor": "middle", "font-size": 16, fill: "var(--ink)", "font-weight": 600 });
+    const sub = txt(svg, 870, 47, "", { "text-anchor": "middle", "font-size": 13.5 });
+    // legend
+    el(svg, "rect", { x: 728, y: 64, width: 16, height: 10, fill: "var(--grey)" });
+    txt(svg, 750, 74, "unconnected pairs", { "font-size": 13 });
+    el(svg, "line", { x1: 892, x2: 910, y1: 69, y2: 69, stroke: "var(--ink)", "stroke-width": 2.6 });
+    txt(svg, 916, 74, "connected pairs (colour: sender)", { "font-size": 13 });
+
+    const PW = 300, PH = 128, PXs = [535, 905], PYs = [112, 330];
+    const panels = D.quads.map((q, k) => {
+      const px = PXs[k % 2], py = PYs[Math.floor(k / 2)];
+      const g = el(svg, "g", {});
+      const X = r => px + (r + 1) / 2 * PW;
+      const t = txt(g, px + PW / 2, py - 10, "", { "text-anchor": "middle", "font-size": 14.5, fill: "var(--ink)" });
+      el(t, "tspan", { fill: COL[q[0]], "font-weight": 600 }, q[0]);
+      el(t, "tspan", { "font-weight": 600 }, "→");
+      el(t, "tspan", { fill: COL[q[1]], "font-weight": 600 }, q[1]);
+      const tInfo = el(t, "tspan", { fill: "var(--muted)" }, "");
+      const bars = [];
+      for (let b = 0; b < nB; b++)
+        bars.push(el(g, "rect", { x: X(D.bins[b]) + 0.4, width: X(D.bins[b + 1]) - X(D.bins[b]) - 0.8, y: py + PH, height: 0,
+                                  fill: "var(--grey)" }));
+      const path = el(g, "path", { fill: "none", stroke: COL[q[0]], "stroke-width": 2.4, "stroke-linejoin": "round" });
+      el(g, "line", { x1: px, x2: px + PW, y1: py + PH, y2: py + PH, stroke: "var(--ax)" });
+      el(g, "line", { x1: px, x2: px, y1: py, y2: py + PH, stroke: "var(--ax)" });
+      [-1, -0.5, 0, 0.5, 1].forEach(v => {
+        el(g, "line", { x1: X(v), x2: X(v), y1: py + PH, y2: py + PH + 4, stroke: "var(--ax)" });
+        txt(g, X(v), py + PH + 18, minus(v), { "text-anchor": "middle", "font-size": 12 });
+      });
+      txt(g, px + PW / 2, py + PH + 36, "similarity r of the two task profiles", { "text-anchor": "middle", "font-size": 12.5 });
+      el(g, "line", { x1: px - 4, x2: px, y1: py, y2: py, stroke: "var(--ax)" });
+      el(g, "line", { x1: px - 4, x2: px, y1: py + PH, y2: py + PH, stroke: "var(--ax)" });
+      const yTop = txt(g, px - 7, py + 4, "", { "text-anchor": "end", "font-size": 12 });
+      txt(g, px - 7, py + PH + 4, "0", { "text-anchor": "end", "font-size": 12 });
+      txt(g, px - 38, py + PH / 2, "fraction of pairs", { "text-anchor": "middle", "font-size": 12.5,
+                                                         transform: `rotate(-90 ${px - 38} ${py + PH / 2})` });
+      return { q, X, py, bars, path, tInfo, yTop };
+    });
+
+    function show(i) {
+      const p = D.points[i];
+      set(sel, { cx: sx(p.x), cy: sy(p.y), opacity: 1 });
+      head.textContent = p.name || "a point on the front";
+      sub.textContent = `rate cost ${sup(p.x)} · synaptic cost ${sup(p.y)} · mean of ${p.n} networks`;
+      panels.forEach(P => {
+        const h = p[P.q], c = h.c.map(v => v / 1e4), u = h.u.map(v => v / 1e4);
+        const top = Math.max(0.05, Math.ceil(20 * Math.max(...c, ...u) * 1.02) / 20);  // y range: next 0.05 up
+        const Y = v => P.py + PH - v / top * PH;
+        P.yTop.textContent = top.toFixed(2);
+        u.forEach((v, b) => set(P.bars[b], { y: Y(v), height: P.py + PH - Y(v) }));
+        let d = "";
+        c.forEach((v, b) => {
+          const x0 = P.X(D.bins[b]), x1 = P.X(D.bins[b + 1]);
+          d += `${b ? "L" : "M"} ${x0.toFixed(1)} ${Y(v).toFixed(1)} L ${x1.toFixed(1)} ${Y(v).toFixed(1)} `;
+        });
+        set(P.path, { d, opacity: h.p > 0 ? 1 : 0 });
+        const auc = Number.isFinite(h.auc) ? h.auc.toFixed(2) : "–";
+        P.tInfo.textContent = `   AUC ${auc} · ${h.p < 1 ? h.p.toFixed(1) : Math.round(h.p)}% of pairs connected`;
+      });
+    }
+    const start = D.points.findIndex(p => p.name === "Synaptic constraint");
+    show(start >= 0 ? start : 0);
+  }
+
+  function init() { document.querySelectorAll(".anim-l2lfront").forEach(setup); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

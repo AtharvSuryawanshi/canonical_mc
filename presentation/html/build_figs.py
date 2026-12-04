@@ -8,6 +8,7 @@
   assets/l2l_data.js      data for the like-to-like animation (l2l_anim.js): the slide-15 example network
   assets/tv_data.js       data for the task-variance explainer (tv_anim.js): two neurons of the same network
   assets/lesion_data.js   data for the lesion explainer (lesion_anim.js): rate-constraint network, seed 0
+  assets/lesion_front_data.js  data for the hover-a-point lesion matrices (lesion_front_anim.js): all 98 points
 
     python presentation/html/build_figs.py [nsga] [front] [l2l]   (cmc_env, repo root; plotly; names = only those)
 """
@@ -386,11 +387,72 @@ def lesion_data(run="front", point="firing", seed=0, task="contextdelaydm1", eva
           np.round(D[a], 2).tolist())
 
 
+def lesion_front_data():
+    """Hover-a-point lesion matrices (slide "Lesion matrices across the front", lesion_front_anim.js): for every one of
+    the 98 front points (metrics_points.csv), the 20 x 20 accuracy loss matrices of the E groups of 10 and the I groups
+    of 2 (front_all.py part lesion, mean-clamped), mean over its seeds of max(0, -change), in tenths of a % point; its
+    costs and family specificity. Task order = lesion_taskgroups.FAMILY (the caches' order)."""
+    import json
+    from cmc.task import rule_name
+    from lesion_taskgroups import FAMILY
+    tasks = [t for ts in FAMILY.values() for t in ts]
+    p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv")
+    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")}
+    pts = []
+    for r in p.itertuples():
+        files = sorted((REPO / "results/cache/front_all" / r.run).glob(f"{r.point}_s*_lesion.json"))
+        L = [json.loads(f.read_text()) for f in files]
+        mat = {k: np.rint(1000 * np.mean([np.clip(-np.array(d[f"les_{k}_D"]), 0, None) for d in L], 0)).astype(int)
+               for k in ("E10", "I2")}
+        pts.append(dict(x=round(float(np.log10(r.metabolic_cost)), 4), y=round(float(np.log10(r.wiring_cost)), 4),
+                        n=len(L), name=named.get((r.run, r.point), ""), key=named.get((r.run, r.point), ""),
+                        fE=round(float(r.les_E10_fam), 2), fI=round(float(r.les_I2_fam), 2),
+                        E=mat["E10"].ravel().tolist(), I=mat["I2"].ravel().tolist()))
+    fams = [[name, len(ts)] for name, ts in FAMILY.items()]
+    out = dict(tasks=[rule_name[t] for t in tasks], families=fams, points=pts)
+    (OUT / "lesion_front_data.js").write_text("window.LESION_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n",
+                                              encoding="utf-8")
+    print("->", OUT / "lesion_front_data.js", f"{(OUT / 'lesion_front_data.js').stat().st_size / 1e3:.0f} kB,",
+          len(pts), "points, seeds per point", sorted({q['n'] for q in pts}))
+
+
+def l2l_front_data():
+    """Hover-a-point like-to-like histograms (slide "Like-to-like histograms across the front", l2l_front_anim.js): for
+    every one of the 98 front points, per type E->E, E->I, I->E, I->I the histogram of profile similarity r for
+    connected and unconnected pairs (results/cache/front_all/l2l_hist.npz, from l2l_hist_front.py; definitions as
+    front_all.py part l2l), each a fraction of its pairs, mean over the point's seeds, in units of 1e-4; mean AUC and
+    the mean fraction of pairs connected."""
+    import json
+    z = np.load(REPO / "results/cache/front_all/l2l_hist.npz")
+    key = [f"{r}/{p}" for r, p in zip(z["run"], z["point"])]
+    p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv")
+    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")}
+    quads = [str(q) for q in z["quads"]]
+    pts = []
+    for r in p.itertuples():
+        m = np.array([k == f"{r.run}/{r.point}" for k in key])
+        H, N, A = z["hist"][m], z["n"][m], z["auc"][m]               # (seeds, 4, 2, 40), (seeds, 4, 2), (seeds, 4)
+        frac = N[:, :, 0] / np.maximum(N.sum(2), 1)
+        pt = dict(x=round(float(np.log10(r.metabolic_cost)), 4), y=round(float(np.log10(r.wiring_cost)), 4),
+                  n=int(m.sum()), name=named.get((r.run, r.point), ""))
+        for k, q in enumerate(quads):
+            pt[q] = dict(c=np.rint(1e4 * H[:, k, 0].mean(0)).astype(int).tolist(),
+                         u=np.rint(1e4 * H[:, k, 1].mean(0)).astype(int).tolist(),
+                         auc=round(float(np.nanmean(A[:, k])), 3), p=round(float(100 * frac[:, k].mean()), 1))
+        pts.append(pt)
+    out = dict(bins=[round(float(v), 3) for v in z["bins"]], quads=quads, points=pts)
+    (OUT / "l2l_front_data.js").write_text("window.L2L_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n",
+                                           encoding="utf-8")
+    print("->", OUT / "l2l_front_data.js", f"{(OUT / 'l2l_front_data.js').stat().st_size / 1e3:.0f} kB,", len(pts),
+          "points, seeds per point", sorted({q['n'] for q in pts}))
+
+
 def main():
     only = sys.argv[1:]
     if only:
         for name in only:
-            {"nsga": nsga_data, "front": front_data, "l2l": l2l_data, "trials": trials_data, "tv": tv_data, "lesion": lesion_data}[name]()
+            {"nsga": nsga_data, "front": front_data, "l2l": l2l_data, "trials": trials_data, "tv": tv_data, "lesion": lesion_data,
+             "lesion_front": lesion_front_data, "l2l_front": l2l_front_data}[name]()
         return
     from plotly.offline import get_plotlyjs
     OUT.mkdir(exist_ok=True)
