@@ -43,6 +43,12 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
           everywhere on the front, where the 0.01 threshold keeps 0.17-76 % of synapses. NaN unless 20 <= k <= n_kept
           (pairs above 0.01: never pruned synapses). --aggregate --no-figs writes the tables only, with the number of
           valid networks per point (auctop_*_n).
+  lesionw weight-matched random control for part lesion (E10, I2): per task the same top-m group T by raw task
+          variance, and N_WMATCH control groups in which each neuron of T is replaced by a random active neuron of the
+          same population among the K_NEAR nearest in log outgoing weight (sum_post |W| / c, diagonal 0), T excluded,
+          no repeats. Same clamp and trials as part lesion, so the targeted changes are part lesion's les_*_D (checked
+          identical on front4/control/s0; not recomputed). Stores the matched changes (lesw_*_W, groups x tasks,
+          groups task-major) and the matched / targeted total outgoing weight (lesw_*_wratio).
   lesion  task-group lesions, mean-clamped (lesion_taskgroups.py, batched, exact): per task the top-m neurons by raw
           task variance, SIZES = E 10, E 20, I 2 (where the 4 points differed most); N_RAND random groups of m active
           neurons per size; family specificity (damage on the other tasks of the group's family / on other families),
@@ -81,10 +87,12 @@ RUNS_ALL = {"front90": "runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4
             "front4": "runs/moo_zoom/dale_all_woutfree_fanin_front4_5seed_150k_yang",
             "4pt": "runs/moo_zoom/dale_all_woutfree_fanin_4pt_5seed_150k_yang"}
 SKIP = {("4pt", "control")}
-PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse", "l2ltop")  # append only: index seeds rng_for
+PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse", "l2ltop",
+         "lesionw")  # append only: index seeds rng_for
 SPARSE_THR = (0.01, 0.05, 0.10)
 THRESH, N_SHUFFLE, N_PERM, N_RAND, K_MAX = 1e-2, 500, 200, 20, 20
 SIZES = (("E", 10), ("E", 20), ("I", 2))
+W_SIZES, N_WMATCH, K_NEAR = (("E", 10), ("I", 2)), 1, 5                     # part lesionw
 QUADS = ("EE", "EI", "IE", "II")
 TRIADS = ("030T", "030C", "120", "210", "300")
 EVAL_BATCH = 64                                                                   # eval_batch_size of all 3 runs
@@ -472,6 +480,38 @@ def part_lesion(model, ck, rng, cfg, device):
     return out
 
 
+def part_lesionw(model, ck, rng, cfg, device):
+    from lesion_taskgroups import lesion_changes
+    tv, active, Wn = _base(model, ck)
+    w = Wn.sum(1)                                                                 # outgoing |W| / c per neuron
+    lw = np.log10(w + 1e-12)
+    ne, ntask = model.n_e, tv.shape[0]
+    sets, ratio = {}, {}
+    for pop, m in W_SIZES:
+        lo, hi = (0, ne) if pop == "E" else (ne, model.n_rnn)
+        act = lo + np.flatnonzero(active[lo:hi])
+        T = [lo + np.argsort(-tv[a, lo:hi])[:m] for a in range(ntask)]
+        M, r = [], []
+        for a in range(ntask):
+            for _ in range(N_WMATCH):
+                pool, g = np.setdiff1d(act, T[a]), []
+                for i in T[a][np.argsort(-w[T[a]])]:                              # heaviest first
+                    cand = pool[np.argsort(np.abs(lw[pool] - lw[i]), kind="stable")[:K_NEAR]]
+                    j = rng.choice(cand)
+                    g.append(j)
+                    pool = pool[pool != j]
+                M.append(np.array(g))
+                r.append(float(w[g].sum() / w[T[a]].sum()))
+        sets[f"{pop}{m}_w"], ratio[f"{pop}{m}"] = M, r
+    base, D = lesion_changes(model, cfg, ck, sets, device=device)
+    out = dict(intact=base.tolist(), n_wmatch=N_WMATCH, k_near=K_NEAR)
+    for pop, m in W_SIZES:
+        k = f"lesw_{pop}{m}"
+        out.update({f"{k}_W": D[f"{pop}{m}_w"].round(5).tolist(),
+                    f"{k}_wratio": np.round(ratio[f"{pop}{m}"], 4).tolist()})
+    return out
+
+
 # ------------------------------------------------------------------ running
 
 FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9", "l2ltop"}
@@ -515,6 +555,8 @@ def work(args):
         with torch.no_grad():
             if part == "lesion":
                 res = part_lesion(model, ck, rng, cfg, device)
+            elif part == "lesionw":
+                res = part_lesionw(model, ck, rng, cfg, device)
             elif part == "popsparse":
                 res = part_popsparse(model, ck, rng, cfg)
             else:
@@ -576,7 +618,7 @@ def table():
         if not rows:
             continue
         d = pd.DataFrame(rows)
-        d = d[[c for c in d.columns if not (c.endswith("_D") or c.endswith("_R") or c.startswith("sil_curve")
+        d = d[[c for c in d.columns if not (c.endswith(("_D", "_R", "_W", "_wratio")) or c.startswith("sil_curve")
                                             or c.endswith("_task") or c == "intact")]]
         d = d[[c for c in d.columns if c in ("run", "point", "seed") or c not in net]]   # weights' p_EE.. = motifs'
         net = net.merge(d, on=["run", "point", "seed"], how="left")
