@@ -7,6 +7,7 @@
   assets/front_data.js    data for the rotating front (front_anim.js): 5 searches pooled, the 4 points, the surface
   assets/l2l_data.js      data for the like-to-like animation (l2l_anim.js): the slide-15 example network
   assets/tv_data.js       data for the task-variance explainer (tv_anim.js): two neurons of the same network
+  assets/lesion_data.js   data for the lesion explainer (lesion_anim.js): rate-constraint network, seed 0
 
     python presentation/html/build_figs.py [nsga] [front] [l2l]   (cmc_env, repo root; plotly; names = only those)
 """
@@ -333,11 +334,63 @@ def tv_data(run="front", point="both", seed=0, units=(74, 47), task_a="contextdm
           {d["name"]: [t["resp"] for t in d["trials"]] for d in out["demo"]})
 
 
+def lesion_data(run="front", point="firing", seed=0, task="contextdelaydm1", eval_seed=1, batch=64, n_show=6, n_neur=3):
+    """Lesion explainer (slide "Lesions: ...", lesion_anim.js), one real network (rate constraint, seed 0: clear family
+    blocks). From the cached lesions (lesion_taskgroups.py, E groups of m = 10 = 5% of 204, mean-clamped): every
+    task's group, the damage matrix D[a, b] = max(0, accuracy drop on task b with task a's group clamped) and the same
+    for the 20 random groups; each neuron's task variance (dot sizes). Plus, for the demo task, n_neur group neurons'
+    rates on n_show trials and their trial average (eval seed 1, noise-free), each scaled to its own max, 0-100."""
+    import contextlib
+    import io
+    import json
+    import torch
+    from cmc.task import generate_trials, rule_name
+    from cmc.train_cog import eval_config_from, load_checkpoint, trial_to_tensors
+    from fig_tv_ei_fanin import RUNS
+    from lesion_taskgroups import FAMILY, family_scores, path
+    v = dict(np.load(path(point, seed), allow_pickle=True))
+    t = v["tasks"].item() if v["tasks"].ndim == 0 else list(v["tasks"])
+    tasks = json.loads(t) if isinstance(t, str) else list(t)
+    v["tasks"] = tasks
+    fam_names = list(FAMILY)
+    fam = [fam_names.index(next(f for f, ts in FAMILY.items() if r in ts)) for r in tasks]
+    sc = family_scores(v, "mean")
+    D, Rd = np.clip(-v["d_mean"], 0, None), np.clip(-v["r_mean"], 0, None)
+    a = tasks.index(task)
+    with contextlib.redirect_stdout(io.StringIO()):
+        model, config, ck = load_checkpoint(RUNS[run] / point / f"seed_{seed:02d}.pt")
+    trial = generate_trials(task, eval_config_from(config, eval_seed, easy_task=True), batch, noise_on=False)
+    x, _, _, _ = trial_to_tensors(trial, "cpu")
+    with torch.no_grad():
+        h, _, _ = model.simulate(x, noise_level=0.0)
+    group = [int(u) for u in v["groups"][a]]
+    neur = sorted(group, key=lambda u: -v["tv"][a, u])[:n_neur]
+    r = h.numpy()[:, :, neur]                                                 # (B, T, n)
+    q = lambda z: np.clip(np.rint(np.asarray(z) * 100), 0, 100).astype(int).tolist()
+    traces = []
+    for j in range(len(neur)):                       # per neuron: trials spread evenly over its own response range
+        show = np.argsort(r[:, trial.epochs["fix1"][1]:, j].mean(1))[np.linspace(0, batch - 1, n_show).round().astype(int)]
+        top = max(r[:, :, j].max(), 1e-9)
+        traces.append(dict(trials=[q(r[b, :, j] / top) for b in show], mean=q(r[:, :, j].mean(0) / top)))
+    out = dict(tasks=[rule_name[t] for t in tasks], family=fam, families=fam_names, n_e=int(model.n_e),
+               n=int(model.n_rnn), m=len(group), demo=a, groups=[[int(u) for u in g] for g in v["groups"]],
+               tv=[round(float(z), 5) for z in v["tv"][a]], D=np.round(D, 3).tolist(), R=np.round(Rd, 3).tolist(),
+               ratio=round(float(sc["ratio"]), 2), own=round(float(sc["own"]), 3), same=round(float(sc["same"]), 3),
+               other=round(float(sc["other"]), 3), rand=round(float(sc["rand"]), 3), traces=traces,
+               epochs={k: [int(e0 or 0), int(trial.tdim if e1 is None else e1)] for k, (e0, e1) in trial.epochs.items()},
+               label=LABEL[point], seed=seed, dt=int(config["dt"]))
+    (OUT / "lesion_data.js").write_text("window.LESION_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
+                                        encoding="utf-8")
+    print("->", OUT / "lesion_data.js", f"{(OUT / 'lesion_data.js').stat().st_size / 1e3:.0f} kB; ratio {out['ratio']}, "
+          f"own {out['own']}, same {out['same']}, other {out['other']}, random {out['rand']}; demo row",
+          np.round(D[a], 2).tolist())
+
+
 def main():
     only = sys.argv[1:]
     if only:
         for name in only:
-            {"nsga": nsga_data, "front": front_data, "l2l": l2l_data, "trials": trials_data, "tv": tv_data}[name]()
+            {"nsga": nsga_data, "front": front_data, "l2l": l2l_data, "trials": trials_data, "tv": tv_data, "lesion": lesion_data}[name]()
         return
     from plotly.offline import get_plotlyjs
     OUT.mkdir(exist_ok=True)

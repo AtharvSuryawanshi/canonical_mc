@@ -158,6 +158,8 @@
 .reveal .anim-l2l .anim-cap { min-height: 30px; margin-top: 0; font-size: 18px; }
 .reveal .anim-tv { margin-top: 10px; }
 .reveal .anim-tv .anim-cap { min-height: 52px; margin-top: 4px; font-size: 19px; }
+.reveal .anim-les { margin-top: 4px; }
+.reveal .anim-les .anim-cap { min-height: 52px; margin-top: 2px; font-size: 19px; }
 
 /* section divider / title */
 .reveal .divider { display: flex; flex-direction: column; justify-content: center; height: 600px; }
