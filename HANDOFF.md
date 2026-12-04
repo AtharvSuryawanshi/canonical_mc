@@ -1018,3 +1018,93 @@ Commits 2c1b371 .. 4e27da7 and the slide-21 change. Deck numbering below is the 
 - Slide 16's four synapse panels look alike (collapse?); slide 17's role (drive) undecided; slide 19 likely removed.
 - Slide 20's take still says high-rate points "have less" like-to-like: reword as sparsity (16.2).
 - Weighted, threshold-free like-to-like (weight vs profile similarity among kept synapses) not done.
+
+## 17. Deck restructure, dark mode, interactive front slides; lesions across the front with controls (2026-12-04, Windows + LRZ)
+
+Commits 698b4da .. 15c770c and the slide-28 change. Deck numbering below is the current one (38 slides).
+
+### 17.1 Deck structure
+
+- Main part 1-32, then Thank you (33), Appendix divider (34), Appendix 35-38 (like-to-like example network; does a rate
+  budget make neurons more selective; lesion dose E and I at the 4 points; motifs all 20 networks). Removed: Summary,
+  the "Experimental" section, the extra slides.
+- New slides: 18 "What is task variance?" (animation, `tv_anim.js`, `assets/tv_data.js`); 21 like-to-like histograms
+  across the front (interactive); 24 group structure via silhouette (`silhouette_front_map.py`); 25 lesion explainer
+  (animation, `lesion_anim.js`: every graph with both axes, pills "1: pick / 2: clamp / 3: test / 4: repeat", key rules
+  stay visible, losses negative and red, bars hang down); 26 family specificity front maps E10 and I2, own colour bars
+  (`lesion_front_map.py` -> `lesion_fam_front.svg`); 27 lesion matrices across the front (interactive); 28 "Lesions:
+  real sharing, or just sparse wiring?" (`lesion_wmatch.py` -> `lesion_wmatch_front.svg`).
+- Interactive front slides (hover or click a point; SVG, no libraries, data from `build_figs.py <name>`):
+  - 21 `l2l_front_anim.js` + `assets/l2l_front_data.js` (`build_figs.py l2l_front`): per point the E->E, E->I, I->E,
+    I->I histograms of profile similarity r, connected (line, sender colour) vs unconnected (grey bars), mean over 5
+    networks, with AUC and % connected; front coloured by E->E AUC.
+  - 27 `lesion_front_anim.js` + `assets/lesion_front_data.js` (`build_figs.py lesion_front`): per point the 20 x 20
+    lesion matrices (E groups of 10, I groups of 2; losses only, mean over 5 networks), family labels only; front
+    coloured by E family specificity. No point labels on the front (the head text names the 4 named points).
+
+### 17.2 Dark mode (key D)
+
+- One deck, light/dark switch on key D (`?theme=dark|light` overrides, remembered in localStorage). Rules in CLAUDE.md
+  "Deck: one deck, light and dark": colours only via the `style.css` variable pairs (`:root` light, `html.dark` dark);
+  animations use `var(--x)` / `cmcColor` (`_theme.html`, "themechange" event); `dark_figs.lua` shows
+  `assets/NAME_dark.svg` when it exists, else the figure sits on a white tile.
+- Dark twins: rerun the figure script with `CMC_THEME=dark` (`talk_style.save` writes only `NAME_dark.svg`;
+  `talk_style.darken` inverts greys onto #1c1c1e, swaps palette colours, flips white-anchored colour maps). 25 twins
+  made from caches only, plus `lesion_wmatch_front_dark.svg`. `like2like.py` draws ROC curves from 400 interpolated
+  points (the dark twin was 13 MB).
+- Still on the white tile: `tv_s0_front`, `selectivity_front` (need re-simulation; ask before doing it), the paper
+  crops, `fig1_intro_question`.
+
+### 17.3 New code and caches
+
+- `results/scripts/l2l_hist_front.py` -> `results/cache/front_all/l2l_hist.npz`: histograms (40 bins on [-1, 1]) of
+  profile similarity for connected / unconnected pairs per type, all 490 networks, from the stored task variance and
+  weights (no simulation, 3.5 min on the laptop). Definitions as part l2l; its AUCs equal the cached `auc_<type>`
+  exactly (max diff 0).
+- `front_all.py` part `lesionw` (LRZ AI Systems CPU, 490 networks, `<point>_s<seed>_lesionw.json`): weight-matched
+  random control for part lesion, E10 and I2. Per task, each neuron of the top-m task-variance group is replaced by a
+  random active neuron of the same population among the 5 nearest in log outgoing weight (sum |W|/c), targeted neurons
+  excluded; one control group per task; same clamp and trials as part lesion, so the targeted changes are part
+  lesion's `les_*_D` (checked identical, not recomputed). Matched / targeted weight: E median 0.997 (5-95% 0.92-1.03),
+  I 0.994 (0.76-1.33). Laptop: ~280 s per network with 7 jobs in parallel (~5.5 h), hence LRZ.
+- `results/scripts/lesion_wmatch.py` (slide 28), `lesion_front_map.py` (slide 26), `silhouette_front_map.py` (slide 24).
+- Scratch only (session scratchpad, not in the repo): 2 x 2 lesion matrices at the 4 points; random-corrected and
+  weight-matched excess maps for E10 and I2 (`les_excess.py`, `les_wexcess.py`).
+
+### 17.4 Results
+
+- **Silhouette (slide 24).** E groups more distinct the lower the rate cost (0.14 to 0.29, seeds agree), whatever the
+  synaptic cost; I no clear trend; weak structure everywhere (< 0.3): soft groupings, not clusters.
+- **Lesion family specificity (slide 26).** E10: high only where synapses are dense (up to 4.6x at low rate cost),
+  ~1.2x in sparse networks; Spearman log syn +0.92, log rate -0.57. I2 weak (1.1-2.2x), same direction (+0.58,
+  -0.35). Group sizes: E10 headline, E20 as a check, I2; I5 not computed across the front.
+- **Every damage term rises as the synaptic budget tightens**, off-target ones most (E10, Spearman with log syn): own
+  task -0.76, same family -0.80, other families -0.91, random groups -0.95. Rate budget: random damage slightly lower.
+- **Hub share** (scratch, 490 networks): the top-10 task-variance E neurons carry 1.42x (median) the outgoing weight
+  of random E neurons, up to 2.3x (3.1x of kept synapses) at low synaptic cost (rho -0.85 / -0.92 with log syn). It
+  tracks the cross-family damage (rho +0.97), but the weight-matched control shows it is not the cause (next point).
+- **Sharing, not wiring (slide 28).** Excess damage = task-picked minus control, per tested task, then averaged over
+  the other tasks of the picked task's family (in) or over the other families (out). E10:
+  - weight-matched groups hurt about as much as random ones (median 3.2 vs 2.3 points; 15 sparsest points 8.6 vs 8.4);
+  - out-of-family excess over weight-matched: median 3.5 points (0.6-11.0), > 0 at 98/98 points, rho -0.84 with log
+    syn (over random: median 4.0, rho -0.82); 15 densest points +1.3, 15 sparsest +8.3;
+  - in-family excess unchanged (median 10.1); corrected specificity (in / out excess) median 2.8, rho +0.83 log syn,
+    -0.51 log rate.
+  - I2: out-of-family excess over weight-matched median 2.3, rho -0.73 log syn; weight-matched I damage itself rises
+    under a rate budget (rho -0.56 with log rate), which the random control missed.
+  - Reading: sparse networks are fragile in general (any 10 neurons hurt more), and on top of that the task-picked
+    neurons work for several families (sharing). A rate budget gives the most family-specific lesions.
+- **Like-to-like histograms (slide 21).** At low synaptic cost the connected histograms shift to higher similarity for
+  E->E, E->I, I->E (AUC ~0.8 at one sparse point); I->I can go the other way (0.39 there).
+
+### 17.5 Open
+
+- Dark twins for `tv_s0_front` and `selectivity_front` need re-simulation (ask first).
+- Unused assets kept for now (`driscoll2024_crops`, `fig_setup`, `front_yang.gif`, `nsga.gif`, `lesion_period*`,
+  `tv_period_driscoll_*`, `wiring_*`, `like2like_schematic`, `like2like_seeds`, `motif9_front_map_front`,
+  `silhouette_k_task`, `silhouette_seeds_task`, `plotly.min.js`; `_plotly.html`, `_front3d.qmd`, `_auc.qmd`).
+- Appendix slide 37 (lesion dose, 4 points): its take ("Under a rate budget ...") conflicts with slide 26; reword or
+  drop.
+- Weight-matched control matches outgoing weight only (not incoming, not targets); dose-matched lesions (E2, E5)
+  across the front not done.
+- From §16.5, still open: slide 20's take ("high-rate points have less like-to-like") should be reworded as sparsity.

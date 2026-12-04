@@ -615,6 +615,34 @@ everywhere (1.1–2.2×), same direction (+0.58, −0.35). Note the different co
 <span class="E">E</span> (10) or 4% of <span class="I">I</span> (2) by task variance per task, mean-clamped. Losses only.
 Hover or click a point.]{.cite-line}
 
+## Lesions: real sharing, or just sparse wiring?
+
+::: {.row .top}
+::: {style="width:27%;margin-top:22px"}
+::: {.card .defs}
+[Three ways to clamp 10 E neurons]{.kicker}
+<p><span class="E"><b>Task-picked</b></span>: the top 10 by task variance on one task (as before).</p>
+<p><b>Random</b>: any 10 active E neurons.</p>
+<p><b>Weight-matched</b>: 10 neurons with the <i>same outgoing synaptic weight</i> as the task-picked ones, but not
+picked for the task.</p>
+<p>Sparse networks: the task-picked neurons hold more of the few synapses left. Weight-matched asks whether that
+alone explains the damage.</p>
+:::
+:::
+::: grow
+![](assets/lesion_wmatch_front.svg){.fig .nostretch style="width:100%;margin-top:22px"}
+:::
+:::
+
+::: take
+Clamping the same amount of wiring without the task role hurts no more than random neurons (8.6 vs 8.4 points in sparse
+networks). The task-picked neurons hurt other families by 8 points more, against 1 in dense networks: under a synaptic
+budget, neurons work for several task families (sharing), on top of a general fragility.
+:::
+
+[Damage = accuracy loss in % points, mean-clamped, E groups of 10; dot = one front point, mean over 5 networks. Same
+direction, weaker, for <span class="I">I</span> groups of 2.]{.cite-line}
+
 ## Connectivity motifs: 2 and 3 neurons
 
 ::: {.motif-grid}

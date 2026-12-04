@@ -1,0 +1,113 @@
+"""Is the cross-family lesion damage under a synaptic budget sharing, or just sparse wiring? (slide after "Lesion matrices
+across the front"). E groups of 10, mean-clamped; damage = max(0, -accuracy change), in % points.
+
+Three lesions per task (front_all.py parts lesion and lesionw):
+  task-picked     top 10 E by task variance on the task (les_E10_D)
+  random          20 groups of 10 random active E (les_E10_R), not tied to a task
+  weight-matched  per task, 10 active E with the same outgoing synaptic weight as the task-picked ones, not picked by task
+                  (lesw_E10_W)
+Damage to other families: task-picked and weight-matched, the tested tasks outside the picked task's family, mean over
+the 20 tasks; random, all tested tasks. Point = mean over its 5 networks.
+Left: the 15 points with the highest and the 15 with the lowest synaptic cost. Right: task-picked minus weight-matched
+damage to other families over the front.
+
+    python lesion_wmatch.py     (from results/scripts) -> presentation/html/assets/lesion_wmatch_front.svg
+    CMC_THEME=dark python lesion_wmatch.py                 -> ..._dark.svg
+"""
+import json
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.colors import Normalize
+from scipy.stats import spearmanr
+
+from front_map_style import front_panel
+from lesion_taskgroups import FAMILY
+from talk_style import E_COL, REPO, save
+
+XLIM, YLIM = (-3.25, 0.1), (-2.75, -1.2)
+N_END = 15                                                  # points at each end of the synaptic-cost axis
+CACHE = REPO / "results/cache/front_all"
+FAM = np.array([f for f, ts in FAMILY.items() for _ in ts])  # the caches' task order (lesion_taskgroups.FAMILY)
+COLS = (("task-picked", E_COL), ("random", "#b0b0b0"), ("weight-matched", "#6e6e73"))
+
+
+def other_family(M):
+    """Mean damage on the tasks outside row a's family, mean over rows (M: picked-on task x tested task)."""
+    return np.mean([M[a][FAM != FAM[a]].mean() for a in range(len(FAM))])
+
+
+def load():
+    p = pd.read_csv(CACHE / "metrics_points.csv")[["run", "point", "metabolic_cost", "wiring_cost"]].copy()
+    rows = []
+    for r in p.itertuples():
+        v = []
+        for f in sorted((CACHE / r.run).glob(f"{r.point}_s*_lesionw.json")):
+            dl = json.loads(f.with_name(f.name.replace("_lesionw", "_lesion")).read_text())
+            dw = json.loads(f.read_text())
+            T = np.clip(-np.array(dl["les_E10_D"]), 0, None)
+            R = np.clip(-np.array(dl["les_E10_R"]), 0, None)
+            W = np.clip(-np.array(dw["lesw_E10_W"]), 0, None)
+            v.append((other_family(T), R.mean(), other_family(W)))
+        rows.append(100 * np.mean(v, 0))
+    p[["picked", "random", "matched"]] = np.array(rows)
+    p["excess"] = p.picked - p.matched
+    p["x"], p["y"] = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
+    return p
+
+
+def main():
+    p = load()
+    q = p.sort_values("wiring_cost")
+    ends = (("dense synapses", q.tail(N_END)), ("sparse synapses", q.head(N_END)))
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.6, 3.1), gridspec_kw=dict(width_ratios=(1.05, 1), wspace=0.42))
+
+    # ---- left: damage to other families, three lesions, at the two ends of the synaptic-cost axis
+    rng = np.random.default_rng(0)
+    bw = 0.26
+    for g, (name, d) in enumerate(ends):
+        for k, (col, (lab, c)) in enumerate(zip(("picked", "random", "matched"), COLS)):
+            xc = g + (k - 1) * bw
+            a.bar(xc, d[col].mean(), bw * 0.9, color=c, label=lab if g == 0 else None, zorder=1)
+            a.scatter(xc + rng.uniform(-0.07, 0.07, len(d)), d[col], s=5, color="#1d1d1f", alpha=0.45, lw=0, zorder=2)
+        top = d[["picked", "matched"]].mean()
+        a.annotate("", xy=(g - bw, top.matched), xytext=(g - bw, top.picked),
+                   arrowprops=dict(arrowstyle="<->", color="#1d1d1f", lw=0.8, shrinkA=0, shrinkB=0))
+        a.text(g - bw - 0.17, (top.picked + top.matched) / 2, f"+{top.picked - top.matched:.1f}", ha="right",
+               va="center", fontsize=8, color="#1d1d1f")
+        print(f"{name}: picked {top.picked:.1f}, random {d.random.mean():.1f}, matched {top.matched:.1f} % points")
+    a.set_xticks([0, 1])
+    a.set_xticklabels([f"dense synapses\n({N_END} points, highest\nsynaptic cost)",
+                       f"sparse synapses\n({N_END} points, lowest\nsynaptic cost)"], fontsize=7.5)
+    a.set_xlim(-0.75, 1.5)
+    a.set_ylabel("damage to other families\n(accuracy loss, % points)", fontsize=8)
+    a.tick_params(labelsize=7)
+    a.spines[["top", "right"]].set_visible(False)
+    a.legend(fontsize=7.5, frameon=False, loc="upper left", handlelength=1.2)
+    a.set_title("which 10 E neurons are clamped", fontsize=9, pad=3)
+
+    # ---- right: task-picked minus weight-matched, over the front
+    norm = Normalize(0, 10)
+    sc = front_panel(b, p.x, p.y, p.excess, "Reds", norm, s=22, xlim=XLIM, ylim=YLIM,
+                     levels=np.linspace(0, 10, 11))
+    b.set_xlim(*XLIM)
+    b.set_ylim(*YLIM)
+    b.set_xticks([-3, -2, -1])
+    b.set_yticks([-2.5, -2.0, -1.5])
+    b.tick_params(labelsize=7)
+    b.set_xlabel("rate cost (log$_{10}$)", fontsize=8)
+    b.set_ylabel("synaptic cost (log$_{10}$)", fontsize=8)
+    b.set_title("task-picked minus weight-matched", fontsize=9, pad=3)
+    cb = fig.colorbar(sc, ax=b, fraction=0.046, pad=0.03)
+    cb.set_label("extra damage to other families\n(% points)", fontsize=8)
+    cb.ax.tick_params(labelsize=7)
+    cb.outline.set_visible(False)
+    print(f"excess: median {p.excess.median():.1f}, range {p.excess.min():.1f}-{p.excess.max():.1f}, > 0 at "
+          f"{(p.excess > 0).sum()}/{len(p)}; Spearman log syn {spearmanr(p.excess, p.y)[0]:+.2f}, "
+          f"log rate {spearmanr(p.excess, p.x)[0]:+.2f}")
+    save(fig, "lesion_wmatch", run="front")
+
+
+if __name__ == "__main__":
+    main()
