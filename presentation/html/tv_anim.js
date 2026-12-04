@@ -8,7 +8,7 @@
 //   2  every task's task variance, then divided by the largest: each neuron's profile over the 20 tasks
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const E = "#1F8AD0", INK = "#1d1d1f", MUTED = "#6e6e73", GREY = "#b8b8bd", LINE = "#d1d1d6", N2C = "#6e6e73";
+  const E = "var(--E)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", LINE = "var(--line2)", N2C = "var(--muted)";
   const ACT = "76,47,216";                                     // input activity (purple, as on the setup slide)
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
   const PLAY = [1.5, 1.0], GAP = [0.45, 0.3], INTRO = 0.8;     // per trial: playback and pause (s), per step 0 / 1
@@ -48,18 +48,18 @@
       const dots = [];
       for (let k = 0; k < NU; k++) {
         const x = c.cx + R * Math.cos(ang(k)), y = c.cy - R * Math.sin(ang(k));
-        el(g, "circle", { cx: x, cy: y, r: 5.5, fill: "white", stroke: GREY, "stroke-width": 1 });
-        dots.push(el(g, "circle", { cx: x, cy: y, r: 5.5, fill: `rgb(${ACT})`, opacity: 0 }));
+        el(g, "circle", { cx: x, cy: y, r: 5.5, fill: "var(--bg)", stroke: GREY, "stroke-width": 1 });
+        dots.push(el(g, "circle", { cx: x, cy: y, r: 5.5, fill: "var(--act)", opacity: 0 }));
       }
       const tag = txt(g, c.cx, c.cy + 5, "attend", { "text-anchor": "middle", "font-size": 13, "font-weight": 600,
-                                                     fill: `rgb(${ACT})`, opacity: 0 });
+                                                     fill: "var(--act)", opacity: 0 });
       NEU.forEach(nu => el(svg, "line", { x1: c.cx + R + 12, y1: c.cy, x2: nu.x - NSZ - 6, y2: nu.y,
                                           stroke: LINE, "stroke-width": 1.3 }));
       return { g, lab, dots, tag };
     });
     const glows = NEU.map((nu, j) => {
       el(svg, "line", { x1: nu.x + NSZ + 6, y1: nu.y, x2: OX - R - 12, y2: OY, stroke: LINE, "stroke-width": 1.3 });
-      el(svg, "path", { d: triPath(nu.x, nu.y, NSZ), fill: "white" });
+      el(svg, "path", { d: triPath(nu.x, nu.y, NSZ), fill: "var(--bg)" });
       const glow = el(svg, "path", { d: triPath(nu.x, nu.y, NSZ), fill: COL[j], opacity: 0 });
       el(svg, "path", { d: triPath(nu.x, nu.y, NSZ), fill: "none", stroke: COL[j], "stroke-width": 1.6 });
       txt(svg, nu.x, nu.y + NSZ * 0.75 + 19, `neuron ${j + 1}`, { "text-anchor": "middle", fill: COL[j], "font-size": 14 });
@@ -77,7 +77,7 @@
     const TL = { x0: 40, x1: 530, y: 392 };
     const ep = A.epochs, tdim = A.tdim, tx = s => TL.x0 + (TL.x1 - TL.x0) * s / tdim;
     const segs = [["fixation", ep.fix1], ["stimulus", ep.stim1], ["response", ep.go1]].map(([name, [s, e]]) => {
-      const r = el(svg, "rect", { x: tx(s) + 1, y: TL.y - 9, width: tx(e) - tx(s) - 2, height: 18, rx: 4, fill: "#f2f2f7" });
+      const r = el(svg, "rect", { x: tx(s) + 1, y: TL.y - 9, width: tx(e) - tx(s) - 2, height: 18, rx: 4, fill: "var(--card)" });
       txt(svg, (tx(s) + tx(e)) / 2, TL.y + 5, name, { "text-anchor": "middle", "font-size": 13 });
       return { r, s, e };
     });
@@ -89,7 +89,7 @@
     txt(svg, 650, 92, "each trial's response", { "text-anchor": "middle", "font-size": 14 });
     ROWB.forEach((b, j) => {
       el(svg, "line", { x1: 580, x2: 724, y1: b + 8, y2: b + 8, stroke: LINE, "stroke-width": 1 });
-      el(svg, "path", { d: triPath(566, b - RH / 2, 7), fill: "white", stroke: COL[j], "stroke-width": 1.4 });
+      el(svg, "path", { d: triPath(566, b - RH / 2, 7), fill: "var(--bg)", stroke: COL[j], "stroke-width": 1.4 });
     });
     [A, B].forEach((d, i) => txt(svg, COLX[i], ROWB[1] + 30, d.name, { "text-anchor": "middle", "font-size": 13, fill: INK }));
     const word = (lo, hi) => { const s = hi - lo; return s < 0.05 ? "≈ 0" : s < 0.25 ? "small" : "large"; };
@@ -97,7 +97,7 @@
     const spread = [A, B].map((d, i) => [0, 1].map(j => {
       const g = el(svg, "g", { opacity: 0 }), cy = v => ROWB[j] - RH * v;
       const dots = d.trials.map((t, k) => el(g, "circle", { cx: COLX[i] + (k % 2 ? 6 : -6), cy: cy(t.resp[j]), r: 5.5,
-                                                             fill: COL[j], "fill-opacity": 0.8, stroke: "white",
+                                                             fill: COL[j], "fill-opacity": 0.8, stroke: "var(--bg)",
                                                              "stroke-width": 1.1, opacity: 0 }));
       const v = d.trials.map(t => t.resp[j]), lo = Math.min(...v), hi = Math.max(...v);
       const br = el(g, "path", { d: `M ${COLX[i] + 16} ${cy(hi)} h 5 V ${cy(lo)} h -5`, fill: "none", stroke: INK,
@@ -145,7 +145,7 @@
         rg.dots.forEach((dot, i) => set(dot, { opacity: inStim ? v[i] / 100 : 0 }));
         set(rg.g, { opacity: m === att ? 1 : 0.45 });
         set(rg.tag, { opacity: m === att ? 1 : 0 });
-        set(rg.lab, { fill: m === att ? `rgb(${ACT})` : MUTED, "font-weight": m === att ? 600 : 400 });
+        set(rg.lab, { fill: m === att ? "var(--act)" : MUTED, "font-weight": m === att ? 600 : 400 });
       });
       const si = Math.min(s, tr.rate[0].length - 1);
       glows.forEach((g, j) => set(g, { opacity: live ? tr.rate[j][si] / 100 : 0 }));
@@ -153,7 +153,7 @@
       set(arrow, { opacity: inGo ? 1 : 0 });
       set(arrowLine, { x2: ex, y2: ey }); set(arrowHead, { cx: ex, cy: ey });
       set(cursor, { opacity: live ? 1 : 0, x1: tx(s), x2: tx(s) });
-      segs.forEach(sg => set(sg.r, { fill: live && s >= sg.s && s < sg.e ? "#e5e5ea" : "#f2f2f7" }));
+      segs.forEach(sg => set(sg.r, { fill: live && s >= sg.s && s < sg.e ? "var(--line)" : "var(--card)" }));
       trialLab.textContent = label ? `trial ${k + 1} of ${d.trials.length} shown` : "";
     }
 

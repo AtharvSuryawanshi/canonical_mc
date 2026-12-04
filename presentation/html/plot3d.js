@@ -3,13 +3,15 @@
 //   const P = Plot3D(canvas, cfg)   cfg: {X, Y, Z: [min, max] in world units; XT, YT, ZT: [{v, label}];
 //                                         xTitle, yTitle, zTitle; aspect: [ax, ay, az]; margin: {l, r, t, b}}
 (function () {
-  const INK = "#1d1d1f", MUTED = "#6e6e73", GRID = "#e3e3e8", PANE = "#f7f7f9", EDGE = "#c7c7cc";
+  // colours follow the deck's light/dark theme (_theme.html cmcColor); fallbacks = light mode
+  const FALL = { ink: "#1d1d1f", muted: "#6e6e73", line: "#e5e5ea", card: "#f5f5f7", ctl: "#c7c7cc" };
+  const C = n => (window.cmcColor && window.cmcColor(n)) || FALL[n];
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
 
   window.Plot3D = function (canvas, cfg) {
     const ctx = canvas.getContext("2d");
     const { X, Y, Z } = cfg, A = cfg.aspect || [1, 1, 0.8], M = cfg.margin || { l: 60, r: 90, t: 20, b: 50 };
-    const P = { ctx, W: 0, H: 0, az: 0, el: 0.4, S: 1, CX: 0, CY: 0, INK, MUTED };
+    const P = { ctx, W: 0, H: 0, az: 0, el: 0.4, S: 1, CX: 0, CY: 0, get INK() { return C("ink"); }, get MUTED() { return C("muted"); } };
     let fitKey = "";
 
     P.resize = function () {
@@ -57,7 +59,7 @@
     P.text = function (s, q, o) {
       o = o || {};
       ctx.save();
-      ctx.font = `${o.size || 14}px ${FONT}`; ctx.fillStyle = o.color || MUTED;
+      ctx.font = `${o.size || 14}px ${FONT}`; ctx.fillStyle = o.color || C("muted");
       ctx.textAlign = o.align || "center"; ctx.textBaseline = o.base || "middle";
       ctx.translate(q.x, q.y); if (o.rot) ctx.rotate(o.rot);
       ctx.fillText(s, 0, 0); ctx.restore();
@@ -80,12 +82,12 @@
         [[xb, Y[0], Z[0]], [xb, Y[1], Z[0]], [xb, Y[1], Z[1]], [xb, Y[0], Z[1]]],
         [[X[0], yb, Z[0]], [X[1], yb, Z[0]], [X[1], yb, Z[1]], [X[0], yb, Z[1]]],
       ];
-      panes.forEach(pn => { P.poly(pn.map(q => P.proj(...q))); ctx.fillStyle = PANE; ctx.fill(); });
-      ctx.strokeStyle = GRID;
+      panes.forEach(pn => { P.poly(pn.map(q => P.proj(...q))); ctx.fillStyle = C("card"); ctx.fill(); });
+      ctx.strokeStyle = C("line");
       cfg.XT.forEach(t => { P.line(P.proj(t.v, Y[0], Z[0]), P.proj(t.v, Y[1], Z[0])); P.line(P.proj(t.v, yb, Z[0]), P.proj(t.v, yb, Z[1])); });
       cfg.YT.forEach(t => { P.line(P.proj(X[0], t.v, Z[0]), P.proj(X[1], t.v, Z[0])); P.line(P.proj(xb, t.v, Z[0]), P.proj(xb, t.v, Z[1])); });
       cfg.ZT.forEach(t => { P.line(P.proj(xb, Y[0], t.v), P.proj(xb, Y[1], t.v)); P.line(P.proj(X[0], yb, t.v), P.proj(X[1], yb, t.v)); });
-      ctx.strokeStyle = EDGE;
+      ctx.strokeStyle = C("ctl");
       panes.forEach(pn => { P.poly(pn.map(q => P.proj(...q))); ctx.stroke(); });
     };
 
@@ -105,14 +107,14 @@
       cfg.YT.forEach(t => { const q = P.proj(xf, t.v, Z[0]); P.text(t.label, { x: q.x + bx * 22, y: q.y + by * 22 }, { size: 15 }); });
       const mx = P.proj((X[0] + X[1]) / 2, yf, Z[0]), my = P.proj(xf, (Y[0] + Y[1]) / 2, Z[0]);
       P.text(cfg.xTitle, { x: mx.x + ax * 48, y: mx.y + ay * 48 },
-             { size: 18, color: INK, rot: readable(Math.atan2(ex[1].y - ex[0].y, ex[1].x - ex[0].x)) });
+             { size: 18, color: C("ink"), rot: readable(Math.atan2(ex[1].y - ex[0].y, ex[1].x - ex[0].x)) });
       P.text(cfg.yTitle, { x: my.x + bx * 54, y: my.y + by * 54 },
-             { size: 18, color: INK, rot: readable(Math.atan2(ey[1].y - ey[0].y, ey[1].x - ey[0].x)) });
+             { size: 18, color: C("ink"), rot: readable(Math.atan2(ey[1].y - ey[0].y, ey[1].x - ey[0].x)) });
       const corners = [[X[0], Y[0]], [X[1], Y[0]], [X[1], Y[1]], [X[0], Y[1]]];
       const [zx, zy] = corners.reduce((a, b) => (P.proj(...b, Z[0]).x > P.proj(...a, Z[0]).x ? b : a));
       cfg.ZT.forEach(t => { const q = P.proj(zx, zy, t.v); P.text(t.label, { x: q.x + 14, y: q.y }, { size: 15, align: "left" }); });
       const zm = P.proj(zx, zy, (Z[0] + Z[1]) / 2);
-      P.text(cfg.zTitle, { x: zm.x + 60, y: zm.y }, { size: 18, color: INK, rot: -Math.PI / 2 });
+      P.text(cfg.zTitle, { x: zm.x + 60, y: zm.y }, { size: 18, color: C("ink"), rot: -Math.PI / 2 });
     };
 
     return P;

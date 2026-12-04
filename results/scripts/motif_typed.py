@@ -25,7 +25,7 @@ from matplotlib.patches import ArrowStyle, Circle, FancyArrowPatch
 
 from cmc.train_cog import load_checkpoint
 from fig_tv_ei_fanin import COLORS, RUNS
-from talk_style import E_COL, I_COL, LABEL, REPO, save
+from talk_style import DARK, E_COL, I_COL, LABEL, REPO, darken, save
 
 POINTS, THRESH, NPERM = ["control", "firing", "wiring", "both"], 0.01, 100
 CSV = REPO / "results/cache/front/motif_typed.csv"
@@ -146,7 +146,9 @@ def icons():
         fig, ax = plt.subplots(figsize=(1.0, 0.875))
         fig.subplots_adjust(0, 0, 1, 1)
         draw_motif(ax, key, lw=1.3, font=7.5, head=1.3)
-        fig.savefig(ASSETS / f"motif_{key}.svg", transparent=True)
+        if DARK:                                       # dark-mode twin (talk_style.DARK, CMC_THEME=dark)
+            darken(fig)
+        fig.savefig(ASSETS / f"motif_{key}{'_dark' if DARK else ''}.svg", transparent=True)
         plt.close(fig)
     print("->", ASSETS / "motif_<key>.svg")
 

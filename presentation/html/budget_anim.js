@@ -2,7 +2,7 @@
 // no libraries. Each animation restarts when its slide is shown and pauses while it is hidden.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const E = "#1F8AD0", I = "#E0393E", CUT = "#F28E2B", INK = "#1d1d1f", MUTED = "#8e8e93", LINE = "#d1d1d6";
+  const E = "var(--E)", I = "var(--I)", CUT = "var(--cut)", INK = "var(--ink)", MUTED = "var(--ax)", LINE = "var(--line2)";
 
   function el(parent, tag, attrs, text) {
     const n = document.createElementNS(NS, tag);
@@ -111,7 +111,7 @@
     const gx = 516, gw = 46;
     el(svg, "text", { x: gx + gw / 2, y: yb + 26, "text-anchor": "middle", "font-size": 15, fill: MUTED }, "total");
     const gScale = v => yb - (v / B) * (H * 0.62);
-    const gBody = el(svg, "rect", { x: gx, width: gw, rx: 3, fill: "#9aa3ad" });
+    const gBody = el(svg, "rect", { x: gx, width: gw, rx: 3, fill: "var(--grey)" });
     const gOver = el(svg, "rect", { x: gx, width: gw, rx: 3, fill: CUT });
     el(svg, "line", { x1: gx - 8, x2: gx + gw + 6, y1: gScale(B), y2: gScale(B), stroke: INK,
                       "stroke-width": 2, "stroke-dasharray": "6 4" });
@@ -201,7 +201,7 @@
                       transform: `rotate(-90 16 ${(ta + tb) / 2})` }, "rate cost / budget");
 
     [0.01, 0.1, 1].forEach(v => {
-      el(svg, "line", { x1: xa, x2: xb, y1: Yl(v), y2: Yl(v), stroke: "#f0f0f3" });
+      el(svg, "line", { x1: xa, x2: xb, y1: Yl(v), y2: Yl(v), stroke: "var(--card)" });
       el(svg, "text", { x: xa - 8, y: Yl(v) + 5, "text-anchor": "end", "font-size": 13, fill: MUTED }, String(v));
     });
     el(svg, "line", { x1: xa, x2: xa, y1: ba, y2: bb, stroke: LINE });
@@ -213,8 +213,8 @@
 
     const style = (col, dash, w) => ({ fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash,
                                        "stroke-linejoin": "round" });
-    const rOff = el(svg, "path", style("#a1a1a6", "5 4", 2));
-    const lOff = el(svg, "path", style("#a1a1a6", "5 4", 2));
+    const rOff = el(svg, "path", style("var(--ax)", "5 4", 2));
+    const lOff = el(svg, "path", style("var(--ax)", "5 4", 2));
     const rOn = el(svg, "path", style(INK, "", 3));
     const lOn = el(svg, "path", style(I, "", 3));
     const dR = el(svg, "circle", { r: 6, fill: INK });
@@ -223,7 +223,7 @@
     const lg = el(svg, "g", { transform: `translate(${xa + 300}, ${ta + 46})` });
     el(lg, "line", { x1: 0, x2: 28, y1: 0, y2: 0, stroke: INK, "stroke-width": 3 });
     el(lg, "text", { x: 36, y: 5, "font-size": 14, fill: INK }, "with ρ term (as trained)");
-    el(lg, "line", { x1: 0, x2: 28, y1: 22, y2: 22, stroke: "#a1a1a6", "stroke-width": 2, "stroke-dasharray": "5 4" });
+    el(lg, "line", { x1: 0, x2: 28, y1: 22, y2: 22, stroke: "var(--ax)", "stroke-width": 2, "stroke-dasharray": "5 4" });
     el(lg, "text", { x: 36, y: 27, "font-size": 14, fill: MUTED }, "λ only (ρ = 0)");
     // note at the dip of the rho = 0 trace
     const dip = off.R.indexOf(Math.min(...off.R));

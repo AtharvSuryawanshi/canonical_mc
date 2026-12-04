@@ -8,7 +8,7 @@
 //   3    a threshold on r sweeps from +1 to -1, the fractions above it trace the ROC; then area = AUC
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const E = "#1F8AD0", NEUTRAL = "#48484a", INK = "#1d1d1f", MUTED = "#6e6e73", GREY = "#b8b8bd", LINE = "#d1d1d6";
+  const E = "var(--E)", NEUTRAL = "var(--caption)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", LINE = "var(--line2)";
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
   const SWEEP = 8.5, AREA = 9;   // step 3: sweep duration, start of the AUC area (s)
 
@@ -40,7 +40,7 @@
     const pairs = COLS.map((col, k) => {
       const p = D.pairs[k], g = el(A, "g", { opacity: 0 }), x0 = col.x0, x1 = x0 + CW;
       const tri = (x, c, name) => {
-        el(g, "path", { d: `M ${x} 46 L ${x + 16} 74 L ${x - 16} 74 Z`, fill: "white", stroke: INK, "stroke-width": 1.4 });
+        el(g, "path", { d: `M ${x} 46 L ${x + 16} 74 L ${x - 16} 74 Z`, fill: "var(--bg)", stroke: INK, "stroke-width": 1.4 });
         txt(g, x, 69, name, { "text-anchor": "middle", fill: INK, "font-size": 13 });
       };
       tri(x0 + 18, null, col.names[0]); tri(x1 - 18, null, col.names[1]);
@@ -97,7 +97,7 @@
     // example markers on the r axis
     const marks = D.pairs.map(p => {
       const g = el(B, "g", { opacity: 0 });
-      el(g, "path", { d: `M ${X(p.r)} ${by1 - 2} l -7 -12 l 14 0 Z`, fill: p.conn ? E : "#8e8e93" });
+      el(g, "path", { d: `M ${X(p.r)} ${by1 - 2} l -7 -12 l 14 0 Z`, fill: p.conn ? E : "var(--ax)" });
       return g;
     });
     const thr = el(B, "g", { opacity: 0 });
@@ -115,7 +115,7 @@
     txt(C, RX(0.78), RY(0.66), "chance", { "text-anchor": "middle", "font-size": 12, transform: `rotate(-45 ${RX(0.78)} ${RY(0.66)})` });
     const area = el(C, "path", { fill: E, opacity: 0 });
     const rocPath = el(C, "path", { fill: "none", stroke: E, "stroke-width": 2.6, "stroke-linejoin": "round" });
-    const rocDot = el(C, "circle", { r: 6, fill: E, stroke: "white", "stroke-width": 1.5, opacity: 0 });
+    const rocDot = el(C, "circle", { r: 6, fill: E, stroke: "var(--bg)", "stroke-width": 1.5, opacity: 0 });
     const aucTxt = txt(C, RX(0.62), RY(0.25), "", { "text-anchor": "middle", fill: INK, "font-size": 18 });
     [[0, "0"], [1, "1"]].forEach(([v, s]) => {
       txt(C, RX(v), cy1 + 20, s, { "text-anchor": "middle", "font-size": 13 });

@@ -18,7 +18,8 @@
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const css = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
-  const RED = [224, 57, 62], FEAS = 0.6;                      // networks that fail a task; the 0.6 line
+  const FEAS = 0.6;                                           // the 0.6 line
+  const T = n => window.cmcRGB ? cmcRGB(n) : { I: [224, 57, 62], bg: [255, 255, 255], ink: [29, 29, 31], muted: [110, 110, 115] }[n];
 
   function star(ctx, x, y, r) {
     ctx.beginPath();
@@ -97,13 +98,13 @@
       const drawItem = it => {
         if (it.cell) {
           P.poly(it.cell); ctx.fillStyle = css(it.c, 0.5); ctx.fill();
-          ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.stroke();
+          ctx.lineWidth = 0.6; ctx.strokeStyle = css(T("bg"), 0.35); ctx.stroke();
           return;
         }
         const { q, n } = it;
         if (n.k === 0) {                                       // fails a task: red cross
           const s = 3.4 * q.f;
-          ctx.strokeStyle = css(RED, 0.85); ctx.lineWidth = 1.5;
+          ctx.strokeStyle = css(T("I"), 0.85); ctx.lineWidth = 1.5;
           P.line({ x: q.x - s, y: q.y - s }, { x: q.x + s, y: q.y + s });
           P.line({ x: q.x - s, y: q.y + s }, { x: q.x + s, y: q.y - s });
           return;
@@ -111,27 +112,27 @@
         ctx.beginPath();
         if (n.k === 2) {
           ctx.arc(q.x, q.y, 5.2 * q.f, 0, 2 * Math.PI); ctx.fillStyle = css(n.c, 1); ctx.fill();
-          ctx.lineWidth = 0.9; ctx.strokeStyle = "rgba(29,29,31,0.7)"; ctx.stroke();
+          ctx.lineWidth = 0.9; ctx.strokeStyle = css(T("ink"), 0.7); ctx.stroke();
         } else {
-          ctx.arc(q.x, q.y, 2.4 * q.f, 0, 2 * Math.PI); ctx.fillStyle = "rgba(90,90,95,0.45)"; ctx.fill();
+          ctx.arc(q.x, q.y, 2.4 * q.f, 0, 2 * Math.PI); ctx.fillStyle = css(T("muted"), 0.45); ctx.fill();
         }
       };
       low.sort((a, b) => b.d - a.d).forEach(drawItem);
-      P.poly(plane); ctx.fillStyle = css(RED, 0.07); ctx.fill();
-      ctx.setLineDash([5, 4]); ctx.strokeStyle = css(RED, 0.6); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+      P.poly(plane); ctx.fillStyle = css(T("I"), 0.07); ctx.fill();
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = css(T("I"), 0.6); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
       const lab = plane.reduce((a, b) => (b.x < a.x ? b : a));
-      P.text("every task ≥ 0.6", { x: lab.x - 8, y: lab.y }, { color: "#E0393E", align: "right", size: 14 });
+      P.text("every task ≥ 0.6", { x: lab.x - 8, y: lab.y }, { color: css(T("I"), 1), align: "right", size: 14 });
       high.sort((a, b) => b.d - a.d).forEach(drawItem);
 
       // the 4 points on top: drop line and floor mark, then the star
       D.points.forEach(p => {
-        const q = P.proj(p.x, p.y, p.z), f = P.proj(p.x, p.y, Z[0]), c = rgb(p.col);
+        const q = P.proj(p.x, p.y, p.z), f = P.proj(p.x, p.y, Z[0]), c = rgb(window.cmcThemed ? cmcThemed(p.col) : p.col);
         ctx.setLineDash([3, 3]); ctx.strokeStyle = css(c, 0.8); ctx.lineWidth = 1.4; P.line(q, f); ctx.setLineDash([]);
         ctx.beginPath(); ctx.ellipse(f.x, f.y, 6 * f.f, 2.6 * f.f, 0, 0, 2 * Math.PI); ctx.fillStyle = css(c, 0.35); ctx.fill();
         star(ctx, q.x, q.y, 13 * q.f);
-        ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.stroke();
-        ctx.fillStyle = p.col; ctx.fill();
-        ctx.lineWidth = 1.1; ctx.strokeStyle = "#1d1d1f"; ctx.stroke();
+        ctx.lineWidth = 4; ctx.strokeStyle = css(T("bg"), 0.9); ctx.stroke();
+        ctx.fillStyle = css(c, 1); ctx.fill();
+        ctx.lineWidth = 1.1; ctx.strokeStyle = css(T("ink"), 1); ctx.stroke();
       });
       ctx.globalAlpha = 1;
     }

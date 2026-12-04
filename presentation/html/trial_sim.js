@@ -11,10 +11,10 @@
 // Plays only after "play", until "pause" or the end of the trial. Time panels: played part in colour, the rest faint.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const E = "#1F8AD0", I = "#E0393E", INK = "#1d1d1f", MUTED = "#6e6e73", GREY = "#b8b8bd", LINE = "#e5e5ea";
+  const E = "var(--E)", I = "var(--I)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", LINE = "var(--line)";
   const ACT = [76, 47, 216];                       // input / output activity colour (purple, as in fig_setup)
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
-  const PCOL = { control: "#4a4a4a", firing: "#d62728", wiring: "#1f77b4", both: "#2ca02c" };
+  const PCOL = { control: "var(--control)", firing: "var(--rate)", wiring: "var(--syn)", both: "var(--both)" };
   const GROUPS = [["Go", "RT Go", "Dly Go", "Anti", "RT Anti", "Dly Anti"],
                   ["DM 1", "DM 2", "Ctx DM 1", "Ctx DM 2", "MultSen DM", "Dly DM 1", "Dly DM 2", "Ctx Dly DM 1",
                    "Ctx Dly DM 2", "MultSen Dly DM"],
@@ -33,7 +33,7 @@
   }
   const txt = (p, x, y, s, o) => el(p, "text", Object.assign({ x, y, "font-size": 13, fill: MUTED, "font-family": FONT }, o), s);
   const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
-  const col = v => { v = Math.min(Math.max(v, 0), 1); return `rgb(${ACT.map(c => Math.round(255 + (c - 255) * v)).join(",")})`; };
+  const col = v => `color-mix(in srgb, var(--act) ${(100 * Math.min(Math.max(v, 0), 1)).toFixed(1)}%, var(--bg))`;
   const fmt = v => (v < 0.01 ? v.toExponential(1).replace("e-", "e−") : v.toFixed(v < 0.1 ? 3 : 2));
 
   function setup(root) {
@@ -114,9 +114,11 @@
       const T = rows.length, n = rows[0].length, c = document.createElement("canvas");
       c.width = T; c.height = n;
       const cx = c.getContext("2d"), img = cx.createImageData(T, n);
+      const act = window.cmcRGB ? cmcRGB("act") : ACT, bg = window.cmcRGB ? cmcRGB("bg") : [255, 255, 255];
+      pn.heatRows = rows;                                     // redrawn in the other theme on "themechange"
       for (let s = 0; s < T; s++) for (let k = 0; k < n; k++) {
         const v = Math.min(rows[s][k] / 100, 1), o = ((n - 1 - k) * T + s) * 4;   // row 0 at the bottom (0°)
-        ACT.forEach((a, j) => { img.data[o + j] = Math.round(255 + (a - 255) * v); });
+        bg.forEach((b, j) => { img.data[o + j] = Math.round(b + (act[j] - b) * v); });
         img.data[o + 3] = 255;
       }
       cx.putImageData(img, 0, 0);
@@ -127,6 +129,7 @@
                          preserveAspectRatio: "none", style: "image-rendering: pixelated" });
       });
     }
+    window.addEventListener("themechange", () => Object.values(P).forEach(pn => pn.heatRows && heat(pn, pn.heatRows)));
     function trace(pn, vals, target) {
       const T = vals.length, X = s => pn.x0 + 1 + s / Math.max(T - 1, 1) * (pn.x1 - pn.x0 - 2);
       const Y = v => pn.y1 - 2 - v / 100 * (pn.y1 - pn.y0 - 6);
@@ -143,10 +146,10 @@
     txt(tgtLeg, QX1 - 44, 61, "target", { "font-size": 11.5 });
 
     // ---------------------------------------------------------------- input neurons (1 + 16 + 16 + 20)
-    const neuron = (g, x, y) => el(g, "circle", { cx: x, cy: y, r: NR_IN, fill: "white", stroke: INK, "stroke-width": 1 });
+    const neuron = (g, x, y) => el(g, "circle", { cx: x, cy: y, r: NR_IN, fill: "var(--bg)", stroke: INK, "stroke-width": 1 });
     const ringOf = (cx, cy) => {
       const g = el(svg, "g", {});
-      el(g, "circle", { cx, cy, r: 40, fill: "#f2f2f4", stroke: LINE, "stroke-width": 3 });
+      el(g, "circle", { cx, cy, r: 40, fill: "var(--card)", stroke: LINE, "stroke-width": 3 });
       txt(g, cx, cy + 5, "16", { "text-anchor": "middle", fill: INK, "font-size": 14 });
       return Array.from({ length: 16 }, (_, k) => {
         const a = 2 * Math.PI * k / 16;
@@ -170,7 +173,7 @@
     wire(onCircle(-38), [OX - 8, 34]); wire(onCircle(-6), [OX - 40, 112]);
     txt(svg, 792, 186, "read out", { "text-anchor": "middle", "font-size": 11.5 });
     txt(svg, 792, 200, "from E only", { "text-anchor": "middle", "font-size": 11.5 });
-    el(svg, "circle", { cx: NX, cy: NY, r: NRAD, fill: "#ececef", stroke: INK, "stroke-width": 1.5 });
+    el(svg, "circle", { cx: NX, cy: NY, r: NRAD, fill: "var(--card)", stroke: INK, "stroke-width": 1.5 });
     const synG = el(svg, "g", {}), nrnG = el(svg, "g", {});
     const synTxt = txt(svg, NX, 304, "", { "text-anchor": "middle", "font-size": 11.5 });
     let nrn = [];
@@ -223,7 +226,7 @@
     const lo = k => Math.min(...D.points.map(p => D.nets[p][k])) / 2, hi = k => Math.max(...D.points.map(p => D.nets[p][k])) * 1.5;
     [["acc", "Accuracy (task)", 196], ["syn_cost", "Synaptic cost", 220], ["rate_cost", "Rate cost", 244]].forEach(([k, lab, y]) => {
       txt(svg, BX0 - 7, y + 10.5, lab, { "text-anchor": "end", fill: INK, "font-size": 12.5 });
-      const bar = el(svg, "rect", { x: BX0, y, height: 13, fill: "#d1d1d6", stroke: INK, "stroke-width": 1 });
+      const bar = el(svg, "rect", { x: BX0, y, height: 13, fill: "var(--line2)", stroke: INK, "stroke-width": 1 });
       bars[k] = { bar, val: txt(svg, BX1 + 5, y + 10.5, "", { "font-size": 12 }) };
     });
     el(svg, "line", { x1: BX0, x2: BX0, y1: 192, y2: 262, stroke: INK, "stroke-width": 1.5 });
@@ -278,7 +281,7 @@
       Object.entries(T.epochs).forEach(([k, [a, b]]) => {
         const x0 = TXs(a), x1 = TXs(Math.min(b, T.tdim - 1));
         el(tlBands, "rect", { x: x0, y: TY, width: Math.max(x1 - x0, 1), height: TH, stroke: LINE,
-                              fill: k.startsWith("go") ? "#e7e5ff" : k.startsWith("stim") ? "#f1f1f4" : "#fafafa" });
+                              fill: k.startsWith("go") ? "color-mix(in srgb, var(--accent) 16%, var(--bg))" : k.startsWith("stim") ? "var(--card)" : "var(--bg)" });
         if (x1 - x0 > 50) txt(tlBands, (x0 + x1) / 2, TY + 13.5, EPOCH[k] || k, { "text-anchor": "middle", "font-size": 12 });
       });
       tEnd.textContent = `${(T.tdim - 1) * D.dt} ms`;
@@ -291,7 +294,7 @@
       fixIn.setAttribute("fill", col(T.fix[s] / 100));
       in1.forEach((c, k) => c.setAttribute("fill", col(T.ring1[s][k] / 100)));
       in2.forEach((c, k) => c.setAttribute("fill", col(T.ring2[s][k] / 100)));
-      rules.forEach((c, k) => c.setAttribute("fill", k === task ? col(1) : "white"));
+      rules.forEach((c, k) => c.setAttribute("fill", k === task ? col(1) : "var(--bg)"));
       const R = N.rates[task][s];
       nrn.forEach((node, u) => node.setAttribute("fill-opacity", (R[u] / 100).toFixed(3)));
       const y = N.out[task][s];

@@ -1,0 +1,45 @@
+<script>
+  // Dark / light mode: key D toggles class "dark" on <html> (style.css swaps every colour variable; figures with a
+  // _dark twin swap via dark_figs.lua). Remembered across reloads; ?theme=dark or ?theme=light in the URL overrides.
+  (function () {
+    var KEY = "cmc-theme", root = document.documentElement;
+    function apply(dark) {
+      root.classList.toggle("dark", dark);
+      try { localStorage.setItem(KEY, dark ? "dark" : "light"); } catch (e) {}
+      window.dispatchEvent(new Event("themechange"));          // canvas animations redraw on this
+    }
+    // For canvas drawing (no CSS variables there): cmcColor("ink") = current value of --ink, as "#rrggbb" or
+    // "rgb(...)"; cmcRGB("ink") = [r, g, b]. Cached until the theme changes.
+    var cache = {};
+    window.addEventListener("themechange", function () { cache = {}; });
+    window.cmcColor = function (name) {
+      if (!(name in cache)) cache[name] = getComputedStyle(root).getPropertyValue("--" + name).trim();
+      return cache[name];
+    };
+    window.cmcRGB = function (name) {
+      var key = "rgb:" + name;
+      if (!(key in cache)) {
+        var c = document.createElement("canvas").getContext("2d");
+        c.fillStyle = window.cmcColor(name); c.fillRect(0, 0, 1, 1);
+        var d = c.getImageData(0, 0, 1, 1).data; cache[key] = [d[0], d[1], d[2]];
+      }
+      return cache[key];
+    };
+    // a fixed light-mode hex (e.g. a point colour stored in a data file) -> its current themed value
+    var HEX = { "#4a4a4a": "control", "#d62728": "rate", "#1f77b4": "syn", "#2ca02c": "both", "#1f8ad0": "E",
+                "#e0393e": "I", "#1d1d1f": "ink", "#6e6e73": "muted" };
+    window.cmcThemed = function (hex) {
+      var k = HEX[String(hex).toLowerCase()];
+      return k ? window.cmcColor(k) : hex;
+    };
+    window.cmcDark = function () { return root.classList.contains("dark"); };
+    var q = new URLSearchParams(location.search).get("theme"), saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    apply(q ? q === "dark" : saved === "dark");
+    (function bind() {
+      if (!window.Reveal || !Reveal.addKeyBinding || !Reveal.isReady || !Reveal.isReady()) return setTimeout(bind, 100);
+      Reveal.addKeyBinding({ keyCode: 68, key: "D", description: "Dark / light mode" },
+                           function () { apply(!root.classList.contains("dark")); });
+    })();
+  })();
+</script>

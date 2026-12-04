@@ -65,6 +65,20 @@ Avoiding conflicts:
 - `results/cache/front_all/metrics.csv` and `metrics_points.csv` are generated: never merge them by
   hand; on a conflict take either version and re-run `front_all.py --aggregate`.
 
+## Deck: one deck, light and dark (key D)
+
+`presentation/html/slides.qmd` is ONE deck with a light/dark switch (key D; `?theme=dark` in the URL). Every edit
+must work in both modes, so:
+- Colours only through the CSS variables in `style.css` (`:root` = light, `html.dark` = dark partner). No new
+  hex literals in slides, CSS or animations; add a variable pair instead.
+- Animations (`*_anim.js`, `trial_sim.js`): SVG fills/strokes as `"var(--name)"` (or `color-mix(...)` with
+  `var(--bg)`); canvas code reads colours when drawing via `cmcColor` / `cmcRGB` (`_theme.html`).
+- Figures: a slide names `assets/NAME.svg` once; `dark_figs.lua` adds `assets/NAME_dark.svg` automatically if it
+  exists. Figures without a twin sit on a white tile in dark mode. When a figure is (re)made, make its dark twin
+  too: rerun the same script with `CMC_THEME=dark` (`talk_style.save` then writes only `NAME_dark.svg`, converting
+  greys / palette colours / white-anchored colour maps itself; no script changes needed). Never recompute caches or re-simulate networks just for dark mode without asking.
+- After an edit, check the slide in both modes.
+
 ## Model
 
 - `DaleRNN`: sign-constrained recurrent weights (`softplus(w_raw)` magnitude

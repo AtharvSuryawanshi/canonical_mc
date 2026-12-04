@@ -8,9 +8,9 @@
 // Every plot has both axes drawn and titled; the rule of the pick (task, top 5%, task variance) stays on screen.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const E = "#1F8AD0", I = "#E0393E", INK = "#1d1d1f", MUTED = "#6e6e73", GREY = "#b8b8bd", AX = "#8e8e93";
-  const LES = "#E8890C";                                      // the picked (clamped) group
-  const LOSS = "#C62828", LOSS2 = "#EF9A9A";                  // accuracy loss: own task / rest of its family
+  const E = "var(--E)", I = "var(--I)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", AX = "var(--ax)";
+  const LES = "var(--les)";                                      // the picked (clamped) group
+  const LOSS = "var(--loss)", LOSS2 = "var(--loss2)";                  // accuracy loss: own task / rest of its family
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
   const STEPS = ["1: pick top 5% by task variance", "2: clamp to trial average", "3: test all 20 tasks",
                  "4: repeat for every task"];
@@ -30,7 +30,7 @@
   const tri = (x, y, s) => `M ${x} ${y - s * 1.15} L ${x + s} ${y + s * 0.75} L ${x - s} ${y + s * 0.75} Z`;
   const heat = v => {                                          // accuracy loss 0 .. 0.2+ : white -> red
     const a = clamp(v / 0.2, 0, 1);
-    return `rgb(${Math.round(255 + (190 - 255) * a)},${Math.round(255 + (25 - 255) * a)},${Math.round(255 + (30 - 255) * a)})`;
+    return `color-mix(in srgb, var(--loss) ${(100 * a).toFixed(1)}%, var(--bg))`;
   };
   const pts = v => (v > 0.0005 ? "−" : "") + (100 * v).toFixed(1);   // loss (fraction) -> accuracy change, % points
   const line = (p, x1, y1, x2, y2, o) => el(p, "line", Object.assign({ x1, y1, x2, y2, stroke: AX, "stroke-width": 1 }, o));
@@ -54,7 +54,7 @@
     const PW = 292;
     const pills = STEPS.map((s, i) => {
       const x = 20 + i * (PW + 8), g = el(svg, "g", {});
-      const r = el(g, "rect", { x, y: 6, width: PW, height: 28, rx: 14, fill: "#f2f2f7" });
+      const r = el(g, "rect", { x, y: 6, width: PW, height: 28, rx: 14, fill: "var(--card)" });
       const t = txt(g, x + PW / 2, 25.5, s, { "text-anchor": "middle", "font-size": 14.5 });
       return { r, t };
     });
@@ -118,7 +118,7 @@
     const ep = D.epochs;                                        // epoch bands behind every box
     [["stim 1", ep.stim1], ["stim 2", ep.stim2], ["response", ep.go1]].forEach(([name, [s0, s1]]) => {
       const x0 = px(s0), x1 = px(Math.min(s1, T - 1));
-      BY.forEach(y => el(B, "rect", { x: x0, y, width: x1 - x0, height: BH, fill: "#f2f2f7" }));
+      BY.forEach(y => el(B, "rect", { x: x0, y, width: x1 - x0, height: BH, fill: "var(--card)" }));
       txt(B, (x0 + x1) / 2, BY[0] - 8, name, { "text-anchor": "middle", "font-size": 11.5 });
     });
     traces.forEach(({ ghosts, lines, mean }) => { ghosts.concat(lines).forEach(l => B.appendChild(l)); B.appendChild(mean); });   // traces above bands
@@ -228,8 +228,8 @@
     function draw(step, t) {
       cap.textContent = CAP[step];
       pills.forEach((p, i) => {
-        set(p.r, { fill: i === step ? LES : i < step ? "#fde3c2" : "#f2f2f7" });
-        set(p.t, { fill: i === step ? "white" : i < step ? INK : MUTED, "font-weight": i === step ? 600 : 400 });
+        set(p.r, { fill: i === step ? LES : i < step ? "color-mix(in srgb, var(--les) 30%, var(--bg))" : "var(--card)" });
+        set(p.t, { fill: i === step ? "var(--on-accent)" : i < step ? INK : MUTED, "font-weight": i === step ? 600 : 400 });
       });
       // A: sizes by task variance (step 0, from t = 0.6), then the group rings (t = 2.2); sizes and rule stay
       const grow = step === 0 ? ease((t - 0.6) / 1.2) : 1, pick = step === 0 ? ease((t - 2.2) / 0.8) : 1;

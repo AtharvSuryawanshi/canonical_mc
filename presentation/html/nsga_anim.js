@@ -5,7 +5,10 @@
 // Loop: random budgets -> train -> every task >= 0.6? -> pick 48 parents -> new budgets; generations 0 and 1 in full,
 // 2-5 fast, then the result. Restarts when the slide is shown, pauses while it is hidden.
 (function () {
-  const INK = "#1d1d1f", RED = "#E0393E", BLUE = "#1F8AD0";
+  // theme colours (_theme.html), read when drawn so the key D switch applies at once; fallbacks = light mode
+  const TC = (n, f) => (window.cmcColor && window.cmcColor(n)) || f;
+  const TH = { get INK() { return TC("ink", "#1d1d1f"); }, get RED() { return TC("I", "#E0393E"); },
+               get BLUE() { return TC("E", "#1F8AD0"); } };
   const tick = v => ({ v, label: String(v) });
   const CFG = {
     X: [-3.55, -0.7], Y: [-2.85, -1.2], Z: [0.15, 1.0],
@@ -74,11 +77,11 @@
     function plane(alpha) {
       if (alpha <= 0) return;
       const pl = [[X[0], Y[0]], [X[1], Y[0]], [X[1], Y[1]], [X[0], Y[1]]].map(([x, y]) => P.proj(x, y, 0.6));
-      P.poly(pl); ctx.fillStyle = css(rgb(RED), 0.07 * alpha); ctx.fill();
-      ctx.setLineDash([5, 4]); ctx.strokeStyle = css(rgb(RED), 0.6 * alpha); ctx.stroke(); ctx.setLineDash([]);
+      P.poly(pl); ctx.fillStyle = css(rgb(TH.RED), 0.07 * alpha); ctx.fill();
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = css(rgb(TH.RED), 0.6 * alpha); ctx.stroke(); ctx.setLineDash([]);
       const q = pl.reduce((a, b) => (b.x < a.x ? b : a));
       ctx.globalAlpha *= alpha;
-      P.text("every task ≥ 0.6", { x: q.x - 8, y: q.y }, { color: RED, align: "right", size: 14 });
+      P.text("every task ≥ 0.6", { x: q.x - 8, y: q.y }, { color: TH.RED, align: "right", size: 14 });
       ctx.globalAlpha /= alpha;
     }
 
@@ -104,8 +107,8 @@
         const ck = d.ok ? 0 : ease(prog(k, p, "check", d.g) * 1.4 - 0.2);
         const x = lerp(d.bx, d.rx, tr), y = lerp(d.by, d.ry, tr);
         const z = lerp(Z[0], d.a, tr);                        // failing networks stay at their accuracy (red cross)
-        let c = mix(d.g === 0 ? [142, 142, 147] : rgb(BLUE), d.c, tr);
-        if (!d.ok) c = mix(c, rgb(RED), clamp(ck * 2, 0, 1));
+        let c = mix(d.g === 0 ? rgb(TC("ax", "#8e8e93")) : rgb(TH.BLUE), d.c, tr);
+        if (!d.ok) c = mix(c, rgb(TH.RED), clamp(ck * 2, 0, 1));
         // kept / not kept after each generation's "keep" (exact NSGA-III population), then the result
         let a = 1, ring = 0;
         for (let g = Math.max(d.g, 1); g < NGEN; g++) a = lerp(a, bit(d.k, g) ? 1 : 0.22, ease(prog(k, p, "keep", g)));
@@ -120,24 +123,24 @@
       items.forEach(it => {
         if (it.z <= Z[0] + 0.005 || it.cross) return;
         const f = P.proj(it.x, it.y, Z[0]);
-        ctx.strokeStyle = `rgba(0,0,0,${0.11 * it.a})`; ctx.lineWidth = 1; P.line(it.q, f);
+        ctx.strokeStyle = `rgba(0,0,0,${(window.cmcDark && cmcDark() ? 0.4 : 0.11) * it.a})`; ctx.lineWidth = 1; P.line(it.q, f);
         ctx.beginPath(); ctx.ellipse(f.x, f.y, 4 * f.f, 1.8 * f.f, 0, 0, 2 * Math.PI);
-        ctx.fillStyle = `rgba(0,0,0,${0.1 * it.a})`; ctx.fill();
+        ctx.fillStyle = `rgba(0,0,0,${(window.cmcDark && cmcDark() ? 0.4 : 0.1) * it.a})`; ctx.fill();
       });
       items.sort((a, b) => b.q.d - a.q.d).forEach(it => {
         const r = 6 * it.q.f * it.pop;
         if (it.cross) {
-          ctx.strokeStyle = css(rgb(RED), 0.9 * it.a); ctx.lineWidth = 2.2; const s = 4.8 * it.q.f;
+          ctx.strokeStyle = css(rgb(TH.RED), 0.9 * it.a); ctx.lineWidth = 2.2; const s = 4.8 * it.q.f;
           P.line({ x: it.q.x - s, y: it.q.y - s }, { x: it.q.x + s, y: it.q.y + s });
           P.line({ x: it.q.x - s, y: it.q.y + s }, { x: it.q.x + s, y: it.q.y - s });
           return;
         }
         ctx.beginPath(); ctx.arc(it.q.x, it.q.y, Math.max(r, 0), 0, 2 * Math.PI);
         ctx.fillStyle = css(it.c, it.a); ctx.fill();
-        ctx.lineWidth = 1; ctx.strokeStyle = `rgba(255,255,255,${0.9 * it.a})`; ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = css(rgb(TC("bg", "#ffffff")), 0.9 * it.a); ctx.stroke();
         if (it.ring > 0) {
           ctx.beginPath(); ctx.arc(it.q.x, it.q.y, r + 3 + 5 * (1 - it.ring), 0, 2 * Math.PI);
-          ctx.lineWidth = 1.6; ctx.strokeStyle = `rgba(29,29,31,${it.ring})`; ctx.stroke();
+          ctx.lineWidth = 1.6; ctx.strokeStyle = css(rgb(TH.INK), it.ring); ctx.stroke();
         }
       });
 
@@ -147,13 +150,13 @@
       if (st.name === "check") label = `Generation ${g}: ${nFail[g]} of ${nG[g]} fail a task`;
       if (st.name === "keep") label = g ? `Generation ${g}: 48 of 96 picked as parents · front so far: ${nFront[g]}` : `Generation 0: front so far: ${nFront[0]}`;
       if (st.name === "result") label = `6 generations: ${seen} networks trained, ${nOk} do every task, ${nFront[NGEN - 1]} on the front`;
-      P.text(label, { x: 4, y: 14 }, { size: 16, color: INK, align: "left" });
+      P.text(label, { x: 4, y: 14 }, { size: 16, color: TH.INK, align: "left" });
       // front size per generation, small bars under the label
       const done = st.name === "keep" ? (p > 0.3 ? g : g - 1) : st.name === "result" ? NGEN - 1 : g - 1;
       P.text("front size", { x: 4, y: 40 }, { size: 12, align: "left" });
       for (let j = 0; j < NGEN; j++) {
         const h = j <= done ? nFront[j] * 0.42 : 0, bx = 70 + j * 16;
-        ctx.fillStyle = j <= done ? "#8e8e93" : "#e5e5ea"; ctx.fillRect(bx, 80 - (j <= done ? h : 2), 11, j <= done ? h : 2);
+        ctx.fillStyle = j <= done ? TC("ax", "#8e8e93") : TC("line", "#e5e5ea"); ctx.fillRect(bx, 80 - (j <= done ? h : 2), 11, j <= done ? h : 2);
         P.text(String(j), { x: bx + 5.5, y: 88 }, { size: 10 });
         if (j <= done) P.text(String(nFront[j]), { x: bx + 5.5, y: 80 - h - 7 }, { size: 10 });
       }

@@ -149,6 +149,9 @@ def plot_example(run, R, df, points, seed):
             if r < 3:
                 ax.set_xticklabels([])
             f, t = roc(s, cc)
+            if len(f) > 400:                           # drawing only: 400 points look the same, keep the SVG small
+                fg = np.linspace(0, 1, 400)
+                f, t = fg, np.interp(fg, f, t)
             sig = st.p < 0.05
             ax_roc.fill_between(f, t, color=col, alpha=0.18, lw=0); ax_roc.plot(f, t, color=col, lw=0.9)
             ax_roc.plot([0, 1], [0, 1], color="0.3", ls=":", lw=0.5)
