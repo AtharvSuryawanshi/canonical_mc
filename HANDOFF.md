@@ -1136,3 +1136,54 @@ Commits 698b4da .. 6b874cd and the slide-29 change. Deck numbering below is the 
 - Weight-matched control matches outgoing weight only (not incoming, not targets); dose-matched lesions (E2, E5)
   across the front not done.
 - From §16.5, still open: slide 20's take ("high-rate points have less like-to-like") should be reworded as sparsity.
+
+## 18. Rate cost: L2 is a choice, not Yang's; an L1 front is the test (2026-12-04 to 12-05, Windows + LRZ)
+
+Commit ec498de has slide 29 and §17. This section: the rate-cost question and the L1 run.
+
+### 18.1 What the code and the literature say
+
+- **Our costs.** Rate cost = mean(r²) (`rate_reg`, `kind="l2"`, default). Synaptic cost = population-normalised
+  L1 of W_rec (`connectivity_reg`). `--rate-kind l1` exists (mean |r| = mean rate; wired through `cmc.runner`,
+  `cmc.moo`, `cmc.moo_zoom`, `cmc.batched`) but no run before 2026-12-05 used it.
+- **Synaptic L1 is principled.** Wiring cost = how many connections exist (Chklovskii 2002); L0 is not
+  differentiable, L1 is its convex surrogate (lasso, Tibshirani 1996) and prunes to zero; L2 shrinks and keeps all.
+- **Rate L2 is inherited.** The first version of the code used mean(r²); `FIXED_ISSUES.md` #7 added L1 and kept L2
+  "for continuity". Per-spike energy is roughly linear in rate (Attwell & Laughlin 2001), so L1 is the literal energy
+  cost.
+- **Yang et al. 2019 checked (Nature Neuroscience 22, 297-306, Methods read 2026-12-04):** reference networks are
+  trained on the masked squared output error only (Adam, lr 0.001), no rate or weight penalty. The hyperparameter sweep
+  (Fig. 3, 256 networks) used **L1** on rates (mean rate, λ = 0, 1e-5, 1e-4, 1e-3) and **L1** on all weights (input,
+  recurrent, output; same λ); neither changed the number of clusters much (the activation function did). L2 on rates
+  appears nowhere in the paper. `reports/theory.md` §4.1 said "L2 is what Yang used (`l2_h`)": wrong, fixed
+  2026-12-04.
+- **How to present our rate budget:** a homeostatic activity constraint, not a per-spike energy bill. L2 barely
+  pushes weak firers (gradient vanishes at 0, never silences a neuron) and caps strong ones, like homeostatic
+  plasticity holding neurons near a set point (Turrigiano). The user's argument "neurons fire spontaneously all the
+  time" only holds in this form: cortical firing is sparse and skewed (many near-silent neurons; Barth & Poulet 2012,
+  Shoham et al. 2006, Buzsáki & Mizuseki 2014), and baseline costs are paid at any rate.
+- **Consequence:** every rate-side result (§15.6 most neurons stay active; slide 24 more distinct E groups; slide 29
+  concentration) is an L2 result. Expected under L1, not tested: a sparser code with silent units, I neurons at risk
+  (not read out), possibly stronger concentration / more specific or more fragile lesions under a rate budget. The
+  synaptic side should hold in kind (already L1).
+
+### 18.2 Numbers for planning an L1 run
+
+- **L1 scale of the existing front:** from the stored per-task mean rates (`ck["mean_rate"]`, post-fixation) of the
+  90 front90 points, seed 0: mean rate 0.007-0.11 (median 0.027), vs L2 cost 0.0009-0.056; Spearman 0.995 between
+  the two. An L1 rate box of roughly 0.003-0.3 covers it; L2 rate budgets do not carry over. Synaptic budgets can.
+- **Measured training cost (150k steps, cog20, batched):** ~0.35-0.4 GPU-hours per network on an A40 (Filippo, §15,
+  `reports/LAB_CLUSTER_RUNS_filippo.md`); one NSGA-III generation of 48 took 10-12 h (all 4 of our searches and his).
+  The 450 front90 networks: 34 h per seed per GPU, ~4.5 days wall on 2 GPUs. 450 networks ≈ 160-180 GPU-hours;
+  in ~45 h: ~110 networks per GPU running at once.
+- **Options discussed:** (A) full L1 NSGA-III search + 5-seed retraining of its front (~3.5 days with enough GPUs;
+  searches save no weights); (B) "L1 twin" of the existing points: same synaptic budget, L1 rate budget = the mean
+  rate the point's 5 L2 networks reached, 5 new networks per point trained from scratch with `--rate-kind l1`, all
+  saved; (C) L1 grid over the box × 5 seeds. Under L2 networks fired ~1.5x their rate budget, so twins may not match
+  the old firing exactly until the L1 overshoot is known.
+- **Untested:** the rate-budget multiplier (`BudgetConstraint`) with L1; whether L1 silences the I population.
+
+### 18.3 Status
+
+- An L1 rate-cost run was started on LRZ by the user on 2026-12-05 (design and job details to be added here when it
+  reports back). Results come back by git (caches, runs.csv) and scp (weights), as usual.

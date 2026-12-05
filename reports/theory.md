@@ -175,17 +175,21 @@ The average squared firing rate over neurons, time and trials.
 transmission, both roughly proportional to firing rate (Attwell & Laughlin 2001). Activity is therefore the
 first quantity a metabolic budget should limit.
 
-**Why squared (L2) rather than mean rate (L1).**
+**Why squared (L2) rather than mean rate (L1).** A modelling choice: the first version of the code used
+mean(r²) and it was kept for continuity with earlier runs. It is **not** taken from Yang et al. (2019): their
+reference networks are trained on the output error alone, with no rate penalty, and their hyperparameter sweep
+(Fig. 3) used an **L1** penalty on rates (mean rate, λ = 0, 10⁻⁵, 10⁻⁴, 10⁻³) and an L1 penalty on all weights.
 
 - **What L2 does:** quadratic, so it barely penalises many weakly active neurons and heavily penalises a
-  few strong firers. It pushes the network toward **distributed, moderate activity**, which is closer to
-  a homeostatic constraint (keep every neuron in range) than to a strict energy count.
-- **What L1 would do:** ATP per spike is roughly linear, so L1 (= mean rate, since rates ≥ 0) is the
-  more literal metabolic cost. With ReLU, though, L1 has a constant gradient down to zero and silences
-  units outright: it pushes towards a sparse code with many dead units, and I units are an easy target
-  because they are not read out.
-- **Smooth and standard:** L2 has a vanishing gradient near zero (no dead-unit pressure), is what Yang et
-  al. used for their rate regulariser (`l2_h`), and keeps continuity with earlier runs.
+  few strong firers. It pushes the network toward **distributed, moderate activity**, and its gradient
+  vanishes near zero, so it never drives a neuron silent.
+- **What L1 would do:** ATP per spike is roughly linear in rate (Attwell & Laughlin 2001), so L1 (= mean
+  rate, since rates ≥ 0) is the literal energy cost. Its gradient is constant down to zero, so it pushes
+  towards a sparse code with silent units; I units are an easy target because they are not read out.
+- **How to read our rate budget:** as a homeostatic activity constraint, not a per-spike energy bill.
+  Neurons are held near a firing set point by homeostatic plasticity (Turrigiano) rather than silenced,
+  and L2 behaves alike: keep every neuron in range, cap the strong firers. Every rate-side result here
+  holds for L2; whether it holds for an L1 (energy) budget needs an L1 front.
 - **Means, not sums:** the cost does not depend on N, T or B, so a budget means the same thing for any
   network size or task length.
 - **E/I weighting:** `_population_weighted` weights E and I by their population fractions. With
