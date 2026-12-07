@@ -3,13 +3,15 @@ above (log rate cost x log synaptic cost), every budget point a circle coloured 
 (our points and Filippo's alike), with an interpolated contour (front_map_style.front_panel), counted (top row) and
 weighted (bottom row); the motif under its column.
 
-Data: results/cache/front_all/metrics.csv, part motifs9 (front_all.py; motif_typed.counts / .shuffle, 100 shuffles):
+Data: results/cache/front_all[_l1]/metrics.csv, part motifs9 (front_all.py; motif_typed.counts / .shuffle, 100 shuffles):
 98 budget points x 5 networks. Point colour = mean over its networks of log10(observed / shuffled), the ratio clipped
 to [0.1, 10] first (a network with none of a motif has ratio 0). A point is open (too few to tell) when both the
 observed and the shuffled-expected number of the motif, counted, are below MIN_N (means over its networks); the weighted
 panel uses the same flag. Such points are grey x and left out of the contour.
 
     python motif9_front_map.py            (from results/scripts) -> presentation/figs/talk/motif9_front_map_{2n,3n_inh,3n_e}_front.pdf
+
+CMC_FRONT=l1 (front_map_style): the L1 front, cache results/cache/front_all_l1, figures NAME_l1.svg instead of NAME_front.svg.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -17,7 +19,7 @@ import pandas as pd
 from matplotlib.colors import Normalize
 
 from motif_typed import EXTRA, MOTIFS, draw_motif
-from front_map_style import front_panel
+from front_map_style import CACHE, FRONT, N_POINTS, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
 from talk_style import REPO, save
 
 KEYS = ["ee_recip", "ei_recip", "ii_recip", "ffi", "lateral", "disinh", "shared_inh", "e_fftri", "e_clust"]
@@ -27,7 +29,7 @@ NORM = Normalize(-1, 1)                                     # log10 ratio: 0.1x 
 
 
 def points():
-    d = pd.read_csv(REPO / "results/cache/front_all/metrics.csv")
+    d = pd.read_csv(CACHE / "metrics.csv")
     rows = {}
     for kind in ("count", "weighted"):
         for k in KEYS:
@@ -43,7 +45,6 @@ def points():
 GROUPS = {"2n": ["ee_recip", "ei_recip", "ii_recip"],                       # slide: 2 neurons
           "3n_inh": ["ffi", "lateral", "disinh", "shared_inh"],              # slide: 3 neurons, with inhibition
           "3n_e": ["e_fftri", "e_clust"]}                                    # slide: 3 E neurons
-XLIM, YLIM = (-3.35, 0.1), (-2.8, -1.2)
 
 
 def figure(p, keys, name):
@@ -59,8 +60,8 @@ def figure(p, keys, name):
                              levels=np.linspace(-1, 1, 21))
             ax.set_xlim(*XLIM)
             ax.set_ylim(*YLIM)
-            ax.set_xticks([-3, -2, -1])
-            ax.set_yticks([-2.5, -2.0, -1.5])
+            ax.set_xticks(XTICKS)
+            ax.set_yticks(YTICKS)
             ax.tick_params(labelsize=8, length=2, pad=1)
             if c:
                 ax.set_yticklabels([])
@@ -82,7 +83,7 @@ def figure(p, keys, name):
     cb.ax.set_yticklabels(["0.1×", "0.3×", "1×", "3×", "10×"], fontsize=8)
     cb.set_label("observed / shuffled", fontsize=9)
     cb.outline.set_visible(False)
-    save(fig, f"motif9_front_map_{name}", run="front")
+    save(fig, f"motif9_front_map_{name}", run=RUN)
 
 
 def main():
@@ -91,7 +92,7 @@ def main():
         figure(p, keys, name)
     for k in KEYS:
         ok = p[f"n_{k}"] >= MIN_N
-        print(f"{k:11s} points with >= {MIN_N:.0f} observed or expected: {ok.sum():2d}/98")
+        print(f"{k:11s} points with >= {MIN_N:.0f} observed or expected: {ok.sum():2d}/{N_POINTS}")
 
 
 if __name__ == "__main__":

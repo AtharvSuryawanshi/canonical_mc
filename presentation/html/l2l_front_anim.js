@@ -1,12 +1,13 @@
 // Like-to-like histograms across the front (slide "Like-to-like histograms across the front"): hover (or click) a point
 // of the front on the left, its four histograms appear on the right (E->E, E->I, I->E, I->I): similarity r of two
 // neurons' task-variance profiles, grey bars = unconnected pairs, line = connected pairs, each a fraction of its pairs,
-// mean over the point's 5 seeds. Data: assets/l2l_front_data.js (build_figs.py l2l_front). SVG, no libraries; all
+// mean over the point's seeds. Data: assets/l2l_front_data.js (build_figs.py l2l_front). SVG, no libraries; all
 // colours are the deck's CSS variables, so key D (dark mode) applies.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
-  const XL = [-3.25, 0.1], YL = [-2.75, -1.2];                 // log10 rate cost, log10 synaptic cost
+  const D0 = window.L2L_FRONT || {};                            // axes from the data (L1 or L2 front), else the L2 ones
+  const XL = D0.xl || [-3.25, 0.1], YL = D0.yl || [-2.75, -1.2], XT = D0.xt || [-3, -2, -1, 0];   // log10 rate / synaptic cost
   const AMIN = 0.5, AMAX = 0.85;                               // map colour: E->E AUC
   const VIR = ["#440154", "#482878", "#3e4989", "#31688e", "#26828e", "#1f9e89", "#35b779", "#6ece58", "#b5de2b", "#fde725"];
   const COL = { E: "var(--E)", I: "var(--I)" };
@@ -44,7 +45,7 @@
     el(svg, "rect", { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0, fill: "none", stroke: "var(--line)" });
     el(svg, "line", { x1: X0, y1: Y1, x2: X1, y2: Y1, stroke: "var(--ax)" });
     el(svg, "line", { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: "var(--ax)" });
-    [-3, -2, -1, 0].forEach(v => {
+    XT.forEach(v => {
       el(svg, "line", { x1: sx(v), x2: sx(v), y1: Y1, y2: Y1 + 5, stroke: "var(--ax)" });
       txt(svg, sx(v), Y1 + 20, minus(v), { "text-anchor": "middle", "font-size": 13 });
     });

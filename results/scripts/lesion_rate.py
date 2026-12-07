@@ -1,20 +1,22 @@
 """What a rate budget does to lesions, at fixed synaptic cost (slide after "Lesions: a synaptic budget shares neurons
 across task families"). E groups of 10, mean-clamped; damage = max(0, -accuracy change), in % points (lesion_wmatch.load:
-front_all.py parts lesion and lesionw, point = mean over its 5 networks).
+front_all.py parts lesion and lesionw, point = mean over its networks; CMC_FRONT as there).
 
-The 98 front points are split into three slices of synaptic cost (tertiles of log synaptic cost: dense, middle, sparse),
+The front points (98 L2, 70 L1) are split into three slices of synaptic cost (tertiles of log synaptic cost: dense, middle, sparse),
 and each slice into its lower-rate and higher-rate half (median of log rate cost within the slice).
 Left: task-picked minus weight-matched damage, on the other tasks of the picked task's family (own family) and on the
 other families. Right: the control groups themselves, random (all tested tasks) and weight-matched (other families).
 
     python lesion_rate.py     (from results/scripts) -> presentation/html/assets/lesion_rate_front.svg
     CMC_THEME=dark python lesion_rate.py               -> ..._dark.svg
+    CMC_FRONT=l1 python lesion_rate.py                 -> ..._l1.svg
 """
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.patches import Patch
 
+from front_map_style import RUN
 from lesion_wmatch import load
 from talk_style import E_COL, save
 
@@ -67,7 +69,7 @@ def main():
          "task-picked minus weight-matched", "extra damage (% points)")
     bars(b, p, [("random", "#b0b0b0", "random"), ("matched", "#6e6e73", "weight-matched")],
          "control groups alone", "damage (% points)")
-    save(fig, "lesion_rate", run="front")
+    save(fig, "lesion_rate", run=RUN)
 
 
 if __name__ == "__main__":

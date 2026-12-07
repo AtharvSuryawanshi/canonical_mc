@@ -88,6 +88,10 @@ def darken(fig):
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     from matplotlib.text import Text
+    # set_cmap below redraws each colour bar and resets its ticks to the default (matplotlib 3.11): keep them
+    ticks = [(ax, [(getattr(ax, n), getattr(ax, n).get_major_locator(), getattr(ax, n).get_major_formatter(),
+                    getattr(ax, n).get_minor_locator(), getattr(ax, n).get_minor_formatter()) for n in ("xaxis", "yaxis")])
+             for ax in fig.axes if getattr(ax, "_colorbar", None) is not None]
     conv = lambda cs: [_dark_rgba(c) for c in cs]
     for a in fig.findobj():
         if isinstance(a, Text):
@@ -118,6 +122,10 @@ def darken(fig):
                 a.set_edgecolor(conv(ec))
         elif isinstance(a, AxesImage):
             a.set_cmap(_dark_cmap(a.get_cmap()))
+    for ax, axes in ticks:
+        for axis, ml, mf, nl, nf in axes:
+            axis.set_major_locator(ml); axis.set_major_formatter(mf)
+            axis.set_minor_locator(nl); axis.set_minor_formatter(nf)
     fig.patch.set_facecolor(BG)
 
 

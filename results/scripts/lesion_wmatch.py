@@ -7,12 +7,13 @@ Three lesions per task (front_all.py parts lesion and lesionw):
   weight-matched  per task, 10 active E with the same outgoing synaptic weight as the task-picked ones, not picked by task
                   (lesw_E10_W)
 Damage to other families: task-picked and weight-matched, the tested tasks outside the picked task's family, mean over
-the 20 tasks; random, all tested tasks. Point = mean over its 5 networks.
+the 20 tasks; random, all tested tasks. Point = mean over its networks (5 on the L2 front, 3 on the L1 front).
 Left: the 15 points with the highest and the 15 with the lowest synaptic cost. Right: task-picked minus weight-matched
 damage to other families over the front.
 
     python lesion_wmatch.py     (from results/scripts) -> presentation/html/assets/lesion_wmatch_front.svg
     CMC_THEME=dark python lesion_wmatch.py                 -> ..._dark.svg
+    CMC_FRONT=l1 python lesion_wmatch.py                   -> ..._l1.svg (results/cache/front_all_l1/)
 """
 import json
 
@@ -22,13 +23,11 @@ import pandas as pd
 from matplotlib.colors import Normalize
 from scipy.stats import spearmanr
 
-from front_map_style import front_panel
+from front_map_style import CACHE, FRONT, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
 from lesion_taskgroups import FAMILY
-from talk_style import E_COL, REPO, save
+from talk_style import E_COL, save
 
-XLIM, YLIM = (-3.25, 0.1), (-2.75, -1.2)
 N_END = 15                                                  # points at each end of the synaptic-cost axis
-CACHE = REPO / "results/cache/front_all"
 FAM = np.array([f for f, ts in FAMILY.items() for _ in ts])  # the caches' task order (lesion_taskgroups.FAMILY)
 COLS = (("task-picked", E_COL), ("random", "#b0b0b0"), ("weight-matched", "#6e6e73"))
 
@@ -98,13 +97,14 @@ def main():
     a.set_title("which 10 E neurons are clamped", fontsize=9, pad=3)
 
     # ---- right: task-picked minus weight-matched, over the front
-    norm = Normalize(0, 10)
+    vmax = {"l2": 10, "l1": 15}[FRONT]                     # L1 excess reaches 14.8
+    norm = Normalize(0, vmax)
     sc = front_panel(b, p.x, p.y, p.excess, "Reds", norm, s=22, xlim=XLIM, ylim=YLIM,
-                     levels=np.linspace(0, 10, 11))
+                     levels=np.linspace(0, vmax, 11))
     b.set_xlim(*XLIM)
     b.set_ylim(*YLIM)
-    b.set_xticks([-3, -2, -1])
-    b.set_yticks([-2.5, -2.0, -1.5])
+    b.set_xticks(XTICKS)
+    b.set_yticks(YTICKS)
     b.tick_params(labelsize=7)
     b.set_xlabel("rate cost (log$_{10}$)", fontsize=8)
     b.set_ylabel("synaptic cost (log$_{10}$)", fontsize=8)
@@ -116,7 +116,7 @@ def main():
     print(f"excess: median {p.excess.median():.1f}, range {p.excess.min():.1f}-{p.excess.max():.1f}, > 0 at "
           f"{(p.excess > 0).sum()}/{len(p)}; Spearman log syn {spearmanr(p.excess, p.y)[0]:+.2f}, "
           f"log rate {spearmanr(p.excess, p.x)[0]:+.2f}")
-    save(fig, "lesion_wmatch", run="front")
+    save(fig, "lesion_wmatch", run=RUN)
 
 
 if __name__ == "__main__":

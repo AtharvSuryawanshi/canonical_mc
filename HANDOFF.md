@@ -1188,7 +1188,11 @@ Commit ec498de has slide 29 and §17. This section: the rate-cost question and t
 - The L1 rate-cost search ran on LRZ (started 2026-12-05, back 2026-12-07). Results came by copy, not git, and were
   moved to `runs/moo/dale_all_nsga3_budget_p24g4_fanin_150k_yang_l1_ms{1,2,3}` (`runs.csv` + `summary.json` each;
   untracked). See 18.4. The 69 front points retrained with 3 seeds (weights): 18.5. Next search's box: 18.6. Front
-  analyses on the L1 networks: running on LRZ (18.7). Deck: 18.8.
+  analyses on the L1 networks: done on LRZ (18.7, 18.9). Claims checked against them: 18.10. Deck: 18.8, 18.11
+  (every front slide incl. lesions now L1).
+- **This L1 front is preliminary** (4 generations × 24, 3 seeds): run to get a quick idea. A bigger L1 front is
+  running and is expected on Wednesday 2026-12-09; all of 18.9-18.11 will be redone on it, plus more. Until then the
+  user explores the rate side of the budget on the small front.
 
 ### 18.4 The L1 front (2026-12-07, Windows)
 
@@ -1258,7 +1262,7 @@ Commit ec498de has slide 29 and §17. This section: the rate-cost question and t
 - `cmc/` has not changed since 2026-11-19 (fee34bf); `--rate-kind` exists since 2026-09. Any checkout that ran the L2
   Yang front can run the L1 search with the new flags only.
 
-### 18.7 Re-running the front analyses on the L1 networks (LRZ, in progress since 2026-12-07)
+### 18.7 Re-running the front analyses on the L1 networks (LRZ, 2026-12-07; done, see 18.9)
 
 - Prompt given to the LRZ agent: flatten the 14 parts on LRZ to the same layout as 18.5; add a set switch to
   `front_all.py` read at import from the environment variable `CMC_FRONT` = `l2` (default, unchanged) or `l1` (an env
@@ -1283,7 +1287,7 @@ Commit ec498de has slide 29 and §17. This section: the rate-cost question and t
   "The front" (3 L1 searches, 288 networks, 219 feasible, 69 on the front; no stars; new take: rate first, then
   synapses); **new slide 13** "The front from above: a rate wall" (front_l1_vs_l2); **new slide 14** "The front, 3
   seeds per point" (front_l1_seeds). Deck: 41 slides.
-- **Every later slide (15 onwards, appendix included; 25 slides) carries an "L2 rate cost" tag** (`[L2 rate cost]{.tag}`
+- **Every later slide (15 onwards, appendix included; 25 slides) carried an "L2 rate cost" tag (15 removed in 18.11)** (`[L2 rate cost]{.tag}`
   in the title): their results are from the L2 networks until the L1 analyses (18.7) come back. Remove the tag slide by
   slide when replaced. The "Setup" slide's trial simulator still shows an L2 network (its rate cost value is a mean
   squared rate); untagged.
@@ -1298,3 +1302,108 @@ Commit ec498de has slide 29 and §17. This section: the rate-cost question and t
 - Checked in light and dark (slides 8, 11-15): animations and figures render. The one console error on load
   (`MathJax.Hub` undefined) is in Quarto's own Reveal MathJax plugin code, not in the deck's scripts; the equations
   render.
+
+### 18.9 Front analyses on the L1 networks (LRZ commit 7f01d87, 2026-12-07)
+
+- `results/cache/front_all_l1/`: `l1front/*.json` (2100 = 210 networks × 10 parts), `l2l_hist.npz`, `metrics.csv`,
+  `metrics_points.csv` (70 point means, `rate_kind = "l1"`). `front_all.py` reads `CMC_FRONT` (`l2` default, `l1`); the
+  sjobs take `--front=l1`. Checked on LRZ: the L2 path is bit-identical to before; GPU and CPU lesions identical.
+- New guards in `front_all.py` for networks with fewer than 4 active neurons of a type: part `tv` gives NaN clustering
+  (silhouette) for that type; part `lesionw` gives NaN when no weight-matched control set exists. Needed because some
+  sparse L1 networks keep only 2-3 active I neurons (18.10).
+- Workstation side (this session, uncommitted until the user commits): `front_map_style.py` reads the same
+  `CMC_FRONT` and sets `CACHE`, `RUN` (`front` / `l1`, the figure-name suffix), the axis limits / ticks and `N_POINTS`
+  (98 / 70); `basics_front_map.py`, `l2l_front_map.py` (`MIN_NETS` 3 / 2 of the seeds), `silhouette_front_map.py`,
+  `motif9_front_map.py` import them instead of hard-coded paths. `CMC_FRONT=l1 python results/scripts/X.py` writes
+  `assets/NAME_l1.svg`; add `CMC_THEME=dark` for the twin. The default (L2) run is unchanged, but rewrites the L2 SVGs
+  with new dates / ids: restore them with `git checkout -- presentation/html/assets/` if nothing changed.
+- `build_figs.py l2l_front_data` follows `FRONT` (L1: `front_all_l1`, no named points) and writes the axis ranges
+  (`xl`, `yl`, `xt`) into `assets/l2l_front_data.js`; `l2l_front_anim.js` reads them (L2 values as fallback). At the 2
+  sparsest points no I→I synapse survives in any seed, so the I→I AUC is null; the slide shows "–" there.
+
+### 18.10 Which deck claims hold on the L1 front (2026-12-07, Windows)
+
+Method: each claim's statistic on the 98 L2 points vs the 70 L1 points (3-seed means), from `metrics_points.csv` of
+`front_all` / `front_all_l1`. "rate" / "synaptic" = standardised fit of the metric on both log costs together;
+ρ = Spearman. Recomputing the L2 numbers with the same code reproduces the current slide text. Script (scratch, outside
+the repo): `scratchpad/l1claims/claims.py`, run with `PYTHONPATH=.` from `results/scripts`. Slide numbers: current deck.
+
+- **The L1 front is a cleaner test of the rate cost.** On the L2 front rate and synaptic cost are correlated across
+  points (ρ −0.48), so rate effects were partly confounded with synapses; on the L1 front they are independent
+  (ρ −0.02). The price is range: L1 rate log −1.9 to −0.5 (the wall), L2 −3.0 to −0.1.
+
+| Slide | Claim | L2 | L1 | Verdict |
+|---|---|---|---|---|
+| 18 | Synapses kept follow synaptic cost, every type | ρ +0.95 to +0.98 | +0.98 to +0.99 | Holds |
+| 18 | …and a lower rate keeps fewer | rate +0.31 | +0.14 | Weaker (dropped from the slide) |
+| 18 | E active at a moment follow the rate alone | ρ rate +0.98, syn −0.49 (8-66%) | +0.99, −0.02 (7-50%) | Holds, cleaner |
+| 18 | I active also depend on synapses | syn +0.52 | +0.43 | Holds |
+| 19 | I fire faster than E | median 2.35× | 2.18× (64/70 points) | Holds |
+| 19 | Dense: inhibition dominates the drive onto E; sparse: excitation | 0.18-8.2× | 0.08-4.6× | Holds in kind, smaller at the dense end |
+| 22 | Like-to-like grows as synaptic cost falls, every type | ρ −0.87 to −0.96 | −0.83 to −0.96 | Holds |
+| 22 | Same synaptic cost, high rate → less like-to-like | rate −0.15 to −0.27 | −0.04 to −0.16 | Mostly gone |
+| 24 | Strongest synapses like-to-like at low synaptic cost | ρ −0.65 to −0.94 | −0.72 to −0.91 | Holds (0.5/1/2/5%; E→E weaker at 5%, ρ −0.36) |
+| 26 | Lower rate → fewer tasks per E neuron | ρ +0.89 | +0.64 (2.8-5.0) | Holds |
+| 26 | Lower rate → more distinct E groups | ρ −0.85 | −0.81 | Holds |
+| 26 | I groups: no clear trend | −0.42 | −0.57 | Now a weak trend |
+| 28 | E lesions stay in the family only with dense synapses | syn +0.92, rate −0.57; peak 4.6× | +0.87, −0.21; peak 2.9× | Synaptic part holds; rate part and peak weaker |
+| 28 | I lesions: same direction | +0.58 | +0.02 | Does not hold |
+| 30 | Sharing under a synaptic budget (excess over the weight-matched control, sparsest vs densest) | +8.3 vs +1.3 | +10.5 vs +3.3 | Holds, stronger |
+| 30 | Weight-matched groups do no more damage than random | +0.17 | −0.45 points | Holds |
+| 31 | Lower rate concentrates task information (own / other families, low vs high rate per synaptic slice) | own +2 to +7, other +0.4 to +3 | own +5 to +11, other +2 to +5 | Holds, ~2× stronger |
+| 33 | E↔E, I↔I more reciprocal with scarce synapses; E↔I rarer | sparsest slice 16×, 18×, 0× | 15×, 50×, 0× | Holds |
+| 34 | Feedforward inhibition rarer with scarce synapses; lateral / disinhibition / shared change little | FFI 0.34×; others 1.3-1.4× | FFI 0.73×; others 1.2-1.3×, but rise to ~3-7× below log syn −2.4 | FFI holds; the others now rise at the sparse end |
+| 35 | E feedforward triangles, clustered E triads common with scarce synapses | 4.5×, large | 4.4×, 44× | Holds |
+
+- **New: inhibition goes silent at the sparsest synapses.** 13/70 L1 points have fewer than 20 of 52 I neurons
+  active, down to 4 (L2: 3 points, never fewer than 14). Set by the synaptic budget (all below log syn −2.5), not the
+  rate. The slide-34 rise of lateral inhibition, disinhibition and shared inhibition tracks this (ρ −0.9 with the
+  number of active I): counted over very few I neurons, so read it as a consequence of I silencing, not as a motif
+  preference.
+- **New: rate concentration (slide 31) is the strongest rate effect on the L1 front**, and no longer confounded with
+  synapses. The lower lesion-specificity peak (2.9× vs 4.6×) is because the L2 peak sat at dense synapses + very low
+  rate, a corner the L1 wall makes unreachable.
+- Not checkable: four-point slides (15, 16, 25) and the appendix four-network slides (the L1 front has no four points;
+  batched networks log no per-task training accuracy).
+- Caveats: slide motif numbers came from the colour-scale ranges, so slice medians were compared; some motif ratios
+  explode (~10¹¹) where the null count is ~0. 70 vs 98 points, 3 vs 5 seeds.
+
+### 18.11 Deck: the front slides moved to L1, lesions included (2026-12-07, Windows)
+
+- **Moved to L1** (tag removed, `_l1` figures, captions and takes rewritten from 18.10): 17 how to read the maps, 18
+  synapses kept / neurons active, 19 inhibition vs excitation, 22 like-to-like across the front, 23 like-to-like
+  histograms (hover anim; data from `front_all_l1`), 24 strongest synapses only, 26 groups: how distinct, 28-31
+  lesions across the front, 32-35 motifs (32 is the explainer; 33 2 neurons, 34 3 neurons with inhibition, 35 3 E
+  neurons). Captions now say "70 budget points, 3 networks each" (grey × = "fewer than 2 of the 3"). Slide 34's take
+  says the lateral / disinhibition / shared rise only happens below ~10^−2.4, "where few I neurons are still active".
+- **Lesion slides (second pass, after the user's go-ahead):**
+  - 28 family specificity (`lesion_fam_l1`): E up to 2.9× (densest third median 2.1×), sparse ≈ 1.4×; Spearman
+    synaptic +0.87, rate −0.21. I 0.9-2.2×, no synaptic trend (+0.02), slightly more specific at a lower rate (−0.41).
+    Colour scales kept as L2 (E 1-5×, I 1-2.4×).
+  - 29 lesion matrices (hover anim): `build_figs.py lesion_front` follows `FRONT` (70 points, 3 seeds; axes `xl`,
+    `yl`, `xt` in the data, read by `lesion_front_anim.js`; a NaN specificity shows "–", none at present).
+  - 30 weight-matched (`lesion_wmatch_l1`): task-picked − weight-matched on other families +10.5 points sparse vs +3.3
+    dense (15 points each end; picked / random / matched: sparse 25.2 / 17.9 / 14.7, dense 4.7 / 1.7 / 1.4).
+    Weight-matched still no worse than random. Over the front the excess is 1.7-14.8, Spearman synaptic −0.67, **rate
+    −0.51** (the rate part is slide 31). Map colour scale 0-15 for L1 (0-10 for L2). **The I-group remark changed:**
+    L2 "same direction, weaker" (+3.3 sparse vs +1.3 dense) does not hold on L1 (+2.0 sparse vs +3.7 dense); caption
+    now "I groups of 2: smaller extra damage (+2 to +4 points), not larger with fewer synapses" (scratch
+    `scratchpad/l1claims/i_wmatch.py`).
+  - 31 rate concentration (`lesion_rate_l1`): extra damage at lower vs higher rate, per synaptic tertile (23/23/24
+    points): own family 10.7 vs 5.9, 16.6 vs 7.4, 23.5 vs 12.7 (+5 to +11); other families 4.5 vs 2.6, 8.8 vs 4.0,
+    11.5 vs 6.2 (+2 to +5). Controls alone: < 1 point of rate effect with dense synapses, +2 to +5 with fewer.
+  - `lesion_front_map.py`, `lesion_wmatch.py`, `lesion_rate.py` now take `CMC_FRONT` (via `front_map_style`).
+- **Still tagged "L2 rate cost" (10):** 15 four points, 16 do they converge, 20 what is task variance, 21 like-to-like
+  explainer, 25 task variance at the four points, 27 the lesion explainer (one four-point network; L2 networks, no L1
+  equivalent); appendix 38-41.
+- **Dark-mode colour-bar bug, fixed in `talk_style.darken`.** `set_cmap` on a mappable with a colour bar makes
+  matplotlib 3.11 reset the bar's tick locator / formatter, so custom labels (1×, 32%, ...) came out as raw values
+  (e.g. 0.4771) in every `_dark.svg` with custom colour-bar ticks. `darken` now saves and restores them. All `_l1_dark`
+  figures were remade (plotting only) and now match their light twins in text. **Still wrong (L2, appendix, tagged):**
+  `like2like_example_s0_front_task_dark`, `lesion_dose_front_dark`, `motif_typed_front_dark` (slides 38, 40, 41); their
+  scripts (`like2like.py`, `lesion_taskgroups.py`, `motif_typed.py`) may recompute, so not rerun. The L2 `_front_dark`
+  maps no longer in the deck have the same bug. Check: compare `<!-- text -->` comments of NAME.svg and NAME_dark.svg.
+- **`slides.html` embeds the SVGs**: after remaking a figure, re-render (`quarto render presentation/html/slides.qmd`),
+  or the deck keeps the old one.
+- Checked in light and dark (17-19, 22-24, 26, 28-35): figures and colour bars right, slide 23 / 29 anims work, only
+  console error the known MathJax one (18.8).

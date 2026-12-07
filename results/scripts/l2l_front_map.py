@@ -2,7 +2,7 @@
 coloured by its like-to-like AUC (mean over its 5 networks), one panel per connection type; every point a circle,
 our points and Filippo's alike, with an interpolated contour between them (front_map_style.front_panel).
 
-Points: results/cache/front_all/metrics_points.csv (front_all.py --aggregate: Filippo's 90 front points, our front4
+Points: results/cache/front_all[_l1]/metrics_points.csv (front_all.py --aggregate: Filippo's 90 front points, our front4
 points and A3/B0/C0, 5 seeds each; costs = mean reached costs). AUC = P(r_conn > r_unconn) on normalized task-variance
 profiles, connected = |W|/c > 0.01 (as like2like_task).
 
@@ -10,26 +10,27 @@ Second figure (slide 21): the same with connected = the top 1% strongest synapse
 
     python l2l_front_map.py            (from results/scripts) -> presentation/html/assets/l2l_front_map_front.svg,
                                           l2l_top1_front_map_front.svg
+
+CMC_FRONT=l1 (front_map_style): the L1 front, cache results/cache/front_all_l1, figures NAME_l1.svg instead of NAME_front.svg.
 """
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import TwoSlopeNorm
 
-from front_map_style import front_panel
+from front_map_style import CACHE, FRONT, N_POINTS, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
 from talk_style import REPO, save
 
 TYPES = [("EE", "E", "E"), ("EI", "E", "I"), ("IE", "I", "E"), ("II", "I", "I")]
 NORM = TwoSlopeNorm(vmin=0.4, vcenter=0.5, vmax=0.85)     # 0.5 = no relation; purple like-to-like, orange unlike
-XLIM, YLIM = (-3.25, 0.1), (-2.75, -1.2)
-MIN_NETS = 3                                              # top-x% maps: valid networks a point needs
+MIN_NETS = {"l2": 3, "l1": 2}[FRONT]                     # top-x% maps: valid networks a point needs (majority of 5 / 3)
 
 
 def main(tag=None):
     """tag None: connected = |W|/c > 0.01 (auc_<type>). tag "1" (or "0p5", "2", "5"): connected = the top x% strongest
     synapses of each type (front_all.py part l2ltop, auctop_<tag>_<type>); a point is shown if at least MIN_NETS of its
     5 networks are valid (they keep >= x% of that type and x% is >= 20 synapses), else grey x."""
-    p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv").copy()
+    p = pd.read_csv(CACHE / "metrics_points.csv").copy()
     p["x"], p["y"] = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
     fig, axes = plt.subplots(1, 4, figsize=(11.2, 3.15), sharex=True, sharey=True, gridspec_kw=dict(wspace=0.08))
     for ax, (t, a, b) in zip(axes, TYPES):
@@ -40,8 +41,8 @@ def main(tag=None):
         ax.set_xlim(*XLIM)
         ax.set_ylim(*YLIM)
         ax.set_title(f"{a} → {b}", fontsize=11, pad=4)
-        ax.set_xticks([-3, -2, -1])
-        ax.set_yticks([-2.5, -2.0, -1.5])
+        ax.set_xticks(XTICKS)
+        ax.set_yticks(YTICKS)
         ax.set_xlabel("rate cost (log$_{10}$)", fontsize=9)
         ax.tick_params(labelsize=8)
         for sp in ("top", "right"):
@@ -53,7 +54,7 @@ def main(tag=None):
     cb.set_label("like-to-like AUC", fontsize=9)
     cb.ax.tick_params(labelsize=8)
     cb.outline.set_visible(False)
-    save(fig, "l2l_front_map" if tag is None else f"l2l_top{tag}_front_map", run="front")
+    save(fig, "l2l_front_map" if tag is None else f"l2l_top{tag}_front_map", run=RUN)
 
 
 if __name__ == "__main__":

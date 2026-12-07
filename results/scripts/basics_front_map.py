@@ -9,24 +9,25 @@ synaptic cost), one circle per budget point (mean of its 5 networks), interpolat
 Slide 16 (structure_activity): fraction of synapses kept per connection type (E->E, E->I, I->E, I->I) and fraction of
 E and of I neurons active at each moment. Slide 17 (ei_drive): I/E weights, I/E rate and I/E drive.
 
-Data: results/cache/front_all/metrics_points.csv (front_all.py parts weights, popsparse; rates from the checkpoints).
+Data: results/cache/front_all[_l1]/metrics_points.csv (front_all.py parts weights, popsparse; rates from the checkpoints).
 
     python basics_front_map.py            (from results/scripts) -> presentation/html/assets/basics_sanity_front.svg,
                                              basics_structure_activity_front.svg
+
+CMC_FRONT=l1 (front_map_style): the L1 front, cache results/cache/front_all_l1, figures NAME_l1.svg instead of NAME_front.svg.
 """
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import Normalize
 
-from front_map_style import front_panel
+from front_map_style import CACHE, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
 from talk_style import REPO, save
 
-XLIM, YLIM = (-3.25, 0.1), (-2.75, -1.2)
 
 
 def main():
-    p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv")
+    p = pd.read_csv(CACHE / "metrics_points.csv")
     x, y = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
     n_e, n_i = 204, 52
     rate = (n_e * p.rate_E + n_i * p.rate_I) / (n_e + n_i)
@@ -39,21 +40,21 @@ def main():
                          levels=np.linspace(lo, hi, 15))
         ax.set_xlim(*XLIM)
         ax.set_ylim(*YLIM)
-        ax.set_xticks([-3, -2, -1])
-        ax.set_yticks([-2.5, -2.0, -1.5])
+        ax.set_xticks(XTICKS)
+        ax.set_yticks(YTICKS)
         ax.set_xlabel("rate cost (log$_{10}$)")
         cb = fig.colorbar(sc, ax=ax, fraction=0.046, pad=0.03)
         cb.set_label(label)
         cb.outline.set_visible(False)
     axes[0].set_ylabel("synaptic cost (log$_{10}$)")
-    save(fig, "basics_sanity", run="front")
+    save(fig, "basics_sanity", run=RUN)
 
 
 def structure_activity():
     """Slide 16: top row, fraction of synapses kept (counted, |W|/c > 0.01) per connection type, one shared log scale;
     bottom row, fraction of E and of I neurons active at each moment (front_all.py part popsparse), one shared scale."""
     from scipy.stats import spearmanr
-    p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv")
+    p = pd.read_csv(CACHE / "metrics_points.csv")
     x, y = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
     fig = plt.figure(figsize=(8.4, 4.6))
     gs = fig.add_gridspec(2, 5, width_ratios=[1, 1, 1, 1, 0.08], hspace=0.38, wspace=0.12,
@@ -85,7 +86,7 @@ def structure_activity():
     cb = fig.colorbar(sc, cax=fig.add_subplot(gs[1, 4]))
     cb.ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{100 * v:.0f}%"))
     cb.outline.set_visible(False)
-    save(fig, "basics_structure_activity", run="front")
+    save(fig, "basics_structure_activity", run=RUN)
 
 
 def ei_drive():
@@ -94,7 +95,7 @@ def ei_drive():
     network I/E mean firing rate. Bottom: median of D_I(j) / D_E(j), D_P(j) = sum_{i in P} |W_ij| rbar_i."""
     from matplotlib.colors import TwoSlopeNorm
     from scipy.stats import spearmanr
-    p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv")
+    p = pd.read_csv(CACHE / "metrics_points.csv")
     x, y = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
     panels = [(0, 0, "w_ratio_IE_med_E", "I/E weights onto E"), (0, 1, "w_ratio_IE_med_I", "I/E weights onto I"),
               (0, 2, "rate_ratio_IE", "I/E firing rate"),
@@ -118,14 +119,14 @@ def ei_drive():
     cb.set_ticklabels([f"{10 ** tv:.2g}×" for tv in t])
     cb.set_label("inhibitory / excitatory")
     cb.outline.set_visible(False)
-    save(fig, "basics_ei_drive", run="front")
+    save(fig, "basics_ei_drive", run=RUN)
 
 
 def _axes(ax, first, title, xlabel=False):
     ax.set_xlim(*XLIM)
     ax.set_ylim(*YLIM)
-    ax.set_xticks([-3, -2, -1])
-    ax.set_yticks([-2.5, -2.0, -1.5])
+    ax.set_xticks(XTICKS)
+    ax.set_yticks(YTICKS)
     ax.tick_params(labelsize=7)
     ax.set_title(title, fontsize=8.5, pad=3)
     if first:

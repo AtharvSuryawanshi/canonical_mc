@@ -408,16 +408,18 @@ def lesion_front_data():
     """Hover-a-point lesion matrices (slide "Lesion matrices across the front", lesion_front_anim.js): for every one of
     the 98 front points (metrics_points.csv), the 20 x 20 accuracy loss matrices of the E groups of 10 and the I groups
     of 2 (front_all.py part lesion, mean-clamped), mean over its seeds of max(0, -change), in tenths of a % point; its
-    costs and family specificity. Task order = lesion_taskgroups.FAMILY (the caches' order)."""
+    costs and family specificity. Task order = lesion_taskgroups.FAMILY (the caches' order). FRONT: the 98 L2 points
+    or the 70 L1 points (results/cache/front_all_l1)."""
     import json
     from cmc.task import rule_name
     from lesion_taskgroups import FAMILY
     tasks = [t for ts in FAMILY.values() for t in ts]
-    p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv")
-    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")}
+    cache = REPO / {"l2": "results/cache/front_all", "l1": "results/cache/front_all_l1"}[FRONT]
+    p = pd.read_csv(cache / "metrics_points.csv")
+    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")} if FRONT == "l2" else {}
     pts = []
     for r in p.itertuples():
-        files = sorted((REPO / "results/cache/front_all" / r.run).glob(f"{r.point}_s*_lesion.json"))
+        files = sorted((cache / r.run).glob(f"{r.point}_s*_lesion.json"))
         L = [json.loads(f.read_text()) for f in files]
         mat = {k: np.rint(1000 * np.mean([np.clip(-np.array(d[f"les_{k}_D"]), 0, None) for d in L], 0)).astype(int)
                for k in ("E10", "I2")}
@@ -426,7 +428,9 @@ def lesion_front_data():
                         fE=round(float(r.les_E10_fam), 2), fI=round(float(r.les_I2_fam), 2),
                         E=mat["E10"].ravel().tolist(), I=mat["I2"].ravel().tolist()))
     fams = [[name, len(ts)] for name, ts in FAMILY.items()]
-    out = dict(tasks=[rule_name[t] for t in tasks], families=fams, points=pts)
+    axes = {"l2": dict(xl=[-3.25, 0.1], yl=[-2.75, -1.2], xt=[-3, -2, -1, 0]),          # as front_map_style
+            "l1": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5])}[FRONT]
+    out = dict(tasks=[rule_name[t] for t in tasks], families=fams, points=pts, **axes)
     (OUT / "lesion_front_data.js").write_text("window.LESION_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n",
                                               encoding="utf-8")
     print("->", OUT / "lesion_front_data.js", f"{(OUT / 'lesion_front_data.js').stat().st_size / 1e3:.0f} kB,",
@@ -435,15 +439,16 @@ def lesion_front_data():
 
 def l2l_front_data():
     """Hover-a-point like-to-like histograms (slide "Like-to-like histograms across the front", l2l_front_anim.js): for
-    every one of the 98 front points, per type E->E, E->I, I->E, I->I the histogram of profile similarity r for
+    every front point (FRONT: the 98 L2 points or the 70 L1 points), per type E->E, E->I, I->E, I->I the histogram of profile similarity r for
     connected and unconnected pairs (results/cache/front_all/l2l_hist.npz, from l2l_hist_front.py; definitions as
     front_all.py part l2l), each a fraction of its pairs, mean over the point's seeds, in units of 1e-4; mean AUC and
     the mean fraction of pairs connected."""
     import json
-    z = np.load(REPO / "results/cache/front_all/l2l_hist.npz")
+    cache = REPO / {"l2": "results/cache/front_all", "l1": "results/cache/front_all_l1"}[FRONT]
+    z = np.load(cache / "l2l_hist.npz")
     key = [f"{r}/{p}" for r, p in zip(z["run"], z["point"])]
-    p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv")
-    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")}
+    p = pd.read_csv(cache / "metrics_points.csv")
+    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")} if FRONT == "l2" else {}
     quads = [str(q) for q in z["quads"]]
     pts = []
     for r in p.itertuples():
@@ -457,7 +462,9 @@ def l2l_front_data():
                          u=np.rint(1e4 * H[:, k, 1].mean(0)).astype(int).tolist(),
                          auc=round(float(np.nanmean(A[:, k])), 3), p=round(float(100 * frac[:, k].mean()), 1))
         pts.append(pt)
-    out = dict(bins=[round(float(v), 3) for v in z["bins"]], quads=quads, points=pts)
+    axes = {"l2": dict(xl=[-3.25, 0.1], yl=[-2.75, -1.2], xt=[-3, -2, -1, 0]),          # as front_map_style
+            "l1": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5])}[FRONT]
+    out = dict(bins=[round(float(v), 3) for v in z["bins"]], quads=quads, points=pts, **axes)
     (OUT / "l2l_front_data.js").write_text("window.L2L_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n",
                                            encoding="utf-8")
     print("->", OUT / "l2l_front_data.js", f"{(OUT / 'l2l_front_data.js').stat().st_size / 1e3:.0f} kB,", len(pts),

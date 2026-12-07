@@ -1,11 +1,12 @@
 // Lesion matrices across the front (slide "Lesion matrices across the front"): hover (or click) a point of the front
 // on the left, its two 20 x 20 lesion matrices appear on the right (E groups of 10, I groups of 2; mean-clamped; mean
-// over the point's 5 seeds). Data: assets/lesion_front_data.js (build_figs.py lesion_front). SVG, no libraries; all
+// over the point's seeds). Data: assets/lesion_front_data.js (build_figs.py lesion_front). SVG, no libraries; all
 // colours are the deck's CSS variables, so key D (dark mode) applies.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
-  const XL = [-3.25, 0.1], YL = [-2.75, -1.2];                 // log10 rate cost, log10 synaptic cost
+  const D0 = window.LESION_FRONT || {};                       // axes from the data (L2 or L1 front), L2 as fallback
+  const XL = D0.xl || [-3.25, 0.1], YL = D0.yl || [-2.75, -1.2], XT = D0.xt || [-3, -2, -1, 0];  // log10 rate, synaptic cost
   const CAP = 200;                                             // matrix colour cap: 20 % points (data in 0.1 pts)
   const FMIN = 1, FMAX = 5;                                    // map colour: E family specificity, log scale
   const VIR = ["#440154", "#482878", "#3e4989", "#31688e", "#26828e", "#1f9e89", "#35b779", "#6ece58", "#b5de2b", "#fde725"];
@@ -46,7 +47,7 @@
     el(svg, "rect", { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0, fill: "none", stroke: "var(--line)" });
     el(svg, "line", { x1: X0, y1: Y1, x2: X1, y2: Y1, stroke: "var(--ax)" });
     el(svg, "line", { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: "var(--ax)" });
-    [-3, -2, -1, 0].forEach(v => {
+    XT.forEach(v => {
       el(svg, "line", { x1: sx(v), x2: sx(v), y1: Y1, y2: Y1 + 5, stroke: "var(--ax)" });
       txt(svg, sx(v), Y1 + 20, String(v).replace("-", "−"), { "text-anchor": "middle", "font-size": 13 });
     });
@@ -117,7 +118,8 @@
       mats.forEach(m => {
         const v = p[m.k];
         m.cells.forEach((c, j) => set(c, { fill: heat(v[j]) }));
-        m.t.textContent = `${m.title} · specificity ${(m.k === "E" ? p.fE : p.fI).toFixed(1)}×`;
+        const f = m.k === "E" ? p.fE : p.fI;
+        m.t.textContent = `${m.title} · specificity ${Number.isFinite(f) ? f.toFixed(1) + "×" : "–"}`;
       });
       dots.forEach((d, j) => set(d, { opacity: 1 }));
     }

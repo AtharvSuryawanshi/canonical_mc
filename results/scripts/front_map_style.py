@@ -8,12 +8,31 @@ far from any point). Across the gap between Filippo's points and the high-rate p
 control, synaptic constraint, B0) the colour is interpolated, not measured. Points that do not count (e.g. too few motifs to tell) are small grey x, outside the fit.
 
 Used by l2l_front_map.py, motif9_front_map.py and front_all.py --maps.
+
+Which front: the environment variable CMC_FRONT, as front_all.py: "l2" (default; the 98 points of the L2 rate-cost
+front, results/cache/front_all, figures NAME_front.svg) or "l1" (the 70 points of the 3-seed L1 front,
+results/cache/front_all_l1, figures NAME_l1.svg). CACHE, RUN (figure suffix), XLIM / YLIM / XTICKS (axes of every map)
+and N_POINTS are set from it; basics_front_map, l2l_front_map, silhouette_front_map and motif9_front_map use them.
 """
+import os
+from pathlib import Path
+
 import numpy as np
 from scipy.interpolate import RBFInterpolator
 from scipy.spatial import Delaunay, cKDTree
 
 MAX_GAP, SMOOTHING, N_GRID = None, 1.0, 220      # MAX_GAP None: fill the whole hull, no blank gaps between points
+
+FRONT = os.environ.get("CMC_FRONT", "l2")
+if FRONT not in ("l2", "l1"):
+    raise ValueError(f"CMC_FRONT must be 'l2' or 'l1', not {FRONT!r}")
+_REPO = Path(__file__).resolve().parents[2]
+CACHE = _REPO / {"l2": "results/cache/front_all", "l1": "results/cache/front_all_l1"}[FRONT]
+RUN = {"l2": "front", "l1": "l1"}[FRONT]                                   # save(fig, name, run=RUN)
+XLIM, YLIM = {"l2": ((-3.25, 0.1), (-2.75, -1.2)), "l1": ((-2.05, -0.38), (-2.88, -1.25))}[FRONT]
+XTICKS = {"l2": [-3, -2, -1], "l1": [-2, -1.5, -1, -0.5]}[FRONT]
+YTICKS = [-2.5, -2.0, -1.5]
+N_POINTS = {"l2": 98, "l1": 70}[FRONT]
 
 
 def front_panel(ax, x, y, v, cmap, norm, ok=None, levels=None, s=26, lw=0.35, alpha=0.6, xlim=None, ylim=None):

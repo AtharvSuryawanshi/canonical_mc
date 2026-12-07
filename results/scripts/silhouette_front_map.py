@@ -7,6 +7,8 @@ points, and the curves are flat). Point = mean over its 5 networks. I networks w
 use k up to n - 1.
 
     python silhouette_front_map.py     (from results/scripts) -> presentation/html/assets/silhouette_front.svg
+
+CMC_FRONT=l1 (front_map_style): the L1 front, cache results/cache/front_all_l1, figures NAME_l1.svg instead of NAME_front.svg.
 """
 import json
 from pathlib import Path
@@ -16,16 +18,15 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import Normalize
 
-from front_map_style import front_panel
+from front_map_style import CACHE, FRONT, N_POINTS, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
 from talk_style import REPO, save
 
-XLIM, YLIM = (-3.25, 0.1), (-2.75, -1.2)
 KS = range(3, 21)
 
 
 def table():
     rows = []
-    for f in sorted((REPO / "results/cache/front_all").glob("*/*_tv.json")):
+    for f in sorted(CACHE.glob("*/*_tv.json")):
         d = json.loads(Path(f).read_text())
         r = dict(run=d["run"], point=d["point"], seed=d["seed"])
         for pop in "EI":
@@ -34,7 +35,7 @@ def table():
         rows.append(r)
     n = pd.DataFrame(rows)
     pts = n.groupby(["run", "point"])[["sil_mean_E", "sil_mean_I"]].mean()
-    p = pd.read_csv(REPO / "results/cache/front_all/metrics_points.csv").set_index(["run", "point"])
+    p = pd.read_csv(CACHE / "metrics_points.csv").set_index(["run", "point"])
     return n, pts.join(p[["metabolic_cost", "wiring_cost"]]).reset_index()
 
 
@@ -49,8 +50,8 @@ def main():
                          levels=np.linspace(norm.vmin, norm.vmax, 15))
         ax.set_xlim(*XLIM)
         ax.set_ylim(*YLIM)
-        ax.set_xticks([-3, -2, -1])
-        ax.set_yticks([-2.5, -2.0, -1.5])
+        ax.set_xticks(XTICKS)
+        ax.set_yticks(YTICKS)
         ax.tick_params(labelsize=7)
         ax.set_title(f"{pop} neurons", fontsize=9, pad=3)
         ax.set_xlabel("rate cost (log$_{10}$)", fontsize=8)
@@ -66,7 +67,7 @@ def main():
     cb.set_label("silhouette, mean over k = 3–20", fontsize=8)
     cb.ax.tick_params(labelsize=7)
     cb.outline.set_visible(False)
-    save(fig, "silhouette", run="front")
+    save(fig, "silhouette", run=RUN)
 
 
 if __name__ == "__main__":
