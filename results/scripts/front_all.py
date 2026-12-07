@@ -64,6 +64,16 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
     python results/scripts/front_all.py --slim OUT                                 (weights-only copies, ~0.7 MB each)
 On LRZ: slurm/front_all.sjob. --runs-root DIR reads the weights from DIR/runs/moo_zoom/... (e.g. the slim copies);
 runs.csv is read from there too if present (the slim copies carry it), else from the repo.
+
+Network set: the environment variable CMC_FRONT, read at import (so the spawn-started workers see it as well), selects
+it. "l2" (default) = the networks above, cache results/cache/front_all. "l1" = the L1 rate-cost front
+(`l1front`, runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed: control + the 69 points f00-f68 of the pooled front
+of three L1 NSGA-III searches, 3 seeds each, 210 networks; cmc.moo_zoom --rate-kind l1 --batched, 150k steps, fanin,
+otherwise the front90 settings; its control is kept), cache results/cache/front_all_l1. There metabolic_cost is the
+mean rate (L1), not the mean squared rate, so metrics.csv gets a column rate_kind = "l1"; --check (the L2 4-point
+results) is refused. The Slurm scripts take it as an argument --front=l1 (--export=NONE drops environment variables):
+    CMC_FRONT=l1 python results/scripts/front_all.py --parts l2l --jobs 4
+    sbatch --array=0-3 slurm/front_all_lrz_cpu.sjob --front=l1 --n-shards 4 --parts weights
 """
 import argparse
 import contextlib
@@ -81,12 +91,21 @@ import torch
 from scipy.stats import rankdata
 
 REPO = Path(__file__).resolve().parents[2]
-CACHE = REPO / "results/cache/front_all"
-FIGS = REPO / "results/front_all"
-RUNS_ALL = {"front90": "runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4",
-            "front4": "runs/moo_zoom/dale_all_woutfree_fanin_front4_5seed_150k_yang",
-            "4pt": "runs/moo_zoom/dale_all_woutfree_fanin_4pt_5seed_150k_yang"}
-SKIP = {("4pt", "control")}
+FRONT = os.environ.get("CMC_FRONT", "l2")             # read at import, so spawn-started workers see it too
+if FRONT == "l2":
+    CACHE = REPO / "results/cache/front_all"
+    FIGS = REPO / "results/front_all"
+    RUNS_ALL = {"front90": "runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4",
+                "front4": "runs/moo_zoom/dale_all_woutfree_fanin_front4_5seed_150k_yang",
+                "4pt": "runs/moo_zoom/dale_all_woutfree_fanin_4pt_5seed_150k_yang"}
+    SKIP = {("4pt", "control")}
+elif FRONT == "l1":
+    CACHE = REPO / "results/cache/front_all_l1"
+    FIGS = REPO / "results/front_all_l1"
+    RUNS_ALL = {"l1front": "runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed"}
+    SKIP = set()
+else:
+    raise ValueError(f"CMC_FRONT must be 'l2' or 'l1', not {FRONT!r}")
 PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse", "l2ltop",
          "lesionw")  # append only: index seeds rng_for
 SPARSE_THR = (0.01, 0.05, 0.10)
@@ -237,7 +256,10 @@ def part_tv(model, ck, rng):
     out = {}
     for pop, sel in (("E", idx < model.n_e), ("I", idx >= model.n_e)):
         units = np.flatnonzero(active & sel)
-        out[f"tasks_{pop}"] = float((norm[:, units] > 0.5).sum(0).mean())
+        out[f"tasks_{pop}"] = float((norm[:, units] > 0.5).sum(0).mean()) if len(units) else float("nan")
+        if len(units) < 4:                             # k = 3 needs >= 4 neurons; only L1 networks (silent neurons)
+            out.update({f"k_{pop}": None, f"sil_k_{pop}": None, f"sil_best_{pop}": None, f"sil_curve_{pop}": {}})
+            continue
         _, K, sil = cluster_pop(norm[:, units], K_MAX)
         out[f"k_{pop}"] = int(K)
         out[f"sil_k_{pop}"] = float(sil[K])
@@ -491,6 +513,8 @@ def part_lesionw(model, ck, rng, cfg, device):
         lo, hi = (0, ne) if pop == "E" else (ne, model.n_rnn)
         act = lo + np.flatnonzero(active[lo:hi])
         T = [lo + np.argsort(-tv[a, lo:hi])[:m] for a in range(ntask)]
+        if min(len(np.setdiff1d(act, T[a])) for a in range(ntask)) < m:   # too few active neurons to match: NaN
+            continue                                                         # (only L1 networks, 2-3 active I)
         M, r = [], []
         for a in range(ntask):
             for _ in range(N_WMATCH):
@@ -507,6 +531,9 @@ def part_lesionw(model, ck, rng, cfg, device):
     out = dict(intact=base.tolist(), n_wmatch=N_WMATCH, k_near=K_NEAR)
     for pop, m in W_SIZES:
         k = f"lesw_{pop}{m}"
+        if f"{pop}{m}_w" not in sets:
+            out.update({f"{k}_W": None, f"{k}_wratio": None})
+            continue
         out.update({f"{k}_W": D[f"{pop}{m}_w"].round(5).tolist(),
                     f"{k}_wratio": np.round(ratio[f"{pop}{m}"], 4).tolist()})
     return out
@@ -644,6 +671,8 @@ def aggregate(figs=True):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     d = table()
+    if FRONT == "l1":
+        d["rate_kind"] = "l1"                           # metabolic_cost = mean rate here, not mean squared rate
     CACHE.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
     d.to_csv(CACHE / "metrics.csv", index=False)
@@ -656,6 +685,8 @@ def aggregate(figs=True):
     counted = [c for c in num if c.startswith("auctop_") and c.count("_") == 2]              # NaN by design
     cnt = d.groupby(["run", "point"])[counted].count().add_suffix("_n").reset_index()   # valid networks per point
     pts = pts.merge(cnt, on=["run", "point"], how="left")
+    if FRONT == "l1":
+        pts["rate_kind"] = "l1"
     pts.to_csv(CACHE / "metrics_points.csv", index=False)
     print("->", CACHE / "metrics.csv", "and metrics_points.csv:", len(d), "networks,", len(pts), "points")
     if not figs:
@@ -762,6 +793,8 @@ def check():
     """The pipeline vs the existing 4-point results (front4 run): like-to-like AUCs (like2like_task.csv), tasks per
     neuron, lesion family specificity at E m = 10 / 20 and I m = 2 (lesion_taskgroups caches; different random
     groups, so only the task-group numbers must agree)."""
+    if FRONT != "l2":
+        raise SystemExit("--check compares with the L2 4-point results: run it with CMC_FRONT=l2 (the default)")
     d = table()
     f4 = d[d.run == "front4"]
     ref = pd.read_csv(REPO / "results/cache/front/like2like_task.csv")
@@ -818,6 +851,8 @@ if __name__ == "__main__":
     ap.add_argument("--no-figs", action="store_true", help="--aggregate: the csv tables only (clusters make no figures)")
     ap.add_argument("--slim", default="")
     a = ap.parse_args()
+    print(f"front set CMC_FRONT={FRONT}: runs {RUNS_ALL}, cache {CACHE}, {len(networks(a.runs_root))} networks",
+          flush=True)
     if a.slim:
         slim(a.slim)
     elif a.aggregate and a.no_figs:

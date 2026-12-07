@@ -5,6 +5,7 @@
 # can be resubmitted. Weights: the slim copies (front_all.py --slim), passed as --runs-root (an environment variable
 # would not arrive: --export=NONE). Submit from the repo root, n-shards = array size:
 #   sbatch --array=0-3 slurm/front_all_lrz_cpu.sjob --n-shards 4 --parts weights,popsparse --runs-root $HOME/Codes/cmc_slim
+#   sbatch --array=0-3 slurm/front_all_lrz_cpu.sjob --front=l1 --n-shards 4 --parts weights   (the L1 front)
 # Measured 2026-12-03: weights ~0.5 s, popsparse ~30 CPU-s per network; all 490 in ~10 min with 4 x 16 CPUs.
 # Limits: QOS cpu, at most 2 days and 10 running jobs per user. Then: python results/scripts/front_all.py --aggregate
 
@@ -38,11 +39,21 @@ export PYTHONPATH="${SLURM_SUBMIT_DIR:-$PWD}${PYTHONPATH:+:$PYTHONPATH}"
 THREADS="${THREADS:-2}"
 JOBS="${JOBS:-$(( SLURM_CPUS_PER_TASK / THREADS ))}"
 export OMP_NUM_THREADS="${THREADS}" MKL_NUM_THREADS="${THREADS}"
+# --front=l1 | --front=l2 sets CMC_FRONT, the network set of front_all.py (an environment variable set at submit time
+# would not arrive: --export=NONE); default l2. Exported before python starts, so its spawned workers see it too.
+ARGS=()
+for a in "$@"; do
+    case "$a" in
+        --front=*) CMC_FRONT="${a#--front=}" ;;
+        *) ARGS+=("$a") ;;
+    esac
+done
+export CMC_FRONT="${CMC_FRONT:-l2}"
 
 python -c "import cmc; print('cmc from', cmc.__file__)"
-echo "Host: $(hostname)  Date: $(date)  Array task: ${SLURM_ARRAY_TASK_ID:-none}  CPUs: ${SLURM_CPUS_PER_TASK}  ${JOBS} jobs x ${THREADS} threads"
+echo "Host: $(hostname)  Date: $(date)  Array task: ${SLURM_ARRAY_TASK_ID:-none}  CPUs: ${SLURM_CPUS_PER_TASK}  ${JOBS} jobs x ${THREADS} threads  CMC_FRONT=${CMC_FRONT}"
 
 python results/scripts/front_all.py --device cpu --jobs "${JOBS}" --threads "${THREADS}" \
-    --shard "${SLURM_ARRAY_TASK_ID:-0}" "$@"
+    --shard "${SLURM_ARRAY_TASK_ID:-0}" ${ARGS[@]+"${ARGS[@]}"}
 
 echo "Finished: $(date)"

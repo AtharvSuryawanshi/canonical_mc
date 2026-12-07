@@ -7,6 +7,7 @@
 # scp/rsync), passed as RUNS_ROOT. Submit from the repo root, n-shards = array size:
 #   RUNS_ROOT=$SCRATCH/cmc_slim sbatch --array=0-7 slurm/front_all.sjob --n-shards 8
 #   RUNS_ROOT=$SCRATCH/cmc_slim sbatch --array=0-7 slurm/front_all.sjob --n-shards 8 --parts lesion   (one part only)
+#   sbatch --array=0-3 slurm/front_all.sjob --front=l1 --n-shards 4 --parts lesion   (the L1 front, weights in runs/)
 # Results: results/cache/front_all/<run>/<point>_s<seed>_<part>.json (small; bring back with git or scp), then
 #   python results/scripts/front_all.py --aggregate
 
@@ -37,11 +38,24 @@ conda activate "${CONDA_ENV:-cmc_env}"
 
 export MPLBACKEND=Agg
 export OMP_NUM_THREADS="${OMP_NUM_THREADS_PER_WORKER:-2}"
+# the cmc of the checkout this was submitted from (e.g. a git worktree), not the one pip -e points at
+export PYTHONPATH="${SLURM_SUBMIT_DIR:-$PWD}${PYTHONPATH:+:$PYTHONPATH}"
+# --front=l1 | --front=l2 sets CMC_FRONT, the network set of front_all.py (an environment variable set at submit time
+# would not arrive: --export=NONE); default l2. Exported before python starts, so its spawned workers see it too.
+ARGS=()
+for a in "$@"; do
+    case "$a" in
+        --front=*) CMC_FRONT="${a#--front=}" ;;
+        *) ARGS+=("$a") ;;
+    esac
+done
+export CMC_FRONT="${CMC_FRONT:-l2}"
 
 echo "Host: $(hostname)  Date: $(date)  Array task: ${SLURM_ARRAY_TASK_ID:-none}  GPU: ${CUDA_VISIBLE_DEVICES:-unset}"
-python -c "import torch, networkx; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"
+python -c "import torch, networkx, cmc; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'cmc from', cmc.__file__)"
+echo "CMC_FRONT=${CMC_FRONT}"
 
 python results/scripts/front_all.py --parts l2l,tv,motifs,lesion --device cuda --jobs 4 \
-    --threads "${OMP_NUM_THREADS}" --runs-root "${RUNS_ROOT:-.}" --shard "${SLURM_ARRAY_TASK_ID:-0}" "$@"
+    --threads "${OMP_NUM_THREADS}" --runs-root "${RUNS_ROOT:-.}" --shard "${SLURM_ARRAY_TASK_ID:-0}" ${ARGS[@]+"${ARGS[@]}"}
 
 echo "Finished: $(date)"
