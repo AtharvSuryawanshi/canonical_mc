@@ -3,14 +3,17 @@
   _front3d.qmd            rotatable 3D front (5 NSGA-III searches pooled), hover = one network; the 4 points as stars
   _auc.qmd                like-to-like AUC table, 4 connection types x 4 points (mean over 5 seeds), colour-coded
   assets/plotly.min.js    plotly.js, loaded once by the deck (inlined by Quarto: works offline)
-  assets/nsga_data.js     data for the NSGA-III animation (nsga_anim.js): all 6 generations of Filippo's p48g6 search
-  assets/front_data.js    data for the rotating front (front_anim.js): 5 searches pooled, the 4 points, the surface
+  assets/nsga_data.js     data for the NSGA-III animation (nsga_anim.js): every generation of NSGA_RUN (since
+                          2026-12-07 the first L1 search, 4 x 24; before: Filippo's p48g6 L2 search, 6 x 48)
+  assets/front_data.js    data for the rotating front (front_anim.js): FRONT = "l1": the 3 L1 searches pooled and the
+                          surface, no stars (no four points on the L1 front); "l2": the 5 searches, the 4 points
   assets/l2l_data.js      data for the like-to-like animation (l2l_anim.js): the slide-15 example network
   assets/tv_data.js       data for the task-variance explainer (tv_anim.js): two neurons of the same network
   assets/lesion_data.js   data for the lesion explainer (lesion_anim.js): rate-constraint network, seed 0
   assets/lesion_front_data.js  data for the hover-a-point lesion matrices (lesion_front_anim.js): all 98 points
 
     python presentation/html/build_figs.py [nsga] [front] [l2l]   (cmc_env, repo root; plotly; names = only those)
+    nsga: run with PYTHONHASHSEED=0 (the pymoo replay depends on the hash seed)
 """
 import sys
 from pathlib import Path
@@ -101,7 +104,9 @@ def auc_table():
     print("->", HERE / "_auc.qmd")
 
 
-NSGA_RUN = "runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang"
+FRONT = "l1"                                    # rate cost of the deck's front slides; "l2" = the deck before 2026-12-07
+NSGA_RUN = {"l1": "runs/moo/dale_all_nsga3_budget_p24g4_fanin_150k_yang_l1_ms1",
+            "l2": "runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang"}[FRONT]
 
 
 def nsga_data():
@@ -123,7 +128,11 @@ def nsga_data():
     d = pd.read_csv(REPO / NSGA_RUN / "runs.csv").sort_values(["generation", "index"]).reset_index(drop=True)
     d["key"] = [genome_key((u, v)) for u, v in zip(d.x0, d.x1)]
     row = {k: i for i, k in enumerate(d.key)}
-    obj = np.c_[1 - d.min_task_acc, np.log10(d.metabolic_cost), np.log10(d.wiring_cost)]
+    from cmc.moo import OBJECTIVE_NAMES
+    # the objectives and constraint the search was told (runs.csv); recomputing them from min_task_acc and the costs
+    # differs in the last digits and breaks the replay of the L1 searches at generation 1
+    obj = d[list(OBJECTIVE_NAMES)].to_numpy()
+    con = d[["constraint_g"]].to_numpy()
     problem = Problem(n_var=2, n_obj=3, n_ieq_constr=1, xl=np.log10([a["rate_budget_min"], a["conn_budget_min"]]),
                       xu=np.log10([a["rate_budget_max"], a["conn_budget_max"]]))
     alg = NSGA3(ref_dirs=get_reference_directions("das-dennis", 3, n_partitions=a["n_partitions"]),
@@ -132,22 +141,29 @@ def nsga_data():
     kept, front, g = np.zeros(len(d), int), np.zeros(len(d), int), 0
     while alg.has_next():
         pop = alg.ask()
+        missing = [x for x in pop.get("X") if genome_key(x) not in row]
+        # pymoo's NSGA-III iterates a set somewhere, so the replay depends on Python's hash seed: for the L1 search
+        # PYTHONHASHSEED=0, 2, 3 replay it exactly (identical output), 1, 4, 5 do not
+        assert not missing, (f"replay asked a genome not in {NSGA_RUN} at generation {g}; the replay depends on the "
+                             "hash seed: rerun with PYTHONHASHSEED=0")
         idx = [row[genome_key(x)] for x in pop.get("X")]
         assert (d.generation[idx] == g).all(), f"replay differs from {NSGA_RUN} at generation {g}"
-        G = (a["feasible_min_task_acc"] - d.min_task_acc[idx].to_numpy())[:, None]
-        Evaluator().eval(StaticProblem(problem, F=obj[idx], G=G), pop)
+        Evaluator().eval(StaticProblem(problem, F=obj[idx], G=con[idx]), pop)
         alg.tell(infills=pop)
+        state = np.random.get_state()                # pymoo draws from numpy's global RNG: nothing below may shift it
         kept[[row[genome_key(x)] for x in alg.pop.get("X")]] |= 1 << g
         sub = np.where((d.generation <= g) & (d.min_task_acc >= a["feasible_min_task_acc"]))[0]
         front[sub[pareto_mask(d.loc[sub, ["min_task_acc", "metabolic_cost", "wiring_cost"]].to_numpy(),
                               maximize=(True, False, False))]] |= 1 << g
+        np.random.set_state(state)
         g += 1
     L = lambda v: round(float(np.log10(v)), 4)
     rows = [dict(g=int(r.generation), bx=round(r.x0, 4), by=round(r.x1, 4), rx=L(r.metabolic_cost),
                  ry=L(r.wiring_cost), a=round(r.min_task_acc, 4), k=int(kept[i]), f=int(front[i]))
             for i, r in d.iterrows()]
-    (OUT / "nsga_data.js").write_text("window.NSGA_DATA = " + json.dumps(rows, separators=(",", ":")) + ";\n",
-                                      encoding="utf-8")
+    meta = dict(pop=int(a["pop_size"]), ngen=int(a["n_gen"]), rate_kind=a.get("rate_kind", "l2"))
+    (OUT / "nsga_data.js").write_text("window.NSGA_DATA = " + json.dumps(rows, separators=(",", ":")) + ";\n"
+                                      + "window.NSGA_META = " + json.dumps(meta) + ";\n", encoding="utf-8")
     print("->", OUT / "nsga_data.js", f"({len(rows)} networks, {g} generations, front per generation:",
           [int((front >> j & 1).sum()) for j in range(g)], ")")
 
@@ -158,12 +174,13 @@ def front_data(n=44):
     network, failing ones included (as the top view, front_yang.top), on an n x n grid (null outside the networks'
     hull), and the RdYlGn lookup table."""
     import json
+    from fig_front_l1 import load_l1
     from front_yang import surface
-    d, z = load_front(), load_points()
+    d, z = (load_l1(), None) if FRONT == "l1" else (load_front(), load_points())
     kind = np.where(d.pareto, 2, np.where(d.feasible, 1, 0))
     nets = [[round(a, 4), round(b, 4), round(c, 4), int(k)] for a, b, c, k in zip(d.x, d.y, d.z, kind)]
     pts = []
-    for p in POINTS:
+    for p in (POINTS if z is not None else ()):
         g = z[z.point == p]
         pts.append(dict(name=LABEL[p], col=COL[p], x=round(g.x.mean(), 4), y=round(g.y.mean(), 4),
                         z=round(g.z.mean(), 4), seeds=[[round(a, 4), round(b, 4), round(c, 4)]

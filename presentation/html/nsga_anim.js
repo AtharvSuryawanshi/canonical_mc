@@ -1,9 +1,10 @@
-// NSGA-III on one real search, all 6 generations (slide "Mapping the front: NSGA-III"; 288 networks). Canvas 2D via
+// NSGA-III on one real search, every generation (slide "Mapping the front: NSGA-III"; since 2026-12-07 the first L1
+// search, 4 x 24 networks; size and generations from window.NSGA_META). Canvas 2D via
 // plot3d.js; data in assets/nsga_data.js (build_figs.py nsga): per network its generation g, budgets bx, by (log, before
 // training), reached costs rx, ry (log), worst-task accuracy a, k (bit G: picked as a parent after generation G, from a
 // pymoo replay of the search) and f (bit G: on the front of generations 0..G).
-// Loop: random budgets -> train -> every task >= 0.6? -> pick 48 parents -> new budgets; generations 0 and 1 in full,
-// 2-5 fast, then the result. Restarts when the slide is shown, pauses while it is hidden.
+// Loop: random budgets -> train -> every task >= 0.6? -> pick POP parents -> new budgets; generations 0 and 1 in full,
+// the rest fast, then the result. Restarts when the slide is shown, pauses while it is hidden.
 (function () {
   // theme colours (_theme.html), read when drawn so the key D switch applies at once; fallbacks = light mode
   const TC = (n, f) => (window.cmcColor && window.cmcColor(n)) || f;
@@ -11,30 +12,32 @@
                get BLUE() { return TC("E", "#1F8AD0"); } };
   const tick = v => ({ v, label: String(v) });
   const CFG = {
-    X: [-3.55, -0.7], Y: [-2.85, -1.2], Z: [0.15, 1.0],
-    XT: [-3.5, -3, -2.5, -2, -1.5, -1].map(tick), YT: [-2.8, -2.4, -2, -1.6].map(tick),
+    X: [-3.1, -0.3], Y: [-2.85, -1.2], Z: [0.15, 1.0],
+    XT: [-3, -2.5, -2, -1.5, -1, -0.5].map(tick), YT: [-2.8, -2.4, -2, -1.6].map(tick),
     ZT: [0.2, 0.4, 0.6, 0.8, 1.0].map(v => ({ v, label: v.toFixed(1) })),
     xTitle: "rate cost (log₁₀)", yTitle: "synaptic cost (log₁₀)", zTitle: "worst-task accuracy",
     aspect: [1, 1, 0.66], margin: { l: 122, r: 108, t: 22, b: 64 },
   };
-  const AZ = [-52, -24], EL = 24 * Math.PI / 180, NGEN = 6;
+  const META = window.NSGA_META || { pop: 48, ngen: 6 };
+  const AZ = [-52, -24], EL = 24 * Math.PI / 180, NGEN = META.ngen, POP = META.pop;
+  const LATER = NGEN > 3 ? `Generations 2 to ${NGEN - 1}: the same loop.` : "Generation 2: the same loop.";
   const RDYLGN = ["#a50026", "#d73027", "#f46d43", "#fdae61", "#fee08b", "#ffffbf", "#d9ef8b", "#a6d96a", "#66bd63", "#1a9850", "#006837"];
 
   const STAGES = [];
   const add = (name, gen, dur, hold, step, cap) => STAGES.push({ name, gen, dur, hold, step, cap });
-  add("init", 0, 1.8, 0.8, 0, "Generation 0: 48 networks, each given a random pair of budgets (rate, synaptic). Not trained yet.");
+  add("init", 0, 1.8, 0.8, 0, `Generation 0: ${POP} networks, each given a random pair of budgets (rate, synaptic). Not trained yet.`);
   add("train", 0, 3.2, 0.9, 1, "Each network is trained under its own budgets. It rises to its worst-task accuracy and moves to the costs it actually reached.");
   add("check", 0, 1.2, 1.2, 2, "Networks that fail a task (×) are kept in the results, but they rank last.");
-  add("keep", 0, 1.2, 2.0, 3, "Ringed: the front, networks that no other network beats on accuracy and both costs at once. All 48 become parents.");
-  add("breed", 1, 1.8, 0.8, 4, "The parents' budgets are mixed and slightly changed: 48 new pairs of budgets (blue), generation 1.");
+  add("keep", 0, 1.2, 2.0, 3, `Ringed: the front, networks that no other network beats on accuracy and both costs at once. All ${POP} become parents.`);
+  add("breed", 1, 1.8, 0.8, 4, `The parents' budgets are mixed and slightly changed: ${POP} new pairs of budgets (blue), generation 1.`);
   add("train", 1, 3.0, 0.7, 1, "Generation 1 is trained the same way.");
   add("check", 1, 1.0, 0.8, 2, "Networks that fail a task rank last.");
-  add("keep", 1, 1.4, 3.0, 3, "Parents and children (96) are ranked together; the best 48 become the next parents. Faded: not picked as parents, but still counted.");
+  add("keep", 1, 1.4, 3.0, 3, `Parents and children (${2 * POP}) are ranked together; the best ${POP} become the next parents. Faded: not picked as parents, but still counted.`);
   for (let g = 2; g < NGEN; g++) {
-    add("breed", g, 0.7, 0.15, 4, "Generations 2 to 5: the same loop.");
-    add("train", g, 1.1, 0.15, 1, "Generations 2 to 5: the same loop.");
-    add("check", g, 0.35, 0.1, 2, "Generations 2 to 5: the same loop.");
-    add("keep", g, 0.7, 0.5, 3, "The front now has more than 48 networks, so parents are picked to spread along it. Faded front networks still count.");
+    add("breed", g, 0.7, 0.15, 4, LATER);
+    add("train", g, 1.1, 0.15, 1, LATER);
+    add("check", g, 0.35, 0.1, 2, LATER);
+    add("keep", g, 0.7, 0.5, 3, `Once the front has more than ${POP} networks, parents are picked to spread along it. Faded front networks still count.`);
   }
   add("result", NGEN - 1, 1.4, 5.5, -1, "");
   const TOTAL = STAGES.reduce((s, k) => s + k.dur + k.hold, 0);
@@ -148,8 +151,8 @@
       const g = st.gen, seen = nG.slice(0, g + 1).reduce((s, v) => s + v, 0);
       let label = `Generation ${g}: ${nG[g]} networks`;
       if (st.name === "check") label = `Generation ${g}: ${nFail[g]} of ${nG[g]} fail a task`;
-      if (st.name === "keep") label = g ? `Generation ${g}: 48 of 96 picked as parents · front so far: ${nFront[g]}` : `Generation 0: front so far: ${nFront[0]}`;
-      if (st.name === "result") label = `6 generations: ${seen} networks trained, ${nOk} do every task, ${nFront[NGEN - 1]} on the front`;
+      if (st.name === "keep") label = g ? `Generation ${g}: ${POP} of ${2 * POP} picked as parents · front so far: ${nFront[g]}` : `Generation 0: front so far: ${nFront[0]}`;
+      if (st.name === "result") label = `${NGEN} generations: ${seen} networks trained, ${nOk} do every task, ${nFront[NGEN - 1]} on the front`;
       P.text(label, { x: 4, y: 14 }, { size: 16, color: TH.INK, align: "left" });
       // front size per generation, small bars under the label
       const done = st.name === "keep" ? (p > 0.3 ? g : g - 1) : st.name === "result" ? NGEN - 1 : g - 1;

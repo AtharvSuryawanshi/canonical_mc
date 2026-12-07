@@ -182,8 +182,8 @@ $$L_{\text{task}} = \Big\langle \frac{\sum_{t,k} m_{tk}\,(\hat y_{tk} - y_{tk})^
 :::
 ::: card
 [Rate]{.kicker}
-$$C_{\text{rate}} = \big\langle\, r_i(t)^2 \,\big\rangle_{\text{trials},\,t,\,i}$$
-<p>Mean squared rate over trials, time and neurons.</p>
+$$C_{\text{rate}} = \big\langle\, r_i(t) \,\big\rangle_{\text{trials},\,t,\,i}$$
+<p>Mean rate over trials, time and neurons: every spike costs the same.</p>
 :::
 ::: card
 [Synaptic]{.kicker}
@@ -259,7 +259,7 @@ what is left. In training the rate cost settles on its budget.</p>
 <table class="terms">
 <tr><td>$L$</td><td>loss, minimised by gradient descent</td></tr>
 <tr><td>$L_{\text{task}}$</td><td>task error</td></tr>
-<tr><td>$C_{\text{rate}}$</td><td>rate cost: mean squared firing rate</td></tr>
+<tr><td>$C_{\text{rate}}$</td><td>rate cost: mean firing rate</td></tr>
 <tr><td>$B_{\text{rate}}$</td><td>rate budget: the ceiling on $C_{\text{rate}}$</td></tr>
 <tr><td>$\lambda$</td><td>weight of the rate cost, learned during training</td></tr>
 <tr><td>$\rho$</td><td>strength of the push-back ($\rho = 1$)</td></tr>
@@ -284,7 +284,7 @@ as it can under them.
 <script src="assets/nsga_data.js"></script>
 <script src="nsga_anim.js"></script>
 <div class="nsga-anim">
-<div class="nsga-steps"><div class="nsga-step">random budgets</div><span class="nsga-arrow">→</span><div class="nsga-step">train</div><span class="nsga-arrow">→</span><div class="nsga-step">every task ≥ 0.6?</div><span class="nsga-arrow">→</span><div class="nsga-step">pick 48 parents</div><span class="nsga-arrow">→</span><div class="nsga-step">new budgets from parents</div><span class="nsga-arrow nsga-loop">↺</span></div>
+<div class="nsga-steps"><div class="nsga-step">random budgets</div><span class="nsga-arrow">→</span><div class="nsga-step">train</div><span class="nsga-arrow">→</span><div class="nsga-step">every task ≥ 0.6?</div><span class="nsga-arrow">→</span><div class="nsga-step">pick 24 parents</div><span class="nsga-arrow">→</span><div class="nsga-step">new budgets from parents</div><span class="nsga-arrow nsga-loop">↺</span></div>
 <canvas></canvas>
 <div class="nsga-cap"></div>
 </div>
@@ -294,9 +294,9 @@ as it can under them.
 <p>Each dot is one network, trained under its own rate and synaptic budget.</p>
 <p>Goal: high worst-task accuracy, low rate cost, low synaptic cost.</p>
 <p>Front (ringed): networks that no other network beats on all three at once.</p>
-<p>Each generation, the best 48 of parents and children become parents; their budgets are mixed and changed a little to make the next 48.</p>
+<p>Each generation, the best 24 of parents and children become parents; their budgets are mixed and changed a little to make the next 24.</p>
 <p>No network is thrown away: all of them count for the final front.</p>
-<p class="tiny">One real search: 6 generations of 48 networks. The next slide pools it with four more searches.</p>
+<p class="tiny">One real search: 4 generations of 24 networks. The next slide pools it with two more searches.</p>
 :::
 :::
 :::
@@ -314,12 +314,7 @@ The search only chooses budgets; training does the rest. Good networks appear in
 <div class="front-wrap">
 <div class="front-anim"><canvas></canvas><div class="front-hint">drag to turn</div></div>
 <div class="front-legend">
-<div class="fl-row"><svg width="18" height="18" viewBox="-10 -10 20 20"><polygon points="0,-9 2.1,-2.9 8.6,-2.8 3.4,1.1 5.3,7.3 0,3.6 -5.3,7.3 -3.4,1.1 -8.6,-2.8 -2.1,-2.9" fill="var(--control)" stroke="var(--ink)" stroke-width="1"/></svg><span>Control</span></div>
-<div class="fl-row"><svg width="18" height="18" viewBox="-10 -10 20 20"><polygon points="0,-9 2.1,-2.9 8.6,-2.8 3.4,1.1 5.3,7.3 0,3.6 -5.3,7.3 -3.4,1.1 -8.6,-2.8 -2.1,-2.9" fill="var(--rate)" stroke="var(--ink)" stroke-width="1"/></svg><span>Rate constraint</span></div>
-<div class="fl-row"><svg width="18" height="18" viewBox="-10 -10 20 20"><polygon points="0,-9 2.1,-2.9 8.6,-2.8 3.4,1.1 5.3,7.3 0,3.6 -5.3,7.3 -3.4,1.1 -8.6,-2.8 -2.1,-2.9" fill="var(--syn)" stroke="var(--ink)" stroke-width="1"/></svg><span>Synaptic constraint</span></div>
-<div class="fl-row"><svg width="18" height="18" viewBox="-10 -10 20 20"><polygon points="0,-9 2.1,-2.9 8.6,-2.8 3.4,1.1 5.3,7.3 0,3.6 -5.3,7.3 -3.4,1.1 -8.6,-2.8 -2.1,-2.9" fill="var(--both)" stroke="var(--ink)" stroke-width="1"/></svg><span>Both constraints</span></div>
-<div class="fl-sep"></div>
-<div class="fl-row"><span class="fl-dot front"></span><span>on the front (148)</span></div>
+<div class="fl-row"><span class="fl-dot front"></span><span>on the front (69)</span></div>
 <div class="fl-row"><span class="fl-dot other"></span><span>other networks</span></div>
 <div class="fl-row"><span class="fl-x" style="color:var(--I)">×</span><span>fails a task (below the 0.6 plane)</span></div>
 <div class="fl-sep"></div>
@@ -331,15 +326,40 @@ from above.</p>
 </div>
 </div>
 
-<p class="caption">5 NSGA-III searches, 861 networks (one training seed each): 771 do every task ($\geq 0.6$), 148 on
-the front. Stars: the four points (next slide), mean of 5 seeds.</p>
+<p class="caption">3 NSGA-III searches, 288 networks (one training seed each): 219 do every task ($\geq 0.6$), 69 on
+the front.</p>
 
 ::: take
-Accuracy is set mainly by the synaptic budget: a plateau, then a cliff once synaptic cost drops below about
-$10^{-2.5}$. Very low rates, below about $10^{-2.8}$, cost accuracy too.
+Accuracy is set by the rate first: below a mean rate of about $10^{-1.8}$ almost no network does every task, whatever
+its synapses. Above it, fewer synapses cost accuracy, and the sparsest networks need higher rates.
 :::
 
-## Four points on the front
+## The front from above: a rate wall
+
+![](assets/front_l1_vs_l2.svg){.fig style="height:430px"}
+
+<p class="caption">Worst-task accuracy fitted over every network, seen from above. Left: rate cost = mean rate (this
+deck). Right: the earlier front with rate cost = mean squared rate (861 networks). The rate axes measure different
+things; the synaptic axes are the same.</p>
+
+::: take
+With the mean rate as the cost, the edge is a wall: below a mean rate of about 0.016 almost nothing does every task.
+With the mean squared rate it was a diagonal, so rate and synapses traded off.
+:::
+
+## The front, 3 seeds per point
+
+![](assets/front_l1_seeds.svg){.fig style="height:430px"}
+
+<p class="caption">The 69 front points, each retrained with 3 seeds (207 networks), at their 3-seed mean cost. Line: the
+0.6 edge from the searches.</p>
+
+::: take
+56 of 69 points do every task with all 3 seeds (188 of 207 networks). Seeds disagree only on the edge: at the rate
+wall and with the sparsest synapses.
+:::
+
+## Four points on the front [L2 rate cost]{.tag}
 
 ::: row
 ::: {style="width:40%"}
@@ -357,7 +377,7 @@ Three constrained points with similar accuracy (0.92–0.94) but a different cos
 2–3% of synapses kept, or both.
 :::
 
-## Do they converge?
+## Do they converge? [L2 rate cost]{.tag}
 
 ![](assets/convergence_front.svg){.fig style="width:100%;margin-top:20px"}
 
@@ -369,12 +389,12 @@ All four points do every task by 100k steps. The worst task is the slow one: wit
 chance (0.5) until 75k.
 :::
 
-## Trends across the front: how to read the maps
+## Trends across the front: how to read the maps [L2 rate cost]{.tag}
 
 ![](assets/basics_sanity_front.svg){.fig .nostretch style="height:420px;margin-top:10px"}
 
-<p class="caption">The front seen from above: one circle per budget point (98: the 90 front points of the search on
-slide 11 and 8 of ours, 5 networks each, mean), colour interpolated between them. Left: total weight of the kept
+<p class="caption">The front seen from above: one circle per budget point (98: the 90 front points of the L2 search
+(Filippo, 6 × 48) and 8 of ours, 5 networks each, mean), colour interpolated between them. Left: total weight of the kept
 synapses (|W|/c &gt; 0.01). Right: mean firing rate over all neurons, tasks, trials and time.</p>
 
 ::: take
@@ -383,7 +403,7 @@ Sanity check: the total synaptic weight is the synaptic budget (horizontal bands
 the rate cost, tilted bands both.
 :::
 
-## Trends across the front: synapses kept and neurons active
+## Trends across the front: synapses kept and neurons active [L2 rate cost]{.tag}
 
 ::: {.row .top}
 ::: {style="width:68%"}
@@ -406,7 +426,7 @@ Synapses kept follow the synaptic cost, the same for every connection type, and 
 <span class="I">I</span> neurons also depend on the synapses.
 :::
 
-## Trends across the front: inhibition vs excitation
+## Trends across the front: inhibition vs excitation [L2 rate cost]{.tag}
 
 ::: {.row .top}
 ::: {style="width:62%"}
@@ -429,7 +449,7 @@ inhibition (up to 2.7×); together, inhibition dominates the drive onto <span cl
 synapses, excitation dominates (down to 0.2×).
 :::
 
-## What is task variance?
+## What is task variance? [L2 rate cost]{.tag}
 
 <script src="assets/tv_data.js"></script>
 <script src="tv_anim.js"></script>
@@ -444,7 +464,7 @@ synapses, excitation dominates (down to 0.2×).
 each trial's average response, for intuition. Two real E neurons of the both-constraints network (seed 0); 6 and 4 of
 64 trials shown.]{.cite-line}
 
-## Like-to-like connectivity
+## Like-to-like connectivity [L2 rate cost]{.tag}
 
 <script src="assets/l2l_data.js"></script>
 <script src="l2l_anim.js"></script>
@@ -485,11 +505,11 @@ Question: are neurons that work in the same tasks more likely to be connected? (
 
 [Yang et al. 2019; significance: profiles shuffled within <span class="E">E</span> and within <span class="I">I</span>, synapses fixed, 500×.]{.cite-line}
 
-## Like-to-like connectivity across the front
+## Like-to-like connectivity across the front [L2 rate cost]{.tag}
 
 ![](assets/l2l_front_map_front.svg){.fig style="width:100%;margin-top:18px"}
 
-<p class="caption">98 budget points, 5 networks each: the 90 front points of the search on slide 11, each re-trained
+<p class="caption">98 budget points, 5 networks each: the 90 front points of the L2 search (Filippo, 6 × 48), each re-trained
 with 5 seeds, and 8 points of ours. Colour:
 AUC, mean over the 5 networks; purple: like-to-like, white: no relation (0.5), orange: the opposite. Background:
 interpolated between the points.</p>
@@ -499,7 +519,7 @@ Like-to-like grows as synaptic cost falls, for every connection type (<span clas
 same synaptic cost, the two points with a high rate cost (Synaptic constraint, and the point at the far right) have less of it.
 :::
 
-## Like-to-like histograms across the front
+## Like-to-like histograms across the front [L2 rate cost]{.tag}
 
 <script src="assets/l2l_front_data.js"></script>
 <script src="l2l_front_anim.js"></script>
@@ -508,9 +528,9 @@ same synaptic cost, the two points with a high rate cost (Synaptic constraint, a
 <div class="anim-svg"></div>
 :::
 
-[Each point: similarity of the task-variance profiles (slide 19) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 5 networks; AUC as on slide 20. Hover or click a point.]{.cite-line}
+[Each point: similarity of the task-variance profiles (slide 21) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 5 networks; AUC as on slide 22. Hover or click a point.]{.cite-line}
 
-## Like-to-like connectivity: the strongest synapses only
+## Like-to-like connectivity: the strongest synapses only [L2 rate cost]{.tag}
 
 ![](assets/l2l_top1_front_map_front.svg){.fig style="width:100%;margin-top:18px"}
 
@@ -525,7 +545,7 @@ with a high rate cost they join neurons with *different* task profiles (<span cl
 down to 0.30): keeping only the strongest synapses of a dense network does not make it like-to-like.
 :::
 
-## Normalized task variance analysis at the four points
+## Normalized task variance analysis at the four points [L2 rate cost]{.tag}
 
 ![](assets/tv_s0_front.svg){.fig .nostretch style="height:470px;margin-top:4px"}
 
@@ -537,13 +557,13 @@ Under a rate budget [E]{.E} neurons take part in fewer tasks (3.1 vs 5.0 per neu
 groups. A synaptic budget alone leaves them as broad as control (4.7).
 :::
 
-## Groups of neurons across the front: how distinct?
+## Groups of neurons across the front: how distinct? [L2 rate cost]{.tag}
 
 ::: {.row .top}
 ::: {style="width:27%;margin-top:30px"}
 ::: {.card .defs}
 [Method]{.kicker}
-<p>Profile: normalized task variance over the 20 tasks (slide 18).</p>
+<p>Profile: normalized task variance over the 20 tasks (slide 20).</p>
 <p>Groups: k-means on the profiles, <span class="E">E</span> and <span class="I">I</span> separately, $k = 3$ to $20$.</p>
 $$s = \frac{b - a}{\max(a, b)}$$
 <p>$a$: mean distance to its own group, $b$: to the nearest other group; averaged over neurons, then over $k = 3$–$20$.</p>
@@ -561,7 +581,7 @@ whatever the synaptic cost. <span class="I">I</span>: no clear trend. Structure 
 0.3): soft groupings, not separate clusters.
 :::
 
-## Lesions: take a task's neurons out, see what breaks
+## Lesions: take a task's neurons out, see what breaks [L2 rate cost]{.tag}
 
 <script src="assets/lesion_data.js"></script>
 <script src="lesion_anim.js"></script>
@@ -578,14 +598,14 @@ specificity = mean loss on the other tasks of the group's family / on the other 
 Rate-constraint network, seed 0; 5 eval seeds × 64 trials, no noise. Yang et al. 2019; Driscoll et al. 2024; random
 groups: Prince et al. 2024.]{.cite-line}
 
-## Lesions across the front: does the damage stay in the family?
+## Lesions across the front: does the damage stay in the family? [L2 rate cost]{.tag}
 
 ::: {.row .top}
 ::: {style="width:27%;margin-top:30px"}
 ::: {.card .defs}
 [Method]{.kicker}
 <p>Per task: the top 5% of <span class="E">E</span> (10 of 204) or 4% of <span class="I">I</span> (2 of 52) by task
-variance, mean-clamped (slide 25).</p>
+variance, mean-clamped (slide 27).</p>
 <p>Family specificity = mean accuracy loss on the other tasks of the group's family ÷ on the other families, averaged
 over the 20 groups. 1× = the loss spreads evenly.</p>
 <p>Dot: one point of the front, mean over 5 seeds (98 points, 490 networks).</p>
@@ -602,7 +622,7 @@ sparse networks spread it (≈ 1.2×). Spearman: synaptic cost +0.92, rate cost 
 everywhere (1.1–2.2×), same direction (+0.58, −0.35). Note the different colour scales.
 :::
 
-## Lesion matrices across the front
+## Lesion matrices across the front [L2 rate cost]{.tag}
 
 <script src="assets/lesion_front_data.js"></script>
 <script src="lesion_front_anim.js"></script>
@@ -611,11 +631,11 @@ everywhere (1.1–2.2×), same direction (+0.58, −0.35). Note the different co
 <div class="anim-svg"></div>
 :::
 
-[Each point: its 20 × 20 lesion matrix (slide 25), mean over 5 networks. Groups: top 5% of
+[Each point: its 20 × 20 lesion matrix (slide 27), mean over 5 networks. Groups: top 5% of
 <span class="E">E</span> (10) or 4% of <span class="I">I</span> (2) by task variance per task, mean-clamped. Losses only.
 Hover or click a point.]{.cite-line}
 
-## Lesions: a synaptic budget shares neurons across task families
+## Lesions: a synaptic budget shares neurons across task families [L2 rate cost]{.tag}
 
 ::: {.row .top}
 ::: {style="width:27%;margin-top:22px"}
@@ -637,20 +657,20 @@ alone explains the damage.</p>
 ::: take
 Same wiring, no task role: no worse than random. Task-picked neurons hurt other families +8 points in sparse networks
 (+1 in dense): under a synaptic budget, neurons are shared across families. Family-specific groups need dense synapses
-(slide 26).
+(slide 28).
 :::
 
 [Damage = accuracy loss in % points, mean-clamped, E groups of 10; dot = one front point, mean over 5 networks. Same
 direction, weaker, for <span class="I">I</span> groups of 2.]{.cite-line}
 
-## Lesions: a rate budget concentrates task information in fewer neurons
+## Lesions: a rate budget concentrates task information in fewer neurons [L2 rate cost]{.tag}
 
 ::: {.row .top}
 ::: {style="width:27%;margin-top:22px"}
 ::: {.card .defs}
 [Same synaptic cost, different rate]{.kicker}
 <p>Front points in three slices of synaptic cost; each slice split into its lower- and higher-rate half.</p>
-<p><b>Extra damage</b>: task-picked minus weight-matched (slide 28), on the picked task's
+<p><b>Extra damage</b>: task-picked minus weight-matched (slide 30), on the picked task's
 <span class="E">own family</span> and on the other families.</p>
 <p>A rate budget keeps most neurons active but makes them fire sparsely; strong task modulation sits in fewer neurons.</p>
 :::
@@ -663,13 +683,13 @@ direction, weaker, for <span class="I">I</span> groups of 2.]{.cite-line}
 ::: take
 At a lower rate, clamping a task's top 10 costs much more beyond equally wired neurons: own family +2 to +7 points,
 other families +0.4 to +3. Task information is concentrated in fewer neurons. Whether the damage stays in the family is
-set by the synaptic budget (slide 28).
+set by the synaptic budget (slide 30).
 :::
 
 [% points, mean-clamped, E groups of 10; dot = one front point (5 networks). Controls alone: no rate effect with dense
 synapses, +1 to +2 points at a lower rate with fewer synapses.]{.cite-line}
 
-## Connectivity motifs: 2 and 3 neurons
+## Connectivity motifs: 2 and 3 neurons [L2 rate cost]{.tag}
 
 ::: {.motif-grid}
 ::: motif-card
@@ -739,7 +759,7 @@ Question: beyond how many inputs each neuron gets, do the budgets favour particu
 neurons? 1 = chance (Song et al. 2005).
 :::
 
-## Motifs across the front: 2 neurons
+## Motifs across the front: 2 neurons [L2 rate cost]{.tag}
 
 ![](assets/motif9_front_map_2n_front.svg){.fig .nostretch style="height:430px;margin-top:0"}
 
@@ -754,7 +774,7 @@ The scarcer the synapses, the more <span class="E">E</span>↔<span class="E">E<
 are too few <span class="I">I</span> synapses to tell.
 :::
 
-## Motifs across the front: 3 neurons, with inhibition
+## Motifs across the front: 3 neurons, with inhibition [L2 rate cost]{.tag}
 
 ![](assets/motif9_front_map_3n_inh_front.svg){.fig .nostretch style="height:430px;margin-top:0"}
 
@@ -767,7 +787,7 @@ and shared inhibition change much less (about 0.5–2×), and for lateral inhibi
 weighted disagree in direction.
 :::
 
-## Motifs across the front: 3 <span class="E">E</span> neurons
+## Motifs across the front: 3 <span class="E">E</span> neurons [L2 rate cost]{.tag}
 
 ![](assets/motif9_front_map_3n_e_front.svg){.fig .nostretch style="height:430px;margin-top:0"}
 
@@ -792,7 +812,7 @@ synapses.
 <h1>Appendix</h1>
 :::
 
-## Like-to-like connectivity: example network [better results present, likely removed]{.tag}
+## Like-to-like connectivity: example network [better results present, likely removed]{.tag} [L2 rate cost]{.tag}
 
 ![](assets/like2like_example_s0_front_task.svg){.fig style="height:440px"}
 
@@ -804,7 +824,7 @@ With a synaptic budget, connected neurons have more similar task profiles than u
 the rate budget the two distributions overlap.
 :::
 
-## Does a rate budget make neurons more selective?
+## Does a rate budget make neurons more selective? [L2 rate cost]{.tag}
 
 ::: {.row .top}
 ::: {style="width:63%"}
@@ -826,7 +846,7 @@ A rate budget makes <span class="E">E</span> neurons more task-selective: the lo
 neuron and the more distinct the groups. A claim about selectivity, not about a number of groups.
 :::
 
-## Lesions: <span class="E">E</span> and <span class="I">I</span> groups, all 20 networks
+## Lesions: <span class="E">E</span> and <span class="I">I</span> groups, all 20 networks [L2 rate cost]{.tag}
 
 ![](assets/lesion_dose_front.svg){.fig .nostretch style="height:470px"}
 
@@ -840,7 +860,7 @@ is less leakage. <span class="I">I</span> lesions: no point beats control; the s
 specific with small groups (1.1–1.2 vs 1.8, p = 0.008).
 :::
 
-## Connectivity motifs: all 20 networks
+## Connectivity motifs: all 20 networks [L2 rate cost]{.tag}
 
 ![](assets/motif_typed_front.svg){.fig .nostretch style="height:478px"}
 

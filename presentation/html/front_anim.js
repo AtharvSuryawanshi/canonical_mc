@@ -1,11 +1,12 @@
 // The pooled Yang front, slowly swinging (slide "The front"). Canvas 2D via plot3d.js; data in assets/front_data.js
-// (build_figs.py front): 861 networks of the 5 NSGA-III searches, the 4 points (5-seed means), and the smoothed
+// (build_figs.py front): since 2026-12-07 the 288 networks of the 3 L1 NSGA-III searches (no stars: D.points empty;
+// before: 861 networks of the 5 L2 searches and the 4 points), and the smoothed
 // worst-task-accuracy surface over every network, failing ones included (as the next slide's top view). Networks that fail a task are red crosses at
 // their own worst-task accuracy, below a transparent plane at 0.6 (as on the NSGA-III slide). Drag to turn it by hand.
 (function () {
   const tick = v => ({ v, label: String(v) });
   const CFG = {
-    X: [-3.35, -0.2], Y: [-2.85, -1.3], Z: [0.2, 1.0],
+    X: [-3.0, -0.3], Y: [-2.85, -1.3], Z: [0.15, 1.0],
     XT: [-3, -2.5, -2, -1.5, -1, -0.5].map(tick), YT: [-2.8, -2.4, -2, -1.6].map(tick),
     ZT: [0.2, 0.4, 0.6, 0.8, 1.0].map(v => ({ v, label: v.toFixed(1) })),
     xTitle: "rate cost (log₁₀)", yTitle: "synaptic cost (log₁₀)", zTitle: "worst-task accuracy",

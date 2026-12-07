@@ -1185,5 +1185,116 @@ Commit ec498de has slide 29 and §17. This section: the rate-cost question and t
 
 ### 18.3 Status
 
-- An L1 rate-cost run was started on LRZ by the user on 2026-12-05 (design and job details to be added here when it
-  reports back). Results come back by git (caches, runs.csv) and scp (weights), as usual.
+- The L1 rate-cost search ran on LRZ (started 2026-12-05, back 2026-12-07). Results came by copy, not git, and were
+  moved to `runs/moo/dale_all_nsga3_budget_p24g4_fanin_150k_yang_l1_ms{1,2,3}` (`runs.csv` + `summary.json` each;
+  untracked). See 18.4. The 69 front points retrained with 3 seeds (weights): 18.5. Next search's box: 18.6. Front
+  analyses on the L1 networks: running on LRZ (18.7). Deck: 18.8.
+
+### 18.4 The L1 front (2026-12-07, Windows)
+
+- **Design.** 3 NSGA-III searches, population 24 × 4 generations, NSGA seeds 1-3, 288 networks in all. Training
+  seed 0 for all of them. **Metrics only: no weights saved.** Otherwise the same settings as the L2 front: 20 tasks,
+  150k steps, fanin, g = 1, the same synaptic box (0.0015-0.06), `--rate-kind l1` with a rate box of 0.001-0.3 (mean
+  rate). Wall time ~10.2 h per batch of 12.
+- **Figure:** `results/scripts/fig_front_l1.py` → `presentation/html/assets/front_l1_vs_l2.svg` (+ `_dark`; slide 13
+  "The front from above: a rate wall"). Slide-13-style top views, L1 (pooled 3 searches) next to L2 (the 5 L2
+  searches). The rate axes are different quantities (mean rate vs mean squared rate), so x positions are not comparable
+  across the panels; the synaptic axes are.
+- **Counts.** 219/288 feasible (76%; L2: 771/861, 90%). Pooled front: 69 points. Best worst-task accuracy 0.995 (as
+  good as L2). Worst task: DMS No-Go in 148/288 networks.
+- **Budgets are met as under L2.** Reached rate ÷ budget 1.44 (L2: 1.5-1.6); synaptic cost ÷ budget 1.00 (exact,
+  projection).
+- **Shape: a rate wall, not a trade-off curve.** Below a mean rate of ~0.016 (log10 ≈ -1.8) only 13% of networks are
+  feasible at any synaptic cost; the 0.6 edge is nearly vertical in the rate × synaptic plane, bending only at the
+  sparsest synaptic costs (log10 < -2.6). Under L2 the edge is a diagonal (rate × synaptic cost ≈ const; right panel of the figure).
+- **What accuracy depends on** (standardised fit of worst-task accuracy on log rate + log synaptic cost):
+  all networks: rate +0.67, synaptic +0.31 (L2: +0.47, +0.66); feasible networks only: rate +0.33, synaptic +0.66.
+  I.e. under L1 the rate budget decides *whether* a network solves all tasks; among those that do, synaptic cost
+  decides how well.
+- **Synaptic side.** Feasible share by log synaptic cost (6 bins, sparse → dense): 0.45 / 0.59 / 0.73 / 0.79 / 0.88 /
+  0.81. Sparse synapses with a high rate: 0.42 feasible (n = 12).
+- **Search progress.** The best accuracy (0.994) was already in generation 0; the feasible count per generation rose
+  43 → 60. Four generations of 24 is a coarse search: the front is less dense than the L2 one (69 vs 148 points).
+- **Not known yet:** whether L1 silences neurons (especially I), whether the §15.6 / slide 24 / slide 29 rate-side
+  results hold, and whether lesions under an L1 rate budget concentrate more. Weights now exist (18.5); the analyses
+  run on LRZ (18.7).
+
+### 18.5 The L1 front retrained with 3 seeds (2026-12-07, Windows)
+
+- **Networks:** `runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed` (untracked, 132 MB; came by scp as weight-only
+  copies, no training history; the full files stay on LRZ). cmc.moo_zoom, `--rate-kind l1`, **`--batched`** (15 at a
+  time), 150k steps, fanin, g = 1, seeds 0-2. 70 points = control + f00..f68, the 69 pooled-front points of the 3
+  searches; 210 networks. Trained as 14 Slurm parts (part00..part13, 5 points each); merged here into the front90
+  layout: one folder per point, one `runs.csv` (+ `part` column, `checkpoint` = point/seed_XX.pt), the per-part
+  tables and summaries in `parts/`. The pooled search table is `runs/moo/..._yang_l1_pooled/runs.csv` (288 rows,
+  `search` column).
+- **Checked:** every checkpoint is `rate_kind: l1`, `conn_kind: l1` on W_rec, projection, task_version yang, 150k
+  steps. Rate reached ÷ budget 1.45 (5-95%: 1.28-1.69), synaptic cost ÷ budget 1.000.
+- **Results:** 188/207 front networks feasible (91%); controls 0.97-0.98. 56/69 points feasible with all 3 seeds, 7
+  with 2, 6 with 1; the 13 not-all-feasible points sit at the rate wall (rate log10 -1.9 to -1.7) or at the sparsest
+  synapses (log10 < -2.6). Median seed std of worst-task accuracy 0.026 (max 0.38, on the edge). Seed 0 vs the search
+  network at the same budget: median |difference| 0.025 (both batched, different trial streams). Worst task: DMS No-Go
+  132/207, DMS Go 23. ~6.1 h per network.
+- **Figure:** `fig_front_l1.py zoom` → `assets/front_l1_seeds.svg` (+ `_dark`; slide 14).
+
+### 18.6 Budget box for the next L1 search (2026-12-07, Windows; proposed, not run)
+
+- The L1 search's first generation was only 60% feasible: about a third of the rate box (0.001-0.3) lies left of the
+  rate wall (rate *budget* ≈ 0.01, i.e. reached ≈ 0.016). Fit of worst-task accuracy on (log rate budget, log synaptic
+  budget) over the 288 networks (thin-plate, smoothing 1), share feasible for uniform log sampling (= NSGA-III's first
+  generation); the fit predicts 59% for the old box (actual 60%).
+- Proposed: rate budget **0.006-0.5**, synaptic 0.0015-0.06 unchanged → ~86% predicted (the 288 networks inside it:
+  83%). Filippo's pilot proposal 0.004-0.5 → ~79%. Lowest feasible rate budget seen anywhere: 0.0072, so 0.006 keeps the
+  edge inside the box (~0.2 log below the wall). 0.5: where the pilot found the budget stops binding (networks settle at
+  0.35-0.47); the fit is extrapolated above 0.3. Raising the synaptic minimum to 0.002 → ~90%, but cuts the
+  wiring-limited end; not recommended. Flags: `--rate-kind l1 --rate-budget-min 0.006 --rate-budget-max 0.5
+  --conn-budget-min 0.0015 --conn-budget-max 0.06`. Figures (scratch, not in the deck):
+  `results/front/l1_box_proposal.png`, `l1_box_compare.png`.
+- Filippo's pilot (lab cluster, 24 networks, 2 synaptic levels × 12 rate budgets, seed 0) agrees with the searches:
+  nothing feasible at a rate budget ≤ 0.0054; lowest feasible mean rate 0.016; reached ÷ budget 1.1-1.7. His
+  "L2 feasible down to a mean rate of 0.0057" is not checked: L2 runs.csv has no mean-rate column, so that number
+  comes from a different average (probably the per-task post-fixation `mean_rate` of saved networks) than the L1
+  `metabolic_cost`; compare like with like before concluding L1 needs more firing.
+- `cmc/` has not changed since 2026-11-19 (fee34bf); `--rate-kind` exists since 2026-09. Any checkout that ran the L2
+  Yang front can run the L1 search with the new flags only.
+
+### 18.7 Re-running the front analyses on the L1 networks (LRZ, in progress since 2026-12-07)
+
+- Prompt given to the LRZ agent: flatten the 14 parts on LRZ to the same layout as 18.5; add a set switch to
+  `front_all.py` read at import from the environment variable `CMC_FRONT` = `l2` (default, unchanged) or `l1` (an env
+  variable, not a CLI flag, so the spawn-started workers see it): `RUNS_ALL = {"l1front": ...}`, no SKIP,
+  `CACHE = results/cache/front_all_l1`; aggregate adds `rate_kind = "l1"`; `--check` refused under l1. All 10 parts on
+  all 210 networks, then `l2l_hist_front.py` (→ `front_all_l1/l2l_hist.npz`) and `--aggregate --no-figs`. Sanity checks:
+  the 3 L1 controls (no rate cost, so L1/L2 does not apply) against front4/control; the default L2 path unchanged; a
+  text summary of Spearman correlations with log rate / log synaptic cost. Push: code, sjobs,
+  `results/cache/front_all_l1/**` only.
+- Not in scope: training curves (batched networks log no per-task accuracy) and the four-point slides (the L1 front has
+  no four points).
+- Expected (guess, before any result): synaptic-driven results (synapses kept, like-to-like vs synaptic cost, motifs,
+  lesion sharing under a synaptic budget) should hold in kind, but on the L1 front sparse synapses come with high rates,
+  so magnitudes can move; rate-driven results (fraction active, tasks per neuron, group distinctness, lesion
+  concentration) probably the same direction, possibly stronger (L1 silences weak units), over a narrower rate range;
+  E/I balance (I faster than E, inhibition dominance) unknown and could flip.
+
+### 18.8 Deck moved to the L1 rate cost (2026-12-07, Windows)
+
+- **Slides 8-14 are L1 now:** "Three objectives" ($C_{\text{rate}}$ = mean rate, "every spike costs the same"); "Rate
+  budget" (table: mean firing rate); "Mapping the front: NSGA-III" (the first L1 search, 4 × 24; "pick 24 parents");
+  "The front" (3 L1 searches, 288 networks, 219 feasible, 69 on the front; no stars; new take: rate first, then
+  synapses); **new slide 13** "The front from above: a rate wall" (front_l1_vs_l2); **new slide 14** "The front, 3
+  seeds per point" (front_l1_seeds). Deck: 41 slides.
+- **Every later slide (15 onwards, appendix included; 25 slides) carries an "L2 rate cost" tag** (`[L2 rate cost]{.tag}`
+  in the title): their results are from the L2 networks until the L1 analyses (18.7) come back. Remove the tag slide by
+  slide when replaced. The "Setup" slide's trial simulator still shows an L2 network (its rate cost value is a mean
+  squared rate); untagged.
+- In-text slide references shifted by 2 (slides 20-30); "the search on slide 11" in the map captions now says "the L2
+  search (Filippo, 6 × 48)".
+- `build_figs.py`: `FRONT = "l1"` switch (`"l2"` rebuilds the old slides); `nsga_data` replays NSGA_RUN with the
+  objectives and constraint stored in runs.csv (recomputing them breaks the L1 replay) and writes `NSGA_META` (pop, ngen)
+  for `nsga_anim.js`, which no longer hard-codes 48 / 6. **The pymoo replay depends on Python's hash seed** (some set
+  iteration inside NSGA-III): for the L1 search PYTHONHASHSEED = 0, 2, 3 replay it exactly (identical file), 1, 4, 5
+  fail; run `PYTHONHASHSEED=0 python presentation/html/build_figs.py nsga`. `front_data` with FRONT = "l1": the pooled
+  L1 searches, no points. Axis ranges of `nsga_anim.js` / `front_anim.js` widened for the L1 rate axis.
+- Checked in light and dark (slides 8, 11-15): animations and figures render. The one console error on load
+  (`MathJax.Hub` undefined) is in Quarto's own Reveal MathJax plugin code, not in the deck's scripts; the equations
+  render.
