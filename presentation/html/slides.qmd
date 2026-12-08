@@ -46,6 +46,15 @@ format:
 When one circuit does many tasks, do its neurons share the work, or split into task-specific groups?
 :::
 
+## Do cortical motifs emerge?
+
+![](assets/fig_motifs_question.svg){.fig style="height:470px"}
+
+::: take
+Cortex has some small wiring patterns more often than chance. Do they appear when a Dale network has to pay for its
+activity and its synapses?
+:::
+
 ## Yang et al. 2019: one network, 20 tasks
 
 ::: {.grid2 style="margin-top:6px"}
@@ -129,6 +138,14 @@ inside, Pareto-optimal ones on the frontier.<br>Fakhar & Astle (2026). <i>Trends
 ::: take
 What does a circuit look like when it must solve many tasks and pay both costs, and where on the trade-off does it
 sit?
+:::
+
+## {}
+
+::: divider
+[Part 1]{.kicker}
+
+<h1>Model and costs</h1>
 :::
 
 ## Setup
@@ -307,6 +324,14 @@ The search only chooses budgets; training does the rest. Good networks appear in
 
 [Deb & Jain 2014 (NSGA-III); Blank & Deb 2020 (pymoo).]{.cite-line}
 
+## {}
+
+::: divider
+[Part 2]{.kicker}
+
+<h1>The front</h1>
+:::
+
 ## The front
 
 <script src="assets/front_data.js"></script>
@@ -389,6 +414,14 @@ All four points do every task by 100k steps. The worst task is the slow one: wit
 chance (0.5) until 75k.
 :::
 
+## {}
+
+::: divider
+[Part 3]{.kicker}
+
+<h1>Firing and wiring across the front</h1>
+:::
+
 ## Trends across the front: how to read the maps
 
 ![](assets/basics_sanity_l1.svg){.fig .nostretch style="height:420px;margin-top:10px"}
@@ -460,245 +493,62 @@ inhibition (up to 2.4×); together, inhibition dominates the drive onto <span cl
 sparse synapses, excitation dominates (down to 0.08×).
 :::
 
-## What is task variance? [L2 rate cost]{.tag}
+## {}
 
-<script src="assets/tv_data.js"></script>
-<script src="tv_anim.js"></script>
+::: divider
+[Part 4]{.kicker}
 
-::: {.anim-tv}
-<div class="anim-svg"></div>
-<div class="anim-cap"></div>
-<span class="fragment tv-frag"></span><span class="fragment tv-frag"></span>
+<h1>Who wires to whom: correlations and motifs</h1>
 :::
 
-[Task variance (Yang et al. 2019): variance of the rate across trials at each moment, averaged over the trial. Dots:
-each trial's average response, for intuition. Two real E neurons of the both-constraints network (seed 0); 6 and 4 of
-64 trials shown.]{.cite-line}
+## Fire together, wire together across the front
 
-## Like-to-like connectivity [L2 rate cost]{.tag}
+<script src="assets/hebb_front_data.js"></script>
 
-<script src="assets/l2l_data.js"></script>
-<script src="l2l_anim.js"></script>
-
-::: {.l2l-defs}
-::: l2l-def
-[Task variance]{.kicker}
-$$\mathrm{TV}_i(a) = \big\langle \mathrm{Var}_{\text{trials}}\, r_i(t) \big\rangle_t$$
-<p>Variance of neuron $i$'s rate across trials of task $a$, averaged over time (Yang et al. 2019).</p>
-:::
-::: l2l-def
-[Normalized task variance]{.kicker}
-$$x_{i,a} = \frac{\mathrm{TV}_i(a)}{\max_b \mathrm{TV}_i(b)} \in [0, 1]$$
-<p>Neuron $i$'s profile over the 20 tasks.</p>
-:::
-::: l2l-def
-[Similarity, synapses]{.kicker}
-$$r_{ij} = \mathrm{corr}(x_i, x_j)$$
-<p>Connected $j \to i$: $|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$. Per type: <span class="E">E</span>→<span class="E">E</span>,
-<span class="E">E</span>→<span class="I">I</span>, <span class="I">I</span>→<span class="E">E</span>, <span class="I">I</span>→<span class="I">I</span>.</p>
-:::
-::: l2l-def
-[AUC]{.kicker}
-$$\mathrm{AUC} = P(r_{\text{conn}} > r_{\text{unconn}})$$
-<p>0.5: no relation; above: like-to-like. Doesn't depend on how many synapses are kept.</p>
-:::
-:::
-
-::: {.anim-l2l}
-<div class="anim-svg"></div>
-<div class="anim-cap"></div>
-<span class="fragment l2l-frag"></span><span class="fragment l2l-frag"></span><span class="fragment l2l-frag"></span>
-:::
-
-::: take
-Question: are neurons that work in the same tasks more likely to be connected? (Example: both constraints, seed 0.)
-:::
-
-[Yang et al. 2019; significance: profiles shuffled within <span class="E">E</span> and within <span class="I">I</span>, synapses fixed, 500×.]{.cite-line}
-
-## Like-to-like connectivity across the front
-
-![](assets/l2l_front_map_l1.svg){.fig style="width:100%;margin-top:18px"}
-
-<p class="caption">70 budget points, 3 networks each: the 69 front points of the 3 L1 searches, each re-trained with 3
-seeds, and the control. Colour: AUC, mean over the 3 networks; purple: like-to-like, white: no relation (0.5), orange: the opposite. Background:
-interpolated between the points.</p>
-
-::: take
-Like-to-like grows as synaptic cost falls, for every connection type (<span class="E">E</span>→<span class="E">E</span>: 0.52 to
-0.83). The rate cost barely matters.
-:::
-
-## Like-to-like histograms across the front
-
-<script src="assets/l2l_front_data.js"></script>
-<script src="l2l_front_anim.js"></script>
-
-::: {.anim-l2lfront}
+::: {.anim-l2lfront data-front="HEBB_FRONT"}
 <div class="anim-svg"></div>
 :::
 
-[Each point: similarity of the task-variance profiles (slide 22) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 3 networks; AUC as on slide 23. Hover or click a point.]{.cite-line}
-
-## Like-to-like connectivity: the strongest synapses only
-
-![](assets/l2l_top1_front_map_l1.svg){.fig style="width:100%;margin-top:18px"}
-
-<p class="caption">As the previous slide, but "connected" = the top 1% strongest synapses of each type, in every network:
-the same fraction everywhere (the 0.01 threshold keeps 0.12% to 72%). Grey ×: fewer than 2 of the 3 networks keep 1% of
-that type, or 1% is under 20 synapses. Same trend at 0.5%, 2% and 5% (weaker for <span class="E">E</span>→<span class="E">E</span> at 5%).</p>
-
 ::: take
-With the same set everywhere, the trend stays, so it is not a matter of how many synapses are left. At low synaptic cost
-the strongest synapses are like-to-like (<span class="E">E</span>→<span class="I">I</span> up to 0.82). In dense networks
-with a high rate they join neurons with *different* task profiles (<span class="I">I</span>→<span class="I">I</span>
-down to 0.23): keeping only the strongest synapses of a dense network does not make it like-to-like.
+<span class="E">E</span> synapses join neurons that fire together (<span class="E">E</span>→<span class="E">E</span> AUC 0.62
+to 0.88), <span class="I">I</span> synapses neurons that fire in opposition (<span class="I">I</span>→<span class="E">E</span>
+0.34 to 0.03). Fewer synapses, stricter rule.
 :::
 
-## Normalized task variance analysis at the four points [L2 rate cost]{.tag}
+[Correlation of two neurons' rates within a task (noise-free, mean over tasks); connected: $|W_{ij}|/c_j > 0.01$; mean of 3 networks; shuffle p = 0.002 (control). Hover a point.]{.cite-line}
 
-![](assets/tv_s0_front.svg){.fig .nostretch style="height:470px;margin-top:4px"}
+## Fire together, wire together: cause or consequence?
 
-<p class="caption">One network per point (seed 0, the most typical of the 5). Columns: neurons sorted by group; strip:
-group membership (k-means on the profiles, k chosen by silhouette, next slide).</p>
-
-::: take
-Under a rate budget [E]{.E} neurons take part in fewer tasks (3.1 vs 5.0 per neuron, every seed) and split into more
-groups. A synaptic budget alone leaves them as broad as control (4.7).
+::: {.grid2 style="margin-top:14px;font-size:21px"}
+::: card
+[Not shared input]{.kicker}
+<p>Connected <span class="E">E</span> pairs do not get more similar input: their input weights are, if anything, less
+alike (AUC 0.53 in the control, down to 0.25 with the fewest synapses). The correlation comes through the recurrent
+wiring.</p>
 :::
-
-## Groups of neurons across the front: how distinct?
-
-::: {.row .top}
-::: {style="width:27%;margin-top:30px"}
-::: {.card .defs}
-[Method]{.kicker}
-<p>Profile: normalized task variance over the 20 tasks (slide 21).</p>
-<p>Groups: k-means on the profiles, <span class="E">E</span> and <span class="I">I</span> separately, $k = 3$ to $20$.</p>
-$$s = \frac{b - a}{\max(a, b)}$$
-<p>$a$: mean distance to its own group, $b$: to the nearest other group; averaged over neurons, then over $k = 3$–$20$.</p>
-<p>No $k$ is chosen: it varies by ~3 between seeds of one point, more than between points.</p>
+::: card
+[Not there at the start]{.kicker}
+<p>The same pairs in the untrained network (same seed): <span class="E">E</span>→<span class="E">E</span> AUC 0.52 (0.48–0.59 across the front).
+Correlation and wiring appear together during training.</p>
 :::
+::: card
+[Weight change]{.kicker}
+<p>Synapses that grew most join pairs that are correlated after training (ρ 0.30, control) but were not before
+(ρ −0.04).</p>
 :::
-::: grow
-![](assets/silhouette_l1.svg){.fig .nostretch style="width:100%;margin-top:30px"}
+::: card
+[Reciprocal pairs]{.kicker}
+<p><span class="E">E</span> pairs wired both ways are the most correlated: mean r up to 0.52 with the fewest synapses,
+one-way pairs up to 0.36, unconnected ≈ 0.</p>
 :::
 :::
 
 ::: take
-The lower the rate cost, the more distinct the <span class="E">E</span> groups (silhouette 0.15 to 0.30; seeds agree),
-and slightly more so with fewer synapses. <span class="I">I</span>: a weaker trend with the rate. Structure is weak
-everywhere (silhouette at most 0.30): soft groupings, not separate clusters.
+A synapse itself correlates its two neurons, so this cannot tell "fire together, wire together" from "wire together,
+fire together". Cutting single synapses in trained networks would.
 :::
 
-## Lesions: take a task's neurons out, see what breaks [L2 rate cost]{.tag}
-
-<script src="assets/lesion_data.js"></script>
-<script src="lesion_anim.js"></script>
-
-::: {.anim-les}
-<div class="anim-svg"></div>
-<div class="anim-cap"></div>
-<span class="fragment les-frag"></span><span class="fragment les-frag"></span><span class="fragment les-frag"></span>
-:::
-
-[Mean-clamp: $r_i(t) \to \bar r_i(t)$, the intact network's trial average for that task and time step (silencing,
-$r_i = 0$, would also remove their drive). Accuracy change = clamped − intact, losses only (gains set to 0); family
-specificity = mean loss on the other tasks of the group's family / on the other families. Families: Go, Anti, DM, Dly DM, Matching (Yang et al. 2019).
-Rate-constraint network, seed 0; 5 eval seeds × 64 trials, no noise. Yang et al. 2019; Driscoll et al. 2024; random
-groups: Prince et al. 2024.]{.cite-line}
-
-## Lesions across the front: does the damage stay in the family?
-
-::: {.row .top}
-::: {style="width:27%;margin-top:30px"}
-::: {.card .defs}
-[Method]{.kicker}
-<p>Per task: the top 5% of <span class="E">E</span> (10 of 204) or 4% of <span class="I">I</span> (2 of 52) by task
-variance, mean-clamped (slide 28).</p>
-<p>Family specificity = mean accuracy loss on the other tasks of the group's family ÷ on the other families, averaged
-over the 20 groups. 1× = the loss spreads evenly.</p>
-<p>Dot: one point of the front, mean over 3 seeds (70 points, 210 networks).</p>
-:::
-:::
-::: grow
-![](assets/lesion_fam_l1.svg){.fig .nostretch style="width:100%;margin-top:30px"}
-:::
-:::
-
-::: take
-<span class="E">E</span>: the loss stays in the family only where synapses are dense (up to 2.9×, densest third
-median 2.1×); sparse networks spread it (≈ 1.4×). Spearman: synaptic cost +0.87, rate cost −0.21.
-<span class="I">I</span>: weak everywhere (0.9–2.2×), no synaptic trend (+0.02), slightly more specific at a lower
-rate (−0.41). Note the different colour scales.
-:::
-
-## Lesion matrices across the front
-
-<script src="assets/lesion_front_data.js"></script>
-<script src="lesion_front_anim.js"></script>
-
-::: {.anim-lesfront}
-<div class="anim-svg"></div>
-:::
-
-[Each point: its 20 × 20 lesion matrix (slide 28), mean over 3 networks. Groups: top 5% of
-<span class="E">E</span> (10) or 4% of <span class="I">I</span> (2) by task variance per task, mean-clamped. Losses only.
-Hover or click a point.]{.cite-line}
-
-## Lesions: a synaptic budget shares neurons across task families
-
-::: {.row .top}
-::: {style="width:27%;margin-top:22px"}
-::: {.card .defs}
-[Three ways to clamp 10 E neurons]{.kicker}
-<p><span class="E"><b>Task-picked</b></span>: the top 10 by task variance on one task (as before).</p>
-<p><b>Random</b>: any 10 active E neurons.</p>
-<p><b>Weight-matched</b>: 10 neurons with the <i>same outgoing synaptic weight</i> as the task-picked ones, but not
-picked for the task.</p>
-<p>Sparse networks: the task-picked neurons hold more of the few synapses left. Weight-matched asks whether that
-alone explains the damage.</p>
-:::
-:::
-::: grow
-![](assets/lesion_wmatch_l1.svg){.fig .nostretch style="width:100%;margin-top:22px"}
-:::
-:::
-
-::: take
-Same wiring, no task role: no worse than random. Task-picked neurons hurt other families +10.5 points in sparse
-networks (+3.3 in dense): under a synaptic budget, neurons are shared across families. Family-specific groups need dense synapses
-(slide 29).
-:::
-
-[Damage = accuracy loss in % points, mean-clamped, E groups of 10; dot = one front point, mean over 3 networks.
-<span class="I">I</span> groups of 2: smaller extra damage (+2 to +4 points), not larger with fewer synapses.]{.cite-line}
-
-## Lesions: a rate budget concentrates task information in fewer neurons
-
-::: {.row .top}
-::: {style="width:27%;margin-top:22px"}
-::: {.card .defs}
-[Same synaptic cost, different rate]{.kicker}
-<p>Front points in three slices of synaptic cost; each slice split into its lower- and higher-rate half.</p>
-<p><b>Extra damage</b>: task-picked minus weight-matched (slide 31), on the picked task's
-<span class="E">own family</span> and on the other families.</p>
-<p>A rate budget keeps most neurons active but makes them fire sparsely; strong task modulation sits in fewer neurons.</p>
-:::
-:::
-::: grow
-![](assets/lesion_rate_l1.svg){.fig .nostretch style="width:100%;margin-top:22px"}
-:::
-:::
-
-::: take
-At a lower rate, clamping a task's top 10 costs much more beyond equally wired neurons: own family +5 to +11 points,
-other families +2 to +5. Task information is concentrated in fewer neurons. Whether the damage stays in the family is
-set by the synaptic budget (slide 31).
-:::
-
-[% points, mean-clamped, E groups of 10; dot = one front point (3 networks). Controls alone: under 1 point of rate
-effect with dense synapses, +2 to +5 points at a lower rate with fewer synapses.]{.cite-line}
+[Front part <code>hebb</code>, 210 networks; trial-to-trial (noise) correlations give the same picture, stronger.]{.cite-line}
 
 ## Connectivity motifs: 2 and 3 neurons
 
@@ -810,6 +660,263 @@ top counted, bottom weighted; ×: too few to tell.</p>
 <span class="E">E</span> triads (reaching the 10× limit of the scale) are over-represented, more so the scarcer the
 synapses.
 :::
+
+## {}
+
+::: divider
+[Part 5]{.kicker}
+
+<h1>What each neuron does: task variance</h1>
+:::
+
+## What is task variance?
+
+<script src="assets/tv_data.js"></script>
+<script src="tv_anim.js"></script>
+
+::: {.anim-tv}
+<div class="anim-svg"></div>
+<div class="anim-cap"></div>
+<span class="fragment tv-frag"></span><span class="fragment tv-frag"></span>
+:::
+
+[Task variance (Yang et al. 2019): variance of the rate across trials at each moment, averaged over the trial. Dots:
+each trial's average response, for intuition. Two real E neurons of one front network (rate cost 0.031, synaptic cost
+0.0067, 1.9% of synapses kept; seed 0); 6 and 4 of 64 trials shown.]{.cite-line}
+
+## Like-to-like connectivity
+
+<script src="assets/l2l_data.js"></script>
+<script src="l2l_anim.js"></script>
+
+::: {.l2l-defs}
+::: l2l-def
+[Task variance]{.kicker}
+$$\mathrm{TV}_i(a) = \big\langle \mathrm{Var}_{\text{trials}}\, r_i(t) \big\rangle_t$$
+<p>Variance of neuron $i$'s rate across trials of task $a$, averaged over time (Yang et al. 2019).</p>
+:::
+::: l2l-def
+[Normalized task variance]{.kicker}
+$$x_{i,a} = \frac{\mathrm{TV}_i(a)}{\max_b \mathrm{TV}_i(b)} \in [0, 1]$$
+<p>Neuron $i$'s profile over the 20 tasks.</p>
+:::
+::: l2l-def
+[Similarity, synapses]{.kicker}
+$$r_{ij} = \mathrm{corr}(x_i, x_j)$$
+<p>Connected $j \to i$: $|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$. Per type: <span class="E">E</span>→<span class="E">E</span>,
+<span class="E">E</span>→<span class="I">I</span>, <span class="I">I</span>→<span class="E">E</span>, <span class="I">I</span>→<span class="I">I</span>.</p>
+:::
+::: l2l-def
+[AUC]{.kicker}
+$$\mathrm{AUC} = P(r_{\text{conn}} > r_{\text{unconn}})$$
+<p>0.5: no relation; above: like-to-like. Doesn't depend on how many synapses are kept.</p>
+:::
+:::
+
+::: {.anim-l2l}
+<div class="anim-svg"></div>
+<div class="anim-cap"></div>
+<span class="fragment l2l-frag"></span><span class="fragment l2l-frag"></span><span class="fragment l2l-frag"></span>
+:::
+
+::: take
+Question: are neurons that work in the same tasks more likely to be connected? (Example: the front network of the
+previous slide, both costs binding, seed 0.)
+:::
+
+[Yang et al. 2019; significance: profiles shuffled within <span class="E">E</span> and within <span class="I">I</span>, synapses fixed, 500×.]{.cite-line}
+
+## Like-to-like connectivity across the front
+
+![](assets/l2l_front_map_l1.svg){.fig style="width:100%;margin-top:18px"}
+
+<p class="caption">70 budget points, 3 networks each: the 69 front points of the 3 L1 searches, each re-trained with 3
+seeds, and the control. Colour: AUC, mean over the 3 networks; purple: like-to-like, white: no relation (0.5), orange: the opposite. Background:
+interpolated between the points.</p>
+
+::: take
+Like-to-like grows as synaptic cost falls, for every connection type (<span class="E">E</span>→<span class="E">E</span>: 0.52 to
+0.83). The rate cost barely matters.
+:::
+
+## Like-to-like histograms across the front
+
+<script src="assets/l2l_front_data.js"></script>
+<script src="l2l_front_anim.js"></script>
+
+::: {.anim-l2lfront}
+<div class="anim-svg"></div>
+:::
+
+[Each point: similarity of the task-variance profiles (slide 34) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 3 networks; AUC as on slide 35. Hover or click a point.]{.cite-line}
+
+## Like-to-like connectivity: the strongest synapses only
+
+![](assets/l2l_top1_front_map_l1.svg){.fig style="width:100%;margin-top:18px"}
+
+<p class="caption">As the previous slide, but "connected" = the top 1% strongest synapses of each type, in every network:
+the same fraction everywhere (the 0.01 threshold keeps 0.12% to 72%). Grey ×: fewer than 2 of the 3 networks keep 1% of
+that type, or 1% is under 20 synapses. Same trend at 0.5%, 2% and 5% (weaker for <span class="E">E</span>→<span class="E">E</span> at 5%).</p>
+
+::: take
+With the same set everywhere, the trend stays, so it is not a matter of how many synapses are left. At low synaptic cost
+the strongest synapses are like-to-like (<span class="E">E</span>→<span class="I">I</span> up to 0.82). In dense networks
+with a high rate they join neurons with *different* task profiles (<span class="I">I</span>→<span class="I">I</span>
+down to 0.23): keeping only the strongest synapses of a dense network does not make it like-to-like.
+:::
+
+## Normalized task variance analysis at the four points [L2 rate cost]{.tag}
+
+![](assets/tv_s0_front.svg){.fig .nostretch style="height:470px;margin-top:4px"}
+
+<p class="caption">One network per point (seed 0, the most typical of the 5). Columns: neurons sorted by group; strip:
+group membership (k-means on the profiles, k chosen by silhouette, next slide).</p>
+
+::: take
+Under a rate budget [E]{.E} neurons take part in fewer tasks (3.1 vs 5.0 per neuron, every seed) and split into more
+groups. A synaptic budget alone leaves them as broad as control (4.7).
+:::
+
+## Groups of neurons across the front: how distinct?
+
+::: {.row .top}
+::: {style="width:27%;margin-top:30px"}
+::: {.card .defs}
+[Method]{.kicker}
+<p>Profile: normalized task variance over the 20 tasks (slide 33).</p>
+<p>Groups: k-means on the profiles, <span class="E">E</span> and <span class="I">I</span> separately, $k = 3$ to $20$.</p>
+$$s = \frac{b - a}{\max(a, b)}$$
+<p>$a$: mean distance to its own group, $b$: to the nearest other group; averaged over neurons, then over $k = 3$–$20$.</p>
+<p>No $k$ is chosen: it varies by ~3 between seeds of one point, more than between points.</p>
+:::
+:::
+::: grow
+![](assets/silhouette_l1.svg){.fig .nostretch style="width:100%;margin-top:30px"}
+:::
+:::
+
+::: take
+The lower the rate cost, the more distinct the <span class="E">E</span> groups (silhouette 0.15 to 0.30; seeds agree),
+and slightly more so with fewer synapses. <span class="I">I</span>: a weaker trend with the rate. Structure is weak
+everywhere (silhouette at most 0.30): soft groupings, not separate clusters.
+:::
+
+## {}
+
+::: divider
+[Part 6]{.kicker}
+
+<h1>Lesions</h1>
+:::
+
+## Lesions: take a task's neurons out, see what breaks [L2 rate cost]{.tag}
+
+<script src="assets/lesion_data.js"></script>
+<script src="lesion_anim.js"></script>
+
+::: {.anim-les}
+<div class="anim-svg"></div>
+<div class="anim-cap"></div>
+<span class="fragment les-frag"></span><span class="fragment les-frag"></span><span class="fragment les-frag"></span>
+:::
+
+[Mean-clamp: $r_i(t) \to \bar r_i(t)$, the intact network's trial average for that task and time step (silencing,
+$r_i = 0$, would also remove their drive). Accuracy change = clamped − intact, losses only (gains set to 0); family
+specificity = mean loss on the other tasks of the group's family / on the other families. Families: Go, Anti, DM, Dly DM, Matching (Yang et al. 2019).
+Rate-constraint network, seed 0; 5 eval seeds × 64 trials, no noise. Yang et al. 2019; Driscoll et al. 2024; random
+groups: Prince et al. 2024.]{.cite-line}
+
+## Lesions across the front: does the damage stay in the family?
+
+::: {.row .top}
+::: {style="width:27%;margin-top:30px"}
+::: {.card .defs}
+[Method]{.kicker}
+<p>Per task: the top 5% of <span class="E">E</span> (10 of 204) or 4% of <span class="I">I</span> (2 of 52) by task
+variance, mean-clamped (slide 41).</p>
+<p>Family specificity = mean accuracy loss on the other tasks of the group's family ÷ on the other families, averaged
+over the 20 groups. 1× = the loss spreads evenly.</p>
+<p>Dot: one point of the front, mean over 3 seeds (70 points, 210 networks).</p>
+:::
+:::
+::: grow
+![](assets/lesion_fam_l1.svg){.fig .nostretch style="width:100%;margin-top:30px"}
+:::
+:::
+
+::: take
+<span class="E">E</span>: the loss stays in the family only where synapses are dense (up to 2.9×, densest third
+median 2.1×); sparse networks spread it (≈ 1.4×). Spearman: synaptic cost +0.87, rate cost −0.21.
+<span class="I">I</span>: weak everywhere (0.9–2.2×), no synaptic trend (+0.02), slightly more specific at a lower
+rate (−0.41). Note the different colour scales.
+:::
+
+## Lesion matrices across the front
+
+<script src="assets/lesion_front_data.js"></script>
+<script src="lesion_front_anim.js"></script>
+
+::: {.anim-lesfront}
+<div class="anim-svg"></div>
+:::
+
+[Each point: its 20 × 20 lesion matrix (slide 41), mean over 3 networks. Groups: top 5% of
+<span class="E">E</span> (10) or 4% of <span class="I">I</span> (2) by task variance per task, mean-clamped. Losses only.
+Hover or click a point.]{.cite-line}
+
+## Lesions: a synaptic budget shares neurons across task families
+
+::: {.row .top}
+::: {style="width:27%;margin-top:22px"}
+::: {.card .defs}
+[Three ways to clamp 10 E neurons]{.kicker}
+<p><span class="E"><b>Task-picked</b></span>: the top 10 by task variance on one task (as before).</p>
+<p><b>Random</b>: any 10 active E neurons.</p>
+<p><b>Weight-matched</b>: 10 neurons with the <i>same outgoing synaptic weight</i> as the task-picked ones, but not
+picked for the task.</p>
+<p>Sparse networks: the task-picked neurons hold more of the few synapses left. Weight-matched asks whether that
+alone explains the damage.</p>
+:::
+:::
+::: grow
+![](assets/lesion_wmatch_l1.svg){.fig .nostretch style="width:100%;margin-top:22px"}
+:::
+:::
+
+::: take
+Same wiring, no task role: no worse than random. Task-picked neurons hurt other families +10.5 points in sparse
+networks (+3.3 in dense): under a synaptic budget, neurons are shared across families. Family-specific groups need dense synapses
+(slide 42).
+:::
+
+[Damage = accuracy loss in % points, mean-clamped, E groups of 10; dot = one front point, mean over 3 networks.
+<span class="I">I</span> groups of 2: smaller extra damage (+2 to +4 points), not larger with fewer synapses.]{.cite-line}
+
+## Lesions: a rate budget concentrates task information in fewer neurons
+
+::: {.row .top}
+::: {style="width:27%;margin-top:22px"}
+::: {.card .defs}
+[Same synaptic cost, different rate]{.kicker}
+<p>Front points in three slices of synaptic cost; each slice split into its lower- and higher-rate half.</p>
+<p><b>Extra damage</b>: task-picked minus weight-matched (slide 44), on the picked task's
+<span class="E">own family</span> and on the other families.</p>
+<p>A rate budget keeps most neurons active but makes them fire sparsely; strong task modulation sits in fewer neurons.</p>
+:::
+:::
+::: grow
+![](assets/lesion_rate_l1.svg){.fig .nostretch style="width:100%;margin-top:22px"}
+:::
+:::
+
+::: take
+At a lower rate, clamping a task's top 10 costs much more beyond equally wired neurons: own family +5 to +11 points,
+other families +2 to +5. Task information is concentrated in fewer neurons. Whether the damage stays in the family is
+set by the synaptic budget (slide 44).
+:::
+
+[% points, mean-clamped, E groups of 10; dot = one front point (3 networks). Controls alone: under 1 point of rate
+effect with dense synapses, +2 to +5 points at a lower rate with fewer synapses.]{.cite-line}
 
 ## {}
 

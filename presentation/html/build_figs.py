@@ -13,6 +13,8 @@
   assets/lesion_front_data.js  data for the hover-a-point lesion matrices (lesion_front_anim.js): all 98 points
   assets/dist_front_data.js    data for the hover-a-point rate / weight histograms (dist_front_anim.js), from
                                results/cache/front_all_l1/dist_hist.npz (results/scripts/dist_hist_front.py)
+  assets/hebb_front_data.js    data for the hover-a-point activity-correlation histograms (l2l_front_anim.js), from
+                               results/cache/front_all_l1/hebb_hist.npz (results/scripts/hebb_hist_front.py)
 
     python presentation/html/build_figs.py [nsga] [front] [l2l]   (cmc_env, repo root; plotly; names = only those)
     nsga: run with PYTHONHASHSEED=0 (the pymoo replay depends on the hash seed)
@@ -109,6 +111,11 @@ def auc_table():
 FRONT = "l1"                                    # rate cost of the deck's front slides; "l2" = the deck before 2026-12-07
 NSGA_RUN = {"l1": "runs/moo/dale_all_nsga3_budget_p24g4_fanin_150k_yang_l1_ms1",
             "l2": "runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang"}[FRONT]
+# example network of the task-variance and like-to-like explainers (tv_data, l2l_data): (run, point, seed, tv units).
+# L1: front point f26 (median rate cost, synaptic cost below the median, 1.9% of synapses kept, E->E AUC 0.64, min
+# task accuracy 0.90, 40 of 52 I active), the analogue of the L2 "both constraints" example; units 199 (Ctx DM 1 only,
+# silent in Ctx DM 2) and 136 (8 of 20 tasks, clearly active in both Ctx DM tasks), picked as the L2 ones were.
+EXAMPLE = {"l1": ("l1front", "f26", 0, (199, 136)), "l2": ("front", "both", 0, (74, 47))}[FRONT]
 
 
 def nsga_data():
@@ -198,13 +205,14 @@ def front_data(n=44):
           "y", d.y.min().round(2), d.y.max().round(2), "z", d.z.min().round(2))
 
 
-def l2l_data(run="front", point="both", seed=0):
+def l2l_data(run=None, point=None, seed=None):
     """Like-to-like on one network, as fig_like2like_schematic.py (E->E pairs, per-task profiles): the connected and
     the unconnected example pair (profiles, r), histograms of r for connected and unconnected pairs, and the ROC as a
     threshold on r sweeps from +1 to -1."""
     import json
     from fig_like2like_schematic import network, pick_pairs
     from fig_wiring_like2like import auc
+    run, point, seed = (run or EXAMPLE[0]), (point or EXAMPLE[1]), (EXAMPLE[2] if seed is None else seed)
     tasks, X, S, C, E = network(run, point, seed)
     pc, pu = pick_pairs(S, C, X)
     off = ~np.eye(len(S), dtype=bool)
@@ -219,7 +227,7 @@ def l2l_data(run="front", point="both", seed=0):
         bins=[round(v, 3) for v in bins], hc=[round(v, 5) for v in hc], hu=[round(v, 5) for v in hu],
         th=[round(v, 3) for v in th], tpr=[round(float((r[c] >= t).mean()), 4) for t in th],
         fpr=[round(float((r[~c] >= t).mean()), 4) for t in th], auc=round(float(auc(r, c)), 2),
-        n_conn=int(c.sum()), n_unconn=int((~c).sum()), n_e=len(E), label=f"{LABEL[point]}, seed {seed}")
+        n_conn=int(c.sum()), n_unconn=int((~c).sum()), n_e=len(E), label=f"{LABEL.get(point, point)}, seed {seed}")
     (OUT / "l2l_data.js").write_text("window.L2L_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
                                      encoding="utf-8")
     print("->", OUT / "l2l_data.js", f"AUC {out['auc']}, {out['n_conn']} connected / {out['n_unconn']} unconnected "
@@ -299,7 +307,7 @@ def trials_data(run="front", seed=0, eval_seed=1, n_e=16, n_i=4):
     print("->", OUT / "trial_data.js", f"{kb:.0f} kB; synapses shown:", {p: len(v["syn"]) for p, v in nets.items()})
 
 
-def tv_data(run="front", point="both", seed=0, units=(74, 47), task_a="contextdm1", task_b="contextdm2",
+def tv_data(run=None, point=None, seed=None, units=None, task_a="contextdm1", task_b="contextdm2",
             eval_seed=1, batch=64, n_a=6, n_b=4):
     """Task-variance explainer (slide "What is task variance?", tv_anim.js), two real E neurons of one network (the
     l2l example). Neuron 1 varies a lot across trials of task_a and not at all in task_b (same stimuli, other modality
@@ -315,6 +323,8 @@ def tv_data(run="front", point="both", seed=0, units=(74, 47), task_a="contextdm
     from cmc.task import generate_trials, rule_name
     from cmc.train_cog import eval_config_from, load_checkpoint, trial_to_tensors
     from fig_tv_ei_fanin import RUNS
+    run, point, seed = (run or EXAMPLE[0]), (point or EXAMPLE[1]), (EXAMPLE[2] if seed is None else seed)
+    units = units or EXAMPLE[3]
     with contextlib.redirect_stdout(io.StringIO()):
         model, config, ck = load_checkpoint(RUNS[run] / point / f"seed_{seed:02d}.pt")
     tasks = list(ck["active_tasks"])
@@ -439,15 +449,17 @@ def lesion_front_data():
           len(pts), "points, seeds per point", sorted({q['n'] for q in pts}))
 
 
-def l2l_front_data():
+def l2l_front_data(npz="l2l_hist.npz", keys=("hist", "n", "auc"), var="L2L_FRONT", name="l2l_front_data.js", extra=None):
     """Hover-a-point like-to-like histograms (slide "Like-to-like histograms across the front", l2l_front_anim.js): for
     every front point (FRONT: the 98 L2 points or the 70 L1 points), per type E->E, E->I, I->E, I->I the histogram of profile similarity r for
     connected and unconnected pairs (results/cache/front_all/l2l_hist.npz, from l2l_hist_front.py; definitions as
     front_all.py part l2l), each a fraction of its pairs, mean over the point's seeds, in units of 1e-4; mean AUC and
-    the mean fraction of pairs connected."""
+    the mean fraction of pairs connected. Other histograms of the same layout (hebb_front_data) via npz / keys / var /
+    name; `extra` is merged into the output (x label, map colour range)."""
     import json
     cache = REPO / {"l2": "results/cache/front_all", "l1": "results/cache/front_all_l1"}[FRONT]
-    z = np.load(cache / "l2l_hist.npz")
+    z = np.load(cache / npz)
+    kh, kn, ka = keys
     key = [f"{r}/{p}" for r, p in zip(z["run"], z["point"])]
     p = pd.read_csv(cache / "metrics_points.csv")
     named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")} if FRONT == "l2" else {}
@@ -455,7 +467,7 @@ def l2l_front_data():
     pts = []
     for r in p.itertuples():
         m = np.array([k == f"{r.run}/{r.point}" for k in key])
-        H, N, A = z["hist"][m], z["n"][m], z["auc"][m]               # (seeds, 4, 2, 40), (seeds, 4, 2), (seeds, 4)
+        H, N, A = z[kh][m], z[kn][m], z[ka][m]               # (seeds, 4, 2, 40), (seeds, 4, 2), (seeds, 4)
         frac = N[:, :, 0] / np.maximum(N.sum(2), 1)
         pt = dict(x=round(float(np.log10(r.metabolic_cost)), 4), y=round(float(np.log10(r.wiring_cost)), 4),
                   n=int(m.sum()), name=named.get((r.run, r.point), ""))
@@ -466,11 +478,19 @@ def l2l_front_data():
         pts.append(pt)
     axes = {"l2": dict(xl=[-3.25, 0.1], yl=[-2.75, -1.2], xt=[-3, -2, -1, 0]),          # as front_map_style
             "l1": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5])}[FRONT]
-    out = dict(bins=[round(float(v), 3) for v in z["bins"]], quads=quads, points=pts, **axes)
-    (OUT / "l2l_front_data.js").write_text("window.L2L_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n",
-                                           encoding="utf-8")
-    print("->", OUT / "l2l_front_data.js", f"{(OUT / 'l2l_front_data.js').stat().st_size / 1e3:.0f} kB,", len(pts),
+    out = dict(bins=[round(float(v), 3) for v in z["bins"]], quads=quads, points=pts, **axes, **(extra or {}))
+    (OUT / name).write_text(f"window.{var} = " + json.dumps(out, separators=(",", ":")) + ";\n", encoding="utf-8")
+    print("->", OUT / name, f"{(OUT / name).stat().st_size / 1e3:.0f} kB,", len(pts),
           "points, seeds per point", sorted({q['n'] for q in pts}))
+
+
+def hebb_front_data():
+    """Hover-a-point activity-correlation histograms (slide "Fire together, wire together across the front",
+    l2l_front_anim.js with data-front HEBB_FRONT): as l2l_front_data, but the correlation of two neurons' activity within a
+    task (sig_within of front_all.py part hebb, mean over tasks) for connected and unconnected pairs, from
+    <cache>/hebb_hist.npz (results/scripts/hebb_hist_front.py)."""
+    l2l_front_data("hebb_hist.npz", ("hist_sig_within", "n_sig_within", "auc_sig_within"), "HEBB_FRONT",
+                   "hebb_front_data.js", dict(xlab="activity correlation within a task", amin=0.5, amax=0.9))
 
 
 def dist_front_data():
@@ -513,7 +533,8 @@ def main():
     if only:
         for name in only:
             {"nsga": nsga_data, "front": front_data, "l2l": l2l_data, "trials": trials_data, "tv": tv_data, "lesion": lesion_data,
-             "lesion_front": lesion_front_data, "l2l_front": l2l_front_data, "dist_front": dist_front_data}[name]()
+             "lesion_front": lesion_front_data, "l2l_front": l2l_front_data, "dist_front": dist_front_data,
+             "hebb_front": hebb_front_data}[name]()
         return
     from plotly.offline import get_plotlyjs
     OUT.mkdir(exist_ok=True)

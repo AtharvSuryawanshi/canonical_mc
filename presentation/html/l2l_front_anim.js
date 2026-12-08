@@ -1,14 +1,14 @@
 // Like-to-like histograms across the front (slide "Like-to-like histograms across the front"): hover (or click) a point
 // of the front on the left, its four histograms appear on the right (E->E, E->I, I->E, I->I): similarity r of two
 // neurons' task-variance profiles, grey bars = unconnected pairs, line = connected pairs, each a fraction of its pairs,
-// mean over the point's seeds. Data: assets/l2l_front_data.js (build_figs.py l2l_front). SVG, no libraries; all
+// mean over the point's seeds. Data: assets/l2l_front_data.js (build_figs.py l2l_front). The same view for other
+// pairwise measures: <div class="anim-l2lfront" data-front="HEBB_FRONT"> reads window.HEBB_FRONT (activity correlation,
+// build_figs.py hebb_front), whose xlab / amin / amax set the x label and the map colour range. SVG, no libraries; all
 // colours are the deck's CSS variables, so key D (dark mode) applies.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
-  const D0 = window.L2L_FRONT || {};                            // axes from the data (L1 or L2 front), else the L2 ones
-  const XL = D0.xl || [-3.25, 0.1], YL = D0.yl || [-2.75, -1.2], XT = D0.xt || [-3, -2, -1, 0];   // log10 rate / synaptic cost
-  const AMIN = 0.5, AMAX = 0.85;                               // map colour: E->E AUC
+  let XL, YL, XT, AMIN, AMAX;                                  // per data set: axes (log10 rate / synaptic cost), map colour range
   const VIR = ["#440154", "#482878", "#3e4989", "#31688e", "#26828e", "#1f9e89", "#35b779", "#6ece58", "#b5de2b", "#fde725"];
   const COL = { E: "var(--E)", I: "var(--I)" };
 
@@ -32,8 +32,10 @@
   const minus = s => String(s).replace("-", "−");
 
   function setup(root) {
-    const D = window.L2L_FRONT;
+    const D = window[root.dataset.front || "L2L_FRONT"];
     if (!D) return;
+    XL = D.xl || [-3.25, 0.1]; YL = D.yl || [-2.75, -1.2]; XT = D.xt || [-3, -2, -1, 0];   // L1 or L2 front, else L2
+    AMIN = D.amin || 0.5; AMAX = D.amax || 0.85;                 // map colour: E->E AUC
     const svg = el(root.querySelector(".anim-svg"), "svg", { viewBox: "0 0 1240 520", width: "100%" });
     const nB = D.bins.length - 1;
 
@@ -59,7 +61,7 @@
     const CBX = X1 + 14, cbH = Y1 - Y0;
     for (let k = 0; k < 40; k++) el(svg, "rect", { x: CBX, y: Y1 - (k + 1) * cbH / 40, width: 10, height: cbH / 40 + 0.5,
                                                    fill: aucCol(AMIN + (AMAX - AMIN) * (k + 0.5) / 40) });
-    [0.5, 0.6, 0.7, 0.8].forEach(a => {
+    [0.5, 0.6, 0.7, 0.8, 0.9].filter(a => a <= AMAX + 1e-9).forEach(a => {
       const y = Y1 - cbH * (a - AMIN) / (AMAX - AMIN);
       el(svg, "line", { x1: CBX + 10, x2: CBX + 14, y1: y, y2: y, stroke: "var(--ax)" });
       txt(svg, CBX + 17, y + 4, a.toFixed(1), { "font-size": 12 });
@@ -111,7 +113,7 @@
         el(g, "line", { x1: X(v), x2: X(v), y1: py + PH, y2: py + PH + 4, stroke: "var(--ax)" });
         txt(g, X(v), py + PH + 18, minus(v), { "text-anchor": "middle", "font-size": 12 });
       });
-      txt(g, px + PW / 2, py + PH + 36, "similarity r of the two task profiles", { "text-anchor": "middle", "font-size": 12.5 });
+      txt(g, px + PW / 2, py + PH + 36, D.xlab || "similarity r of the two task profiles", { "text-anchor": "middle", "font-size": 12.5 });
       el(g, "line", { x1: px - 4, x2: px, y1: py, y2: py, stroke: "var(--ax)" });
       el(g, "line", { x1: px - 4, x2: px, y1: py + PH, y2: py + PH, stroke: "var(--ax)" });
       const yTop = txt(g, px - 7, py + 4, "", { "text-anchor": "end", "font-size": 12 });

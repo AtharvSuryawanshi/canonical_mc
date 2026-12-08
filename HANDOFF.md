@@ -1510,3 +1510,120 @@ it loading the 210 networks.
   outgoing synapses) holds only weakly at dense synapses (E rate vs out-degree −0.11, vs out-strength −0.26). At
   sparse synapses the opposite: busy E neurons have more outgoing (+0.43) and incoming (+0.61) synapses, hub-like.
   Set by the synaptic cost (fit −0.86), not the rate.
+
+### 18.14 Fire together, wire together: part `hebb` (LRZ prompt, 2026-12-08; not run yet)
+
+Question: like-to-like (slides 22-25) uses task-variance profiles, i.e. which tasks a neuron works in. Hebbian version:
+do neurons whose activity is correlated in time get connected, and does training strengthen the synapses between
+correlated neurons? Prompt given to the LRZ agent: a new `front_all.py` part `hebb` on the 210 front networks
+(`CMC_FRONT=l1`), CPU, per network:
+- **Correlations** (active neurons, rates after fixation, as part popsparse): signal correlation from noise-free
+  evaluation trials, both pooled over all tasks (`sig_pool`, close to the task-profile similarity) and within task
+  (mean over tasks of the per-task correlation over trials x time, `sig_within`: the timing-based, new measure); noise
+  correlation (`noise`): the same trials K = 5 times with recurrent noise at the evaluation level, residuals around
+  the mean over repeats, within task, mean over tasks.
+- **Wiring vs correlation**, per type, as part l2l: AUC connected vs unconnected with the within-E / within-I shuffle
+  null; Spearman of w with correlation among kept synapses; reciprocal / one-way / unconnected means; strongest 1 / 5%
+  version (as l2ltop).
+- **Weight change in training**: initial weights rebuilt from the seed (numpy RandomState in DaleRNN, as
+  `runner.make_fresh_model`); Δ = w_final − w_init and log(w_final / w_init) of kept synapses against the correlations
+  of the final network and of the initial network (same trials, noise-free).
+- **Structural control**: like-to-like on input-weight similarity (cosine of `W_in` columns) and, for E→E, readout
+  similarity (`W_out` rows): similarity of connected pairs that the dynamics cannot cause.
+- Outputs: per-network json caches + `--aggregate --no-figs` columns; the full correlation matrices (float16) under
+  `runs/hebb_mats/l1front/` (not in git; rsync), plus `results/cache/front_all_l1/hebb_hist.npz` (histograms for a
+  possible hover slide).
+- Caveat for interpretation: in an RNN a connection i→j makes j follow i, so connected pairs are partly correlated
+  because they are connected; the weight-change test (initial correlations) and the W_in control are what go beyond
+  that.
+
+### 18.15 Slides 21-22 (task variance, like-to-like explainers) moved to L1 (2026-12-08, Windows)
+
+- Example network, both slides: front point **f26, seed 0** (rate cost 0.031, synaptic cost 0.0067, 1.9% of synapses
+  kept, min task accuracy 0.90, 40 of 52 I active, E→E like-to-like AUC 0.64): median rate cost, synaptic cost below
+  the median, the analogue of the L2 "both constraints" example (AUC 0.63). Not the sparsest corner (I silencing).
+- Task-variance neurons: **199** (Ctx DM 1 only: no other task above 0.3 of its peak, the next at 0.18; silent in Ctx DM
+  2) and **136** (8 of 20 tasks above 0.5, clearly active in both Ctx DM tasks). First tries 196 (not specific: 4 tasks
+  above 0.3) and 97 (nearly silent on the shown trials: L1 neurons fire sparsely in time) were dropped.
+- Like-to-like example pairs (automatic, `pick_pairs`): connected r = +0.91, unconnected r = −0.10; 331 connected /
+  16,181 unconnected E→E pairs.
+- Code: `build_figs.py` `EXAMPLE` (by `FRONT`; L2 values kept), `l2l_data` / `tv_data` default to it;
+  `fig_tv_ei_fanin.RUNS["l1front"]`. "[L2 rate cost]" tags removed from both slides; captions name the network.
+  Checked all animation steps in light and dark.
+- Still tagged "L2 rate cost": 15, 16 (four points), 26 (task variance at the four points), 28 (lesion explainer),
+  39-42 (appendix).
+
+### 18.16 Lesions: family specificity is the wrong measure (2026-12-08; to do, not started)
+
+- **Keep:** targeted (a task's top-m neurons by task variance) vs random groups of the same size. That is the right
+  causal test.
+- **Drop or replace: family specificity.** Yang's 20 tasks are compositional and share parts: memory (Dly Go, Dly Anti,
+  Dly DM, all of Matching), strength comparison (DM, Dly DM), attend-one-modality (Ctx tasks), reversal (Anti), reaction
+  time (RT Go, RT Anti), matching. A task belongs to several "families" at once, so damage from DM's neurons on Dly DM
+  can be reuse of a shared module (Driscoll et al. 2024: lesioning a motif's cluster removes it in every task that uses
+  it), not non-specificity. The current score counts that reuse as "sharing across families".
+- **Second confound: fragile tasks.** Matching (the hardest; dmsgo was the bottleneck on core5) loses points from almost
+  every lesion row. Part shared memory, part closeness to threshold.
+- **Proposed instead:**
+  1. Per tested task, targeted damage / random-group damage on that task (removes fragility).
+  2. A hand-written component table (tasks x parts, fixed before looking at data; judgement calls to review: RT tasks
+     and memory, Ctx vs Multi). Regress each network's 20 x 20 damage matrix on the 20 x 20 shared-component matrix
+     (one coefficient per network), and report **unrelated-task damage**: damage to tasks sharing no component with the
+     lesioned task, over random-group damage. That replaces family specificity as "non-specific damage".
+  3. Do not use a data-driven task similarity (task-variance overlap): the groups are picked by task variance, so it
+     would be circular.
+- **What it changes:** "a synaptic budget shares neurons across task families" (slides 29-32) splits into reuse (extra
+  damage on component-sharing tasks: modular, compositional) vs entanglement (on unrelated tasks). The rate result
+  (less redundancy, more own-task damage at low rate) does not depend on families and stands.
+- **Cost:** targeted 20 x 20 matrices are cached (`les_*_D`); check whether random-group damage is stored per tested
+  task or only averaged. If only averaged, the random groups need a lesion-part rerun on the cluster.
+
+### 18.17 New slide 3: "Do cortical motifs emerge?" (2026-12-08, Windows)
+
+- Motivation slide after "One circuit, many tasks": the slide-2 network (now with E/I neurons) → "?" → 8 motif cards
+  (reciprocal pairs, feedforward loop, clustered triads, recurrent cycles, feedforward inhibition, E-I feedback,
+  lateral inhibition, disinhibition). Excitatory edges are arrows, inhibitory edges end in a bar.
+- Made in Figma (file Dale-RNNs, page "Talk figures"): frame `Fig_motifs_question` and its recoloured twin
+  `Fig_motifs_question_dark` (deck dark palette), exported as SVG to `assets/fig_motifs_question{,_dark}.svg`.
+  Edit the light frame, then redo the dark twin (duplicate + colour map) and export both.
+- Every slide from 3 on moved up by one; the "slide N" references in `slides.qmd` were shifted. Slide numbers in
+  §18.8-18.16 are from before this change: from 3 on add one.
+
+### 18.18 Fire together, wire together: part `hebb` results (2026-12-08, from LRZ commit b74b1bc)
+
+Part `hebb` of `front_all.py` on the 210 networks of the front (prompt: §18.14). AUC = connected (w = |W|/c > 0.01)
+vs unconnected pairs by the activity correlation of the two neurons; 0.5 = no relation. Main measure `sig_within`
+(correlation within a task over trials and time, noise-free, mean over tasks); `noise` = trial-to-trial residuals.
+Sanity checks all pass (init rebuild = `make_fresh_model` exactly; rates match the checkpoints to 1e-6; L2 tables
+unchanged).
+
+- **Control already:** E->E 0.62, E->I 0.63 (connected pairs fire together); I->E 0.34, I->I 0.33 (inhibition lands on
+  anti-correlated neurons). All p = 0.002 (500 within-E/I shuffles, the smallest possible).
+- **Set by the synaptic cost, not the rate cost** (standardised fit, R^2 ~ 0.92, b_syn ~ -0.93, b_rate ~ -0.2): with
+  the fewest synapses E->E 0.88, E->I 0.99, I->E 0.03, I->I 0.00. The share of I->E synapses onto positively
+  correlated targets falls from 0.45 to 0: inhibition is opponent, not co-tuned (IDEAS A2: no). Noise correlations
+  give the same, stronger (E->E up to 0.98).
+- **Activity beats task profiles:** E->E activity AUC 0.74 vs like-to-like profile AUC 0.63 (rho 0.98 over networks).
+  I->E is opposite: I connects to E active in the same tasks (profile AUC 0.56) but anti-correlated in time (0.27).
+- **Not shared input:** connected E pairs have *less* similar input weights (W_in cosine AUC 0.53 control, down to
+  0.25); the correlation comes through the recurrent wiring. W_out: ~0.5 or below.
+- **Weight vs connection:** among connected E->E pairs the weight barely tracks correlation (rho ~0.2, front explains
+  ~nothing); I->E: stronger synapse, more anti-correlated target (rho -0.37; noise -0.58).
+- **Reciprocity:** E pairs connected both ways are the most correlated (mean r 0.07 control, up to 0.52), one-way up to
+  0.36, unconnected ~0.
+- **Training (cause or consequence):** at init the same pairs are uncorrelated (E->E AUC 0.52, 0.48-0.59 over the
+  front). Synapses that grew most join pairs correlated after training (rho_dw 0.30) but not before (rho -0.04).
+  Correlation and wiring emerge together; a synapse itself correlates its two neurons, so this cannot separate
+  "fire together -> wire together" from the reverse. The test that would: cut single synapses in a trained network
+  and re-measure the pair's correlation (not run).
+- Deck: slides 26-27 (hover map + histograms via `l2l_front_anim.js` with `data-front="HEBB_FRONT"`, data from
+  `build_figs.py hebb_front` <- `results/cache/front_all_l1/hebb_hist.npz`; a card slide with the four checks).
+
+### 18.19 Deck reorganised into parts (2026-12-08, Windows)
+
+Intro (1-6: incl. the motif question, slide 3) | Part 1 Model and costs (7-13) | Part 2 The front (14-19) | Part 3
+Firing and wiring across the front (20-24) | Part 4 Who wires to whom: correlations and motifs (25-31: hebb, then
+the motif slides moved up from the end) | Part 5 What each neuron does: task variance (32-39: TV, like-to-like,
+groups) | Part 6 Lesions (40-45) | Thank you (46) | Appendix (47-). Each part opens with a divider slide. Only
+order changed (plus the two hebb slides); the "slide N" references in `slides.qmd` were recomputed. All slide
+numbers in §18.8-18.17 are from before this; go by title.
