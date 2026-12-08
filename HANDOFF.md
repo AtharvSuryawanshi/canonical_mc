@@ -1407,3 +1407,106 @@ the repo): `scratchpad/l1claims/claims.py`, run with `PYTHONPATH=.` from `result
   or the deck keeps the old one.
 - Checked in light and dark (17-19, 22-24, 26, 28-35): figures and colour bars right, slide 23 / 29 anims work, only
   console error the known MathJax one (18.8).
+
+### 18.12 What the rate cost does on the front (2026-12-08, Windows)
+
+**Naming from here on: "the front" = the L1 rate-cost front (`front_all_l1`); the old one is "the L2 front".** All
+numbers from `results/cache/front_all_l1/metrics_points.csv` (69 points + control, 3-network means), no new
+simulation. Scratch scripts (outside the repo): `scratchpad/l1claims/counts.py`, `ratewhat.py`, `sparse.py`,
+`sparse2.py`. "rate / syn" = standardised fit on both log costs (independent on the front, ρ −0.02); "rate thirds" =
+medians in the low / mid / high log-rate tertile. The mid rate third holds more sparse-synapse points (11 of 23), so for
+lesion damage read the fit, not the thirds.
+
+Definitions: 256 neurons (204 E, 52 I), 65,280 possible synapses; synapse = |W| / c > 0.01; **present** neuron = total
+task variance > 1% of the network's max; **firing at a moment** = r > 1% of the population's largest time-averaged rate,
+averaged over time steps, trials and tasks (`frac_active_t_*`).
+
+**Counts, control vs front** (front: median, range, Spearman with log syn / log rate):
+
+| | Control | Front | ρ syn | ρ rate |
+|---|---|---|---|---|
+| Synapses (all) | 46,955 (72%) | 3,003 (75-44,930) | +0.99 | +0.04 |
+| E→E / E→I / I→E / I→I | 29,176 / 7,835 / 7,955 / 1,990 | 1,287 / 620 / 882 / 139 | +0.98-0.99 | ~0 |
+| E present | 204 / 204 | 147 (42-204) | +0.74 | +0.51 |
+| I present | 51 / 52 | 48 (4-52) | +0.77 | +0.48 |
+| E firing at a moment | ~102 (50%) | 27 (15-82; 7-40%) | −0.06 | +0.99 |
+| I firing at a moment | ~28 (53%) | 12 (1-27) | +0.47 | +0.77 |
+| Mean rate E / I | 0.36 / 0.39 | 0.04 / 0.06 | | |
+
+- The synaptic cost sets the wiring, the rate cost sets how many E neurons fire at once; neither touches the other.
+- Neurons drop out only when both bind: E present, sparse-synapse third, low vs high rate 65 vs 122 (dense: 150-200).
+  I: 8 of 52 present and ~2 firing at a moment at sparse synapses + low rate; 42-52 present elsewhere.
+- Min task accuracy of the 3-network means runs 0.48-0.99 (some points have a network below 0.6, mostly at the sparse
+  corner).
+
+**Front vs L2 front at the same mean E rate** (overlap 0.013-0.355; fit on log rate_E, log syn, front): the front has
+0.64× as many E firing at a moment, each 1.55× faster (both t ≈ 26); population sparseness per time step +0.04;
+lifetime sparseness +0.01 (unchanged); I firing at a moment 0.56×. Per mean-E-rate third, E firing 17 → 10%, 21 → 13%,
+30 → 26% (L2 front → front). The expected L1 vs L2 difference: the same activity in fewer, harder-firing neurons.
+
+**What the rate cost does on the front** (control | rate thirds low / mid / high | fit rate, syn):
+
+| | Control | Low | Mid | High | rate | syn |
+|---|---|---|---|---|---|---|
+| E firing at a moment | 0.50 | 0.10 | 0.13 | 0.26 | +0.98 | +0.04 |
+| E active in a task (time-averaged, per task) | 0.94 | 0.48 | 0.52 | 0.78 | +0.88 | +0.41 |
+| of those, firing at a moment | 0.53 | 0.20 | 0.28 | 0.37 | +0.88 | −0.44 |
+| E used in any task | 1.00 | 0.88 | 0.92 | 1.00 | +0.65 | +0.56 |
+| E lifetime sparseness | 0.36 | 0.69 | 0.67 | 0.56 | −0.92 | −0.30 |
+| Tasks per E neuron (`tasks_E`, TV > 1%) | 5.0 | 3.3 | 3.4 | 3.7 | +0.75 | −0.01 |
+| Tasks per E neuron, strong only (TV > 5%) | 5.0 | 4.0 | 3.8 | 4.1 | +0.09 | +0.24 |
+| E clusters k / best silhouette | 7.3 / 0.20 | 12.3 / 0.28 | 12.3 / 0.26 | 10.7 / 0.21 | −0.39 / −0.82 | −0.12 / −0.39 |
+| E10 lesion own-task damage | 0.11 | 0.30 | 0.39 | 0.15 | −0.56 | −0.75 |
+| E10 other-family / random-group damage | 0.04 / 0.02 | | | | −0.39 / −0.28 | −0.86 / −0.85 |
+| E10 family specificity | 1.70 | 1.74 | 1.49 | 1.54 | −0.25 | +0.82 |
+| I2 lesion own-task damage | 0.10 | 0.18 | 0.12 | 0.11 | −0.65 | +0.47 |
+
+- **Fewer E firing at a moment comes from two sparsenesses, both set by the rate:** per task only half the E neurons
+  are on at all at low rate (78% at high, 94% control: task selectivity), and of those only 20% fire at a given moment
+  (37% at high, 53% control: sparseness in time, within the trial). Across the whole battery almost every E neuron is
+  still used (88-100%).
+- **Lower rate means less mixing, not more:** fewer tasks per E neuron, higher lifetime sparseness, more and clearer E
+  clusters (silhouette rate −0.82). Caveat: the drop in tasks per neuron is in the weakly participating neurons; the
+  strong ones (TV > 5%) stay at ~4 tasks with no rate effect. "Tasks per neuron" is breadth across tasks, not
+  nonlinear mixed selectivity (not measured).
+- **Lesions: the rate cost removes redundancy, the synaptic cost makes it modular.** At lower rate a task's top 10 E
+  neurons do more damage to their own task (rate −0.56) and somewhat more everywhere (other families −0.39, random
+  groups −0.28): each task rests on fewer neurons with fewer backups. Family specificity is set by synapses (+0.82),
+  barely by rate (−0.25). I groups of 2 also matter more at low rate (−0.65). Consistent with the rate concentration of
+  18.10 / slide 31.
+- Summary: the rate cost buys sparse, specialised, less redundant activity (in tasks and in time); the synaptic cost
+  buys modular wiring (like-to-like, family-specific lesions). On the L2 front these were mixed because the two costs
+  were correlated.
+
+### 18.13 Rate and weight distributions; new slide 19 (2026-12-08, Windows)
+
+**Slide numbers: a slide was inserted at 19, so every slide from the old 19 on moved down by one.** Numbers in
+18.8-18.12 are the old ones (old 19 = now 20, ..., old 35 = now 36; tagged appendix now 39-42). The "slide N"
+references inside `slides.qmd` were updated.
+
+**New slide 19, "Trends across the front: rates and synaptic weights"** (`dist_front_anim.js`, data
+`assets/dist_front_data.js` from `build_figs.py dist_front`). Left: the front, coloured by the Gini of the E rates. Hover
+or click a point: six histograms, E and I mean rates (each neuron's mean over the 20 tasks; below 10⁻³ as a separate
+"0" bar) and |W|/c of the kept synapses (> 0.01) for E→E, E→I, I→E, I→I, the 3 networks of the point pooled (counts
+summed); grey bars = control. CSS variables only; checked in light and dark.
+Cache: `results/scripts/dist_hist_front.py` (`CMC_FRONT=l1`, no simulation, stored `mean_rate` + weights) →
+`results/cache/front_all_l1/dist_hist.npz` (small, commit it). ~15-20 min on the laptop with 6 workers, almost all of
+it loading the 210 networks.
+
+**Results** (69 points + control, 3-network means; standardised fit on both log costs, as 18.12; scratch
+`scratchpad/l1claims/dists.py`, `dists_sum.py`):
+- **Rates: the rate cost turns a narrow, uniform distribution into a wide, skewed one with a silent tail.** E,
+  control | high | low rate third: silent 0 | 0 | 12%; SD of log10 rate (active) 0.20 | 0.29 | 0.41; skew of log
+  rate −0.3 | 0.0 (log-normal) | +0.5 (heavier than log-normal); top 10% of neurons carry 19 | 27 | 42% of the
+  activity; Gini 0.24 | 0.37 | 0.57; (neuron, task) pairs near zero 9 | 30 | 60%. Sparse synapses push the same way
+  (Gini 0.65 in the sparsest third; fit Gini rate −0.74, syn −0.61). I: same trends, silent fraction set by synapses
+  (56% in the sparsest third; the I silencing of 18.10). Cortex: rates roughly log-normal over several orders of
+  magnitude (Buzsáki & Mizuseki 2014); ours span ~1.5.
+- **Weights are set by the synaptic cost alone** (fit syn ±0.8-1.0, rate ~0; exception: I→E weights more uneven at low
+  rate, −0.6). Dense networks: many weak synapses piled at the 0.01 cut plus a long tail of strong ones (top 10% of
+  E→E carry 42% of the weight; the cut hides the left side, so no log-normal claim). Sparse networks: few synapses,
+  ~10× stronger (median log10 w −0.3 vs −1.3), even among themselves (top 10% carry 29%), left-skewed.
+- **Rate vs synapses per neuron** (Spearman over present neurons): the energy-saving prediction (busy neurons have few
+  outgoing synapses) holds only weakly at dense synapses (E rate vs out-degree −0.11, vs out-strength −0.26). At
+  sparse synapses the opposite: busy E neurons have more outgoing (+0.43) and incoming (+0.61) synapses, hub-like.
+  Set by the synaptic cost (fit −0.86), not the rate.

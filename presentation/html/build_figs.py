@@ -11,6 +11,8 @@
   assets/tv_data.js       data for the task-variance explainer (tv_anim.js): two neurons of the same network
   assets/lesion_data.js   data for the lesion explainer (lesion_anim.js): rate-constraint network, seed 0
   assets/lesion_front_data.js  data for the hover-a-point lesion matrices (lesion_front_anim.js): all 98 points
+  assets/dist_front_data.js    data for the hover-a-point rate / weight histograms (dist_front_anim.js), from
+                               results/cache/front_all_l1/dist_hist.npz (results/scripts/dist_hist_front.py)
 
     python presentation/html/build_figs.py [nsga] [front] [l2l]   (cmc_env, repo root; plotly; names = only those)
     nsga: run with PYTHONHASHSEED=0 (the pymoo replay depends on the hash seed)
@@ -471,12 +473,47 @@ def l2l_front_data():
           "points, seeds per point", sorted({q['n'] for q in pts}))
 
 
+def dist_front_data():
+    """Hover-a-point rate and synaptic-weight histograms (slide "Rates and synaptic weights across the front",
+    dist_front_anim.js): for every front point (FRONT), from <cache>/dist_hist.npz (results/scripts/dist_hist_front.py),
+    the point's seeds pooled: E and I mean-rate histograms (fraction of the population's neurons, bin 0 = below 10^-3)
+    and the kept-weight histogram per type (fraction of the kept synapses of that type), in units of 1e-4; mean kept
+    synapses per network and their share of the possible ones; mean Gini of the E and I rates."""
+    import json
+    cache = REPO / {"l2": "results/cache/front_all", "l1": "results/cache/front_all_l1"}[FRONT]
+    z = np.load(cache / "dist_hist.npz")
+    key = np.array([f"{r}/{p}" for r, p in zip(z["run"], z["point"])])
+    quads = [str(q) for q in z["quads"]]
+    p = pd.read_csv(cache / "metrics_points.csv")
+    n_e, n_i = 204, 52
+    possible = {"EE": n_e * (n_e - 1), "EI": n_e * n_i, "IE": n_i * n_e, "II": n_i * (n_i - 1)}
+    frac = lambda c: np.rint(1e4 * c / max(c.sum(), 1)).astype(int).tolist()
+    pts = []
+    for r in p.itertuples():
+        m = key == f"{r.run}/{r.point}"
+        R, W, N, G = z["rate"][m].sum(0), z["w"][m].sum(0), z["n_syn"][m], z["gini"][m]
+        pt = dict(x=round(float(np.log10(r.metabolic_cost)), 4), y=round(float(np.log10(r.wiring_cost)), 4),
+                  n=int(m.sum()), name="Control" if r.point == "control" else "",
+                  rE=frac(R[0]), rI=frac(R[1]), gE=round(float(G[:, 0].mean()), 3), gI=round(float(G[:, 1].mean()), 3))
+        for k, q in enumerate(quads):
+            pt[q] = dict(h=frac(W[k]), n=round(float(N[:, k].mean()), 1), p=round(float(100 * N[:, k].mean() / possible[q]), 2))
+        pts.append(pt)
+    axes = {"l2": dict(xl=[-3.25, 0.1], yl=[-2.75, -1.2], xt=[-3, -2, -1, 0]),          # as front_map_style
+            "l1": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5])}[FRONT]
+    out = dict(rate_bins=[float(v) for v in z["rate_bins"]], w_bins=[float(v) for v in z["w_bins"]], quads=quads,
+               points=pts, **axes)
+    (OUT / "dist_front_data.js").write_text("window.DIST_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n",
+                                            encoding="utf-8")
+    print("->", OUT / "dist_front_data.js", f"{(OUT / 'dist_front_data.js').stat().st_size / 1e3:.0f} kB,", len(pts),
+          "points, seeds per point", sorted({q['n'] for q in pts}))
+
+
 def main():
     only = sys.argv[1:]
     if only:
         for name in only:
             {"nsga": nsga_data, "front": front_data, "l2l": l2l_data, "trials": trials_data, "tv": tv_data, "lesion": lesion_data,
-             "lesion_front": lesion_front_data, "l2l_front": l2l_front_data}[name]()
+             "lesion_front": lesion_front_data, "l2l_front": l2l_front_data, "dist_front": dist_front_data}[name]()
         return
     from plotly.offline import get_plotlyjs
     OUT.mkdir(exist_ok=True)
