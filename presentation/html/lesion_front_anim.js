@@ -75,11 +75,24 @@
       const cx = sx(p.x), cy = sy(p.y);
       const c = el(svg, "circle", { cx, cy, r: p.name ? 7 : 5, fill: specCol(p.fE), stroke: "var(--ink)",
                                     "stroke-width": p.name ? 1.4 : 0.6, "stroke-opacity": p.name ? 1 : 0.5 });
-      const hit = el(svg, "circle", { cx, cy, r: 9, fill: "transparent", style: "cursor: pointer" });
-      hit.addEventListener("mouseenter", () => show(i));
-      hit.addEventListener("click", () => show(i));
       return c;
     });
+
+    // anywhere over the map selects the nearest dot (no dead space between dots); off the map the choice stays
+    const PXY = D.points.map(p => [sx(p.x), sy(p.y)]), PAD = 10;
+    const area = el(svg, "rect", { x: X0 - PAD, y: Y0 - PAD, width: X1 - X0 + 2 * PAD, height: Y1 - Y0 + 2 * PAD,
+                                   fill: "transparent", style: "cursor: pointer" });
+    let near = -1;
+    const pick = e => {
+      const m = area.getScreenCTM();
+      if (!m) return;
+      const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+      let b = 0, bd = Infinity;
+      PXY.forEach(([x, y], i) => { const d = (x - q.x) ** 2 + (y - q.y) ** 2; if (d < bd) { bd = d; b = i; } });
+      if (b !== near) { near = b; show(b); }
+    };
+    area.addEventListener("pointermove", pick);
+    area.addEventListener("pointerdown", pick);
 
     // ------------------------------------------------------------ right: the two matrices of the chosen point
     const head = txt(svg, 852, 30, "", { "text-anchor": "middle", "font-size": 16, fill: "var(--ink)", "font-weight": 600 });

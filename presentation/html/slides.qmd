@@ -517,6 +517,17 @@ to 0.88), <span class="I">I</span> synapses neurons that fire in opposition (<sp
 
 [Correlation of two neurons' rates within a task (noise-free, mean over tasks); connected: $|W_{ij}|/c_j > 0.01$; mean of 3 networks; shuffle p = 0.002 (control). Hover a point.]{.cite-line}
 
+## Fire together, wire together: all four connection types
+
+![](assets/hebb_front_map_l1.svg){.fig style="height:470px"}
+
+::: take
+Every <span class="E">E</span> synapse type joins neurons that fire together, every <span class="I">I</span> type
+neurons that fire in opposition, and both rules get stricter as synapses get scarcer.
+:::
+
+[AUC = P(connected pair more correlated than unconnected pair); 0.5 = no relation. Mean of 3 networks per point.]{.cite-line}
+
 ## Fire together, wire together: cause or consequence?
 
 ::: {.grid2 style="margin-top:14px;font-size:21px"}
@@ -748,7 +759,7 @@ Like-to-like grows as synaptic cost falls, for every connection type (<span clas
 <div class="anim-svg"></div>
 :::
 
-[Each point: similarity of the task-variance profiles (slide 34) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 3 networks; AUC as on slide 35. Hover or click a point.]{.cite-line}
+[Each point: similarity of the task-variance profiles (slide 35) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 3 networks; AUC as on slide 36. Hover or click a point.]{.cite-line}
 
 ## Like-to-like connectivity: the strongest synapses only
 
@@ -783,7 +794,7 @@ groups. A synaptic budget alone leaves them as broad as control (4.7).
 ::: {style="width:27%;margin-top:30px"}
 ::: {.card .defs}
 [Method]{.kicker}
-<p>Profile: normalized task variance over the 20 tasks (slide 33).</p>
+<p>Profile: normalized task variance over the 20 tasks (slide 34).</p>
 <p>Groups: k-means on the profiles, <span class="E">E</span> and <span class="I">I</span> separately, $k = 3$ to $20$.</p>
 $$s = \frac{b - a}{\max(a, b)}$$
 <p>$a$: mean distance to its own group, $b$: to the nearest other group; averaged over neurons, then over $k = 3$–$20$.</p>
@@ -833,7 +844,7 @@ groups: Prince et al. 2024.]{.cite-line}
 ::: {.card .defs}
 [Method]{.kicker}
 <p>Per task: the top 5% of <span class="E">E</span> (10 of 204) or 4% of <span class="I">I</span> (2 of 52) by task
-variance, mean-clamped (slide 41).</p>
+variance, mean-clamped (slide 42).</p>
 <p>Family specificity = mean accuracy loss on the other tasks of the group's family ÷ on the other families, averaged
 over the 20 groups. 1× = the loss spreads evenly.</p>
 <p>Dot: one point of the front, mean over 3 seeds (70 points, 210 networks).</p>
@@ -860,7 +871,7 @@ rate (−0.41). Note the different colour scales.
 <div class="anim-svg"></div>
 :::
 
-[Each point: its 20 × 20 lesion matrix (slide 41), mean over 3 networks. Groups: top 5% of
+[Each point: its 20 × 20 lesion matrix (slide 42), mean over 3 networks. Groups: top 5% of
 <span class="E">E</span> (10) or 4% of <span class="I">I</span> (2) by task variance per task, mean-clamped. Losses only.
 Hover or click a point.]{.cite-line}
 
@@ -886,7 +897,7 @@ alone explains the damage.</p>
 ::: take
 Same wiring, no task role: no worse than random. Task-picked neurons hurt other families +10.5 points in sparse
 networks (+3.3 in dense): under a synaptic budget, neurons are shared across families. Family-specific groups need dense synapses
-(slide 42).
+(slide 43).
 :::
 
 [Damage = accuracy loss in % points, mean-clamped, E groups of 10; dot = one front point, mean over 3 networks.
@@ -899,7 +910,7 @@ networks (+3.3 in dense): under a synaptic budget, neurons are shared across fam
 ::: {.card .defs}
 [Same synaptic cost, different rate]{.kicker}
 <p>Front points in three slices of synaptic cost; each slice split into its lower- and higher-rate half.</p>
-<p><b>Extra damage</b>: task-picked minus weight-matched (slide 44), on the picked task's
+<p><b>Extra damage</b>: task-picked minus weight-matched (slide 45), on the picked task's
 <span class="E">own family</span> and on the other families.</p>
 <p>A rate budget keeps most neurons active but makes them fire sparsely; strong task modulation sits in fewer neurons.</p>
 :::
@@ -912,7 +923,7 @@ networks (+3.3 in dense): under a synaptic budget, neurons are shared across fam
 ::: take
 At a lower rate, clamping a task's top 10 costs much more beyond equally wired neurons: own family +5 to +11 points,
 other families +2 to +5. Task information is concentrated in fewer neurons. Whether the damage stays in the family is
-set by the synaptic budget (slide 44).
+set by the synaptic budget (slide 45).
 :::
 
 [% points, mean-clamped, E groups of 10; dot = one front point (3 networks). Controls alone: under 1 point of rate

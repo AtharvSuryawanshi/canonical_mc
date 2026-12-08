@@ -22,6 +22,9 @@ html.dark {
   --control: #b0b0b5; --rate: #ff5c5c; --syn: #5aa9e6; --both: #4cd964;
   --les: #F5A23A; --loss: #ff5a52; --front: #3ddc84;
 }
+/* hover maps (l2l_front_anim.js): diverging colour carried as --cl (light) / --cd (dark) on each element */
+.mapcol { fill: var(--cl); }
+html.dark .mapcol { fill: var(--cd); }
 html.dark body, html.dark .reveal-viewport { background: var(--bg); }
 html.dark .reveal img:not(.only-dark):not(.no-tile) { background: #ffffff; border-radius: 10px; padding: 6px; }
 html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: none !important; }

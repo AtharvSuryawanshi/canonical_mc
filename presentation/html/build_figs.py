@@ -490,7 +490,8 @@ def hebb_front_data():
     task (sig_within of front_all.py part hebb, mean over tasks) for connected and unconnected pairs, from
     <cache>/hebb_hist.npz (results/scripts/hebb_hist_front.py)."""
     l2l_front_data("hebb_hist.npz", ("hist_sig_within", "n_sig_within", "auc_sig_within"), "HEBB_FRONT",
-                   "hebb_front_data.js", dict(xlab="activity correlation within a task", amin=0.5, amax=0.9))
+                   "hebb_front_data.js", dict(xlab="activity correlation within a task", amin=0.0, amax=1.0,
+                        aticks=[0, 0.25, 0.5, 0.75, 1]))     # as hebb_front_map.py
 
 
 def dist_front_data():

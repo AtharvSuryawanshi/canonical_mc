@@ -9,7 +9,11 @@
   const NS = "http://www.w3.org/2000/svg";
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
   let XL, YL, XT, AMIN, AMAX;                                  // per data set: axes (log10 rate / synaptic cost), map colour range
-  const VIR = ["#440154", "#482878", "#3e4989", "#31688e", "#26828e", "#1f9e89", "#35b779", "#6ece58", "#b5de2b", "#fde725"];
+  let ATICKS;
+  // map colour: PuOr centred at 0.5 (no relation = near the background), as the matplotlib front maps (l2l_front_map.py,
+  // hebb_front_map.py); purple above 0.5, orange below. Dark mode: the same whiteness/blackness swap as talk_style._dark_cmap.
+  const PUOR = ["#7f3b08", "#b25706", "#e08214", "#fcb761", "#fee0b6", "#f6f6f7", "#d8daeb", "#b1aad1", "#8073ac", "#532687", "#2d004b"];
+  const DARKBG = [0x1c, 0x1c, 0x1e];
   const COL = { E: "var(--E)", I: "var(--I)" };
 
   function el(parent, tag, attrs, text) {
@@ -22,12 +26,19 @@
   const txt = (p, x, y, s, o) => el(p, "text", Object.assign({ x, y, "font-size": 14, fill: "var(--muted)", "font-family": FONT }, o), s);
   const set = (n, a) => { for (const k in a) n.setAttribute(k, a[k]); };
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  function viridis(t) {
-    t = Math.min(Math.max(t, 0), 1) * (VIR.length - 1);
-    const i = Math.min(Math.floor(t), VIR.length - 2), f = t - i, a = hex(VIR[i]), b = hex(VIR[i + 1]);
-    return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`;
+  function puor(t) {                                         // [r, g, b] 0..255
+    t = Math.min(Math.max(t, 0), 1) * (PUOR.length - 1);
+    const i = Math.min(Math.floor(t), PUOR.length - 2), f = t - i, a = hex(PUOR[i]), b = hex(PUOR[i + 1]);
+    return a.map((v, k) => v + (b[k] - v) * f);
   }
-  const aucCol = a => viridis((a - AMIN) / (AMAX - AMIN));
+  function darkOf(c) {
+    const x = c.map(v => v / 255), lo = Math.min(...x), hi = Math.max(...x);
+    return x.map((v, k) => (DARKBG[k] / 255 + (v - lo + (1 - hi)) * (1 - DARKBG[k] / 255)) * 255);
+  }
+  const rgb = c => `rgb(${c.map(v => Math.round(v)).join(",")})`;
+  const tOf = a => a < 0.5 ? 0.5 * (a - AMIN) / (0.5 - AMIN) : 0.5 + 0.5 * (a - 0.5) / (AMAX - 0.5);   // two-slope, centre 0.5
+  // fill via CSS (style.css .mapcol): light and dark colour carried on the element, key D switches between them
+  const aucCol = a => { const c = puor(tOf(a)); return `--cl:${rgb(c)};--cd:${rgb(darkOf(c))}`; };
   const sup = v => { const x = Math.pow(10, v); return x >= 0.1 ? x.toFixed(2) : x.toPrecision(2); };
   const minus = s => String(s).replace("-", "−");
 
@@ -35,7 +46,8 @@
     const D = window[root.dataset.front || "L2L_FRONT"];
     if (!D) return;
     XL = D.xl || [-3.25, 0.1]; YL = D.yl || [-2.75, -1.2]; XT = D.xt || [-3, -2, -1, 0];   // L1 or L2 front, else L2
-    AMIN = D.amin || 0.5; AMAX = D.amax || 0.85;                 // map colour: E->E AUC
+    AMIN = D.amin ?? 0.4; AMAX = D.amax ?? 0.85;                 // map colour: E->E AUC (default: as l2l_front_map.py)
+    ATICKS = D.aticks || [0.4, 0.5, 0.6, 0.7, 0.8];
     const svg = el(root.querySelector(".anim-svg"), "svg", { viewBox: "0 0 1240 520", width: "100%" });
     const nB = D.bins.length - 1;
 
@@ -60,9 +72,10 @@
                                                                transform: `rotate(-90 ${X0 - 50} ${(Y0 + Y1) / 2})` });
     const CBX = X1 + 14, cbH = Y1 - Y0;
     for (let k = 0; k < 40; k++) el(svg, "rect", { x: CBX, y: Y1 - (k + 1) * cbH / 40, width: 10, height: cbH / 40 + 0.5,
-                                                   fill: aucCol(AMIN + (AMAX - AMIN) * (k + 0.5) / 40) });
-    [0.5, 0.6, 0.7, 0.8, 0.9].filter(a => a <= AMAX + 1e-9).forEach(a => {
-      const y = Y1 - cbH * (a - AMIN) / (AMAX - AMIN);
+                                                   class: "mapcol", style: aucCol(k < 20 ? AMIN + (0.5 - AMIN) * (k + 0.5) / 20
+                                                                                          : 0.5 + (AMAX - 0.5) * (k - 19.5) / 20) });
+    ATICKS.filter(a => a >= AMIN - 1e-9 && a <= AMAX + 1e-9).forEach(a => {
+      const y = Y1 - cbH * tOf(a);
       el(svg, "line", { x1: CBX + 10, x2: CBX + 14, y1: y, y2: y, stroke: "var(--ax)" });
       txt(svg, CBX + 17, y + 4, a.toFixed(1), { "font-size": 12 });
     });
@@ -76,12 +89,25 @@
     const sel = el(svg, "circle", { r: 12, fill: "none", stroke: "var(--accent)", "stroke-width": 3, opacity: 0 });
     D.points.forEach((p, i) => {
       const cx = sx(p.x), cy = sy(p.y);
-      el(svg, "circle", { cx, cy, r: p.name ? 7 : 5, fill: aucCol(p.EE.auc), stroke: "var(--ink)",
+      el(svg, "circle", { cx, cy, r: p.name ? 7 : 5, class: "mapcol", style: aucCol(p.EE.auc), stroke: "var(--ink)",
                           "stroke-width": p.name ? 1.4 : 0.6, "stroke-opacity": p.name ? 1 : 0.5 });
-      const hit = el(svg, "circle", { cx, cy, r: 9, fill: "transparent", style: "cursor: pointer" });
-      hit.addEventListener("mouseenter", () => show(i));
-      hit.addEventListener("click", () => show(i));
     });
+
+    // anywhere over the map selects the nearest dot (no dead space between dots); off the map the choice stays
+    const PXY = D.points.map(p => [sx(p.x), sy(p.y)]), PAD = 10;
+    const area = el(svg, "rect", { x: X0 - PAD, y: Y0 - PAD, width: X1 - X0 + 2 * PAD, height: Y1 - Y0 + 2 * PAD,
+                                   fill: "transparent", style: "cursor: pointer" });
+    let near = -1;
+    const pick = e => {
+      const m = area.getScreenCTM();
+      if (!m) return;
+      const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+      let b = 0, bd = Infinity;
+      PXY.forEach(([x, y], i) => { const d = (x - q.x) ** 2 + (y - q.y) ** 2; if (d < bd) { bd = d; b = i; } });
+      if (b !== near) { near = b; show(b); }
+    };
+    area.addEventListener("pointermove", pick);
+    area.addEventListener("pointerdown", pick);
 
     // ------------------------------------------------------------ right: 2 x 2 histograms of the chosen point
     const head = txt(svg, 870, 26, "", { "text-anchor": "middle", "font-size": 16, fill: "var(--ink)", "font-weight": 600 });

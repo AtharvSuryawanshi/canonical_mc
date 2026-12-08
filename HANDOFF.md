@@ -168,6 +168,10 @@ File **Dale-RNNs** (`https://www.figma.com/design/X0MquCTzak5plVGUsZgnDq/Dale-RN
 - Page "Talk figures": `Fig1_intro` (detailed: 20 tasks / 5 families, kept for later), `Fig1_intro_question`
   (slide 1: Task A–D → many neurons → Shared? / Separate?), `Fig_setup` (copy of Page 1 in a frame, exported for
   the setup slide; the user has since edited small things in Figma, re-export if needed).
+- Dark twins (deck dark palette, made by duplicate + colour map, exported as SVG next to the light figure):
+  `Fig_motifs_question_dark` (slide 3) and `Fig1_intro_question_dark` (slide 2, below its light frame;
+  Okabe-Ito task colours lightened 25% toward white, greys inverted, E/I to their `--E`/`--I` dark partners)
+  -> `assets/fig1_intro_question_dark.svg`. Edit the light frame, then redo the twin.
 - Export: Figma MCP `download_assets` with `defaultFormat: pdf` → `presentation/figs/*.pdf`.
 - Style: Inter, neuron circles #D9D9D9 with black outline, Okabe–Ito colours for tasks/families.
 
@@ -1627,3 +1631,20 @@ the motif slides moved up from the end) | Part 5 What each neuron does: task var
 groups) | Part 6 Lesions (40-45) | Thank you (46) | Appendix (47-). Each part opens with a divider slide. Only
 order changed (plus the two hebb slides); the "slide N" references in `slides.qmd` were recomputed. All slide
 numbers in §18.8-18.17 are from before this; go by title.
+
+### 18.20 Hover maps, slide-2 dark twin, all four hebb types (2026-12-08, Ubuntu)
+
+- **Slide 2 dark twin:** Figma frame `Fig1_intro_question_dark` -> `assets/fig1_intro_question_dark.svg` (see §6).
+- **Hover maps select the nearest point** (`l2l_front_anim.js`, `dist_front_anim.js`, `lesion_front_anim.js`; slides
+  "Trends across the front: rates and synaptic weights", "Fire together, wire together across the front", "Like-to-like
+  histograms across the front", "Lesion matrices across the front"): one transparent rectangle over the map instead
+  of a hit circle per dot; anywhere on it picks the nearest dot, off the map the choice stays.
+- **New slide 27 "Fire together, wire together: all four connection types":** 2 x 2 map of the L1 front, activity-
+  correlation AUC (`auc_sig_within_<type>`, mean of 3 networks) per type, `results/scripts/hebb_front_map.py`
+  (`CMC_FRONT=l1`, then again with `CMC_THEME=dark`) -> `assets/hebb_front_map_l1{,_dark}.svg`. Every later slide
+  moved up by one; the "slide N" references in `slides.qmd` were shifted.
+- **One diverging colour for AUC:** PuOr centred at 0.5 (no relation = background colour, also dark), purple above,
+  orange below: the matplotlib maps and now also the hover map of `l2l_front_anim.js` (was viridis). There the
+  range comes from the data (`amin` / `amax` / `aticks`): hebb 0-1 (build_figs.py `hebb_front`), like-to-like default
+  0.4 / 0.5 / 0.85 as slide "Like-to-like connectivity across the front". Light and dark fill are carried per element
+  (`--cl` / `--cd`, CSS class `.mapcol` in style.css); the dark colour is talk_style._dark_cmap's formula.
