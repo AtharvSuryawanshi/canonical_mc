@@ -53,6 +53,24 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
           task variance, SIZES = E 10, E 20, I 2 (where the 4 points differed most); N_RAND random groups of m active
           neurons per size; family specificity (damage on the other tasks of the group's family / on other families),
           own-task, same-family, other-family and random-group damage, own / other-task ratio.
+  hebb    fire together, wire together? Active neurons, w = |W| / c and connected = w > 0.01 as part l2l. Correlation
+          matrices (Pearson, NaN for constant neurons), with the trials of part popsparse (eval seeds, batch 64,
+          noise-free, easy task, from the end of fix1): sig_pool = over all tasks and eval seeds concatenated;
+          sig_within = per task over (trial, time), then the mean over the tasks where both neurons vary; noise = per
+          task the first eval seed's batch run HEBB_K = 5 times with recurrent noise (ck noise_level, torch seed k),
+          residuals from the mean of the repeats, Pearson over (repeat, trial, time), mean over tasks as sig_within;
+          init_sig_within / init_sig_pool = the same for the initial network of the seed (_init_model: the constructor
+          without load_state_dict, compared with cmc.runner.make_fresh_model and the run's args: init_*_maxdiff). For
+          C in sig_pool, sig_within, noise, init_sig_within and each type: auc_<C>_<q> with the l2l null (units
+          shuffled within E and I, N_SHUFFLE) _null / _p; cmean / umean (connected / unconnected); rho_w (Spearman of w
+          with C over kept synapses, NaN if < 20); auctop_<C>_<1|5>_<q> (the strongest 1 / 5 % of the type, as
+          l2ltop); recip_<C>_<EE|II|EI>_<both|one|none> (mean C of reciprocal, one-way, unconnected pairs);
+          frac_pos_<C>_IE (kept I->E synapses between positively correlated neurons). Training: w_init = |W_init| / c
+          the same way; rho_dw / rho_lr (w - w_init, log10 w / w_init) over kept synapses and rho_dw_all over all pairs
+          of the type, for sig_within, noise, init_sig_within. Structure only: auc_win_<q> (cosine of W_in columns),
+          auc_wout_EE (cosine of W_out rows), same null. Checks: hebb_rate_maxrel (vs ck mean_rate), chk_<C>_asym /
+          _diag / _min / _max / _nan, init_rho vs hebb_g. Full matrices (float16, active-neuron index `units`, ntask_*
+          = tasks used per pair) in runs/hebb_mats/<run>/<point>_s<seed>.npz (not git).
 
     python results/scripts/front_all.py --parts l2l,tv,motifs --jobs 4             (CPU, here: ~1 h for all)
     python results/scripts/front_all.py --parts lesion --device cuda --jobs 4      (GPU)
@@ -107,7 +125,7 @@ elif FRONT == "l1":
 else:
     raise ValueError(f"CMC_FRONT must be 'l2' or 'l1', not {FRONT!r}")
 PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse", "l2ltop",
-         "lesionw")  # append only: index seeds rng_for
+         "lesionw", "hebb")  # append only: index seeds rng_for
 SPARSE_THR = (0.01, 0.05, 0.10)
 THRESH, N_SHUFFLE, N_PERM, N_RAND, K_MAX = 1e-2, 500, 200, 20, 20
 SIZES = (("E", 10), ("E", 20), ("I", 2))
@@ -120,6 +138,12 @@ TOP_X = ((0.005, "0p5"), (0.01, "1"), (0.02, "2"), (0.05, "5"))                 
 TOP_MIN_K = 20                                                                    # fewer strongest synapses: NaN
 MOTIFS9 = ("ee_recip", "ei_recip", "ii_recip", "ffi", "lateral", "disinh", "shared_inh", "e_fftri", "e_clust",
            "e_cycle", "loop_inh")
+HEBB_MATS = REPO / "runs/hebb_mats"                                               # part hebb: full matrices, not git
+HEBB_C = ("sig_pool", "sig_within", "noise", "init_sig_within")                   # correlations scored against W
+HEBB_DW_C = ("sig_within", "noise", "init_sig_within")                            # ... and against the weight change
+HEBB_TOP = ((0.01, "1"), (0.05, "5"))
+HEBB_K = 5                                                                        # noisy repeats per task
+HEBB_PAIRS = ("EE", "II", "EI")                                                   # reciprocity: E<->E, I<->I, E<->I
 
 
 # ------------------------------------------------------------------ networks
@@ -478,6 +502,279 @@ def part_popsparse(model, ck, rng, cfg):
     return out
 
 
+def _init_model(ck):
+    """The network of this checkpoint before training: the DaleRNN constructor from model_kwargs and the seed, without
+    load_state_dict (W_rec and W_in from numpy RandomState(seed); torch seeded first, as make_dale_model, for W_out)."""
+    from cmc.network import DaleRNN
+    c, kw = ck["config"], ck["model_kwargs"]
+    torch.manual_seed(int(kw["seed"]))
+    model = DaleRNN(c["n_input"], kw["n_neurons"], c["n_output"], alpha=c["alpha"], sigma_rec=kw["sigma_rec"],
+                    frac_e=kw["frac_e"], target_rho=kw["g"], prune_eps=kw["prune_eps"], seed=kw["seed"],
+                    w_out_init=kw["w_out_init"])
+    model.eval()
+    return model
+
+
+def _fresh_check(init, ck, path):
+    """max |difference| of the rebuilt initial W_rec / W_in / W_out from what cmc.runner.make_fresh_model builds with the
+    run's own arguments (parts/<part>_summary.json "args", as cmc.batched builds its networks), and its seed."""
+    from types import SimpleNamespace
+
+    from cmc.runner import make_fresh_model
+    from cmc.train_cog import default_config
+    run_dir = Path(path).parents[1]
+    summ = sorted(run_dir.glob("parts/*_summary.json")) + [run_dir / "summary.json"]
+    summ = [s for s in summ if s.exists()]
+    if not summ:
+        return dict(init_wrec_maxdiff=None, init_win_maxdiff=None, init_wout_maxdiff=None)
+    args = SimpleNamespace(**json.loads(summ[0].read_text())["args"])
+    seed = int(ck["seed"])
+    cfg = default_config(n_eachring=args.n_eachring, seed=seed, easy_task=True)
+    with contextlib.redirect_stdout(io.StringIO()):
+        ref = make_fresh_model(args, cfg, "cpu", seed=seed)
+    d = lambda a, b: float((a.detach() - b.detach()).abs().max())
+    return dict(init_wrec_maxdiff=d(init.effective_w_rec(), ref.effective_w_rec()), init_win_maxdiff=d(init.w_in, ref.w_in),
+                init_wout_maxdiff=d(init.w_out, ref.w_out), init_args_from=summ[0].name)
+
+
+def _corr(X):
+    """Pearson matrix of the columns of X (samples x neurons, float64), NaN rows / columns for constant neurons; also the
+    column means, the centred cross-product and which columns vary (for pooling)."""
+    mu = X.mean(0)
+    Xc = X - mu
+    M2 = Xc.T @ Xc
+    ok = X.max(0) > X.min(0)
+    sd = np.sqrt(np.diag(M2))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        R = M2 / np.outer(sd, sd)
+    R[~ok], R[:, ~ok] = np.nan, np.nan
+    return R, (len(X), mu, M2, ok)
+
+
+def _pool_corr(stats):
+    """Pearson over the concatenation of all blocks, from each block's (n, mean, centred cross-product, varies)."""
+    n = sum(s[0] for s in stats)
+    mu = sum(s[0] * s[1] for s in stats) / n
+    M2 = sum(s[2] + s[0] * np.outer(s[1] - mu, s[1] - mu) for s in stats)
+    ok = np.any([s[3] for s in stats], axis=0) | (np.ptp([s[1] for s in stats], axis=0) > 0)
+    sd = np.sqrt(np.diag(M2))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        R = M2 / np.outer(sd, sd)
+    R[~ok], R[:, ~ok] = np.nan, np.nan
+    return R
+
+
+class _MeanOverTasks:
+    """Per-task correlation matrices averaged over the tasks where both neurons vary (count kept per pair)."""
+
+    def __init__(self, n):
+        self.s, self.k = np.zeros((n, n)), np.zeros((n, n), np.int32)
+
+    def add(self, R):
+        f = np.isfinite(R)
+        self.s[f] += R[f]
+        self.k += f
+
+    def get(self):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return np.where(self.k > 0, self.s / np.maximum(self.k, 1), np.nan), self.k
+
+
+def _cos(A):
+    """Cosine similarity of the columns of A (NaN for zero columns)."""
+    nrm = np.linalg.norm(A, axis=0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        U = A / nrm
+    U[:, nrm == 0] = np.nan
+    return U.T @ U
+
+
+def _spear(x, y, n_min=20):
+    from scipy.stats import spearmanr
+    f = np.isfinite(x) & np.isfinite(y)
+    if f.sum() < n_min or np.ptp(x[f]) == 0 or np.ptp(y[f]) == 0:
+        return float("nan")
+    return float(spearmanr(x[f], y[f])[0])
+
+
+def _auc_sets(vals, sets):
+    """AUC = P(value of a pair in the set > of a pair outside it), over pairs with a finite value, for several sets."""
+    f = np.isfinite(vals)
+    r = rankdata(vals[f])
+    out = {}
+    for k, c in sets.items():
+        c = c[f]
+        n1 = int(c.sum())
+        n0 = c.size - n1
+        out[k] = np.nan if n1 == 0 or n0 == 0 else (r[c].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)
+    return out
+
+
+def part_hebb(model, ck, rng, cfg, path):
+    """Fire together, wire together? Correlations of the active neurons' activity (Pearson; NaN for constant neurons)
+    against the recurrent weights w = |W| / c (as part l2l): sig_pool (noise-free activity of all tasks and eval seeds
+    concatenated), sig_within (per task over trials x time, then the mean over the tasks where both neurons vary),
+    noise (per task the first eval seed's batch run HEBB_K times with recurrent noise, residuals from the mean over the
+    repeats, then as sig_within), init_sig_within / init_sig_pool (the initial network of the same seed). See the
+    module docstring for the metrics."""
+    from cmc.task import generate_trials
+    from cmc.train_cog import eval_config_from, trial_to_tensors
+    t0 = time.time()
+    tv, active, Wn = _base(model, ck)
+    units = np.flatnonzero(active)
+    n = len(units)
+    ut = torch.as_tensor(units)
+    isE = units < model.n_e
+    init = _init_model(ck)
+    out = dict(_fresh_check(init, ck, path), hebb_n_shuffle=N_SHUFFLE, hebb_k=HEBB_K, hebb_g=float(ck["model_kwargs"]["g"]),
+               init_rho=float(init.recurrent_spectral_radius()), final_rho=float(model.recurrent_spectral_radius()))
+    _, _, Wn0 = _base(init, ck)                                                  # |W_init| / c, diagonal 0 (same c)
+
+    # ---- activity
+    R = np.asarray(ck["mean_rate"], float)
+    within, within0, noise = _MeanOverTasks(n), _MeanOverTasks(n), _MeanOverTasks(n)
+    pool, pool0, Rsim = [], [], []
+    nl = float(ck["noise_level"])
+    for rule in ck["active_tasks"]:
+        X, X0, rate = [], [], []
+        for j, seed_k in enumerate(ck["eval_seeds"]):
+            c = eval_config_from(cfg, seed_k, easy_task=True)
+            trial = generate_trials(rule, c, EVAL_BATCH, noise_on=False)
+            x = trial_to_tensors(trial, "cpu")[0]
+            s = trial.epochs["fix1"][1]
+            h = model.simulate(x, noise_level=0.0)[0][:, s:, :]                 # (B, T, N)
+            rate.append(h.mean(dim=(0, 1)).numpy())
+            X.append(h[..., ut].reshape(-1, n).numpy())
+            X0.append(init.simulate(x, noise_level=0.0)[0][:, s:, ut].reshape(-1, n).numpy())
+            if j == 0:                                                           # noise: first eval seed's batch
+                H = []
+                for k in range(HEBB_K):
+                    torch.manual_seed(k)
+                    H.append(model.simulate(x, noise_level=nl)[0][:, s:, ut])
+                H = torch.stack(H).double()
+                Rn, _ = _corr((H - H.mean(0)).reshape(-1, n).numpy())
+                noise.add(Rn)
+        Rsim.append(np.mean(rate, axis=0))
+        for Xs, acc, pl in ((X, within, pool), (X0, within0, pool0)):
+            Rt, st = _corr(np.concatenate(Xs).astype(np.float64))
+            acc.add(Rt)
+            pl.append(st)
+    Rsim = np.array(Rsim)
+    out.update(hebb_rate_maxdiff=float(np.abs(Rsim - R).max()), hebb_rate_maxrel=float(np.abs(Rsim - R).max() / R.max()))
+    t_sim = time.time() - t0
+    M, K = {}, {}
+    M["sig_pool"], M["init_sig_pool"] = _pool_corr(pool), _pool_corr(pool0)
+    M["sig_within"], K["sig_within"] = within.get()
+    M["noise"], K["noise"] = noise.get()
+    M["init_sig_within"], K["init_sig_within"] = within0.get()
+    off = ~np.eye(n, dtype=bool)
+    for name, A in M.items():                                                    # checks, then clip rounding to [-1, 1]
+        d = np.diag(A)
+        out[f"chk_{name}_asym"] = float(np.nanmax(np.abs(A - A.T))) if np.isfinite(A).any() else float("nan")
+        out[f"chk_{name}_diag"] = float(np.nanmax(np.abs(d - 1))) if np.isfinite(d).any() else float("nan")
+        out[f"chk_{name}_min"], out[f"chk_{name}_max"] = float(np.nanmin(A[off])), float(np.nanmax(A[off]))
+        out[f"chk_{name}_nan"] = int(np.isnan(A[off]).sum())
+        M[name] = np.clip(A, -1, 1)
+    for name, k in K.items():
+        out[f"hebb_ntask_mean_{name}"] = float(k[off].mean())
+
+    # ---- weights, structure
+    W, W0 = Wn[np.ix_(units, units)], Wn0[np.ix_(units, units)]
+    C = W > THRESH
+    pop = lambda c: isE if c == "E" else ~isE
+    masks = {q: off & np.outer(pop(q[0]), pop(q[1])) for q in QUADS}
+    S = {c: M[c] for c in HEBB_C}
+    S["win"] = _cos(model.w_in.detach().numpy().astype(np.float64)[:, units])
+    Eo = np.full((n, n), np.nan)
+    eu = np.flatnonzero(isE)
+    Eo[np.ix_(eu, eu)] = _cos(model.w_out.detach().numpy().astype(np.float64)[units[eu]].T)   # W_out rows (E only)
+    S["wout"] = Eo
+    sets = {}                                                                    # (measure, quad) -> {set: bool}
+    for q, mk in masks.items():
+        w = W[mk]
+        n_pairs, n_kept = w.size, int((w > THRESH).sum())
+        order = np.argsort(-w, kind="stable")
+        tops = {}
+        for x, tag in HEBB_TOP:
+            k = int(round(x * n_pairs))
+            out[f"hebbtop_{tag}_{q}_k"] = k
+            if TOP_MIN_K <= k <= n_kept:
+                c = np.zeros(n_pairs, bool)
+                c[order[:k]] = True
+                tops[tag] = c
+        for name in HEBB_C:
+            sets[name, q] = {"conn": C[mk], **tops}
+        sets["win", q] = {"conn": C[mk]}
+    sets["wout", "EE"] = {"conn": C[masks["EE"]]}
+    obs = {key: _auc_sets(S[key[0]][masks[key[1]]], st) for key, st in sets.items()}
+    iE, iI = np.flatnonzero(isE), np.flatnonzero(~isE)
+    null = {key: {s: [] for s in st} for key, st in sets.items()}
+    for _ in range(N_SHUFFLE):
+        perm = np.arange(n)
+        perm[iE], perm[iI] = rng.permutation(iE), rng.permutation(iI)
+        for name in S:
+            Sp = S[name][np.ix_(perm, perm)]
+            for q, mk in masks.items():
+                if (name, q) in sets:
+                    for s, v in _auc_sets(Sp[mk], sets[name, q]).items():
+                        null[name, q][s].append(v)
+    for (name, q), st in sets.items():
+        for s in st:
+            key = f"auc_{name}_{q}" if s == "conn" else f"auctop_{name}_{s}_{q}"
+            o, nul = obs[name, q][s], np.array(null[name, q][s], float)
+            out[key] = float(o)
+            out[f"{key}_null"] = float(np.nanmean(nul)) if np.isfinite(nul).any() else float("nan")
+            out[f"{key}_p"] = (float((np.sum(np.abs(nul - 0.5) >= abs(o - 0.5)) + 1) / (len(nul) + 1))
+                               if np.isfinite(o) else float("nan"))
+        for x, tag in HEBB_TOP:                                                   # invalid top-x: NaN, as l2ltop
+            if name in HEBB_C and tag not in st:
+                key = f"auctop_{name}_{tag}_{q}"
+                out[key] = out[f"{key}_null"] = out[f"{key}_p"] = float("nan")
+    t_null = time.time() - t0 - t_sim
+
+    # ---- means, rank correlations, reciprocity, co-tuned inhibition
+    for q, mk in masks.items():
+        kept = C[mk]
+        out[f"hebb_n_conn_{q}"], out[f"hebb_n_pairs_{q}"] = int(kept.sum()), int(mk.sum())
+        for name in HEBB_C:
+            v = S[name][mk]
+            out[f"cmean_{name}_{q}"] = float(np.nanmean(v[kept])) if np.isfinite(v[kept]).any() else float("nan")
+            out[f"umean_{name}_{q}"] = float(np.nanmean(v[~kept])) if np.isfinite(v[~kept]).any() else float("nan")
+            out[f"rho_w_{name}_{q}"] = _spear(W[mk][kept], v[kept])
+        w, w0 = W[mk], W0[mk]
+        dw = w - w0
+        with np.errstate(divide="ignore", invalid="ignore"):
+            lr = np.log10(w / w0)
+        out[f"dw_frac_grew_{q}"] = float((dw[kept] > 0).mean()) if kept.any() else float("nan")
+        out[f"dw_med_lr_{q}"] = float(np.median(lr[kept])) if kept.any() else float("nan")
+        out[f"w_init_mean_{q}"], out[f"w_final_mean_{q}"] = float(w0.mean()), float(w.mean())
+        for name in HEBB_DW_C:
+            v = S[name][mk]
+            out[f"rho_dw_{name}_{q}"] = _spear(dw[kept], v[kept])
+            out[f"rho_lr_{name}_{q}"] = _spear(lr[kept], v[kept])
+            out[f"rho_dw_all_{name}_{q}"] = _spear(dw, v)
+    for name in HEBB_C:
+        v = S[name][masks["IE"]][C[masks["IE"]]]
+        v = v[np.isfinite(v)]
+        out[f"frac_pos_{name}_IE"] = float((v > 0).mean()) if v.size else float("nan")
+    for pr in HEBB_PAIRS:
+        a, b = (iE, iE) if pr == "EE" else (iI, iI) if pr == "II" else (iE, iI)
+        A, B = np.meshgrid(a, b, indexing="ij")
+        keep = (A < B) if pr != "EI" else np.ones(A.shape, bool)                 # unordered pairs once
+        A, B = A[keep], B[keep]
+        fw, bw = C[A, B], C[B, A]
+        groups = {"both": fw & bw, "one": fw ^ bw, "none": ~fw & ~bw}
+        for g, m in groups.items():
+            out[f"hebb_nrecip_{pr}_{g}"] = int(m.sum())
+            for name in HEBB_C:
+                v = S[name][A, B][m]
+                out[f"recip_{name}_{pr}_{g}"] = (float(np.nanmean(v)) if v.size and np.isfinite(v).any()
+                                                 else float("nan"))
+    out.update(hebb_t_sim=t_sim, hebb_t_null=t_null, hebb_t_total=time.time() - t0)
+
+    return out, dict(units=units.astype(np.int16), n_e=model.n_e, mats=M, counts=K)
+
+
 def part_lesion(model, ck, rng, cfg, device):
     from lesion_taskgroups import family_scores, lesion_changes, summary
     tv, active, _ = _base(model, ck)
@@ -541,7 +838,7 @@ def part_lesionw(model, ck, rng, cfg, device):
 
 # ------------------------------------------------------------------ running
 
-FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9", "l2ltop"}
+FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9", "l2ltop", "hebb"}
 
 
 def fast_model(path):
@@ -586,6 +883,13 @@ def work(args):
                 res = part_lesionw(model, ck, rng, cfg, device)
             elif part == "popsparse":
                 res = part_popsparse(model, ck, rng, cfg)
+            elif part == "hebb":
+                res, mats = part_hebb(model, ck, rng, cfg, row["path"])
+                mf = HEBB_MATS / row["run"] / f"{row['point']}_s{row['seed']}.npz"
+                mf.parent.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(mf, units=mats["units"], n_e=mats["n_e"],
+                                    **{k: v.astype(np.float16) for k, v in mats["mats"].items()},
+                                    **{f"ntask_{k}": v.astype(np.uint8) for k, v in mats["counts"].items()})
             else:
                 res = {"l2l": part_l2l, "tv": part_tv, "motifs": part_motifs, "sparse": part_sparse,
                        "motifs9": part_motifs9, "weights": part_weights, "l2ltop": part_l2ltop}[part](model, ck, rng)
@@ -682,7 +986,8 @@ def aggregate(figs=True):
     pts.columns = [f"{a}" if b == "mean" else f"{a}_sd" for a, b in pts.columns]
     pts = pts.reset_index()
     pts["n"] = d.groupby(["run", "point"]).size().values
-    counted = [c for c in num if c.startswith("auctop_") and c.count("_") == 2]              # NaN by design
+    counted = [c for c in num if c.startswith("auctop_") and c.split("_")[-1] in QUADS]   # NaN by design (l2ltop,
+                                                                                              # hebb); same set for l2
     cnt = d.groupby(["run", "point"])[counted].count().add_suffix("_n").reset_index()   # valid networks per point
     pts = pts.merge(cnt, on=["run", "point"], how="left")
     if FRONT == "l1":
