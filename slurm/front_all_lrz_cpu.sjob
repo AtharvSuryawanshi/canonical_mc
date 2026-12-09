@@ -9,6 +9,8 @@
 # Measured 2026-12-03: weights ~0.5 s, popsparse ~30 CPU-s per network; all 490 in ~10 min with 4 x 16 CPUs.
 #   sbatch --array=0-3 slurm/front_all_lrz_cpu.sjob --front=l1 --n-shards 4 --parts hebb   (part hebb, L1 front)
 # Measured 2026-12-08: hebb 40-90 s per network on 2 threads, 1.3 GB per worker (8 workers x 2 threads per task).
+#   sbatch --array=0 slurm/front_all_lrz_cpu.sjob --front=l1 --n-shards 1 --parts motifs9d   (part motifs9d, L1 front)
+# Measured 2026-12-09: motifs9d median 1.6 s, max 4.9 s per network (pure Python, 100 samples); all 210 in 73 s (1 x 16 CPUs).
 # Limits: QOS cpu, at most 2 days and 10 running jobs per user. Then: python results/scripts/front_all.py --aggregate
 
 #SBATCH -J cmc_front_cpu

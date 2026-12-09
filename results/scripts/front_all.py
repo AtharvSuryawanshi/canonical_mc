@@ -24,6 +24,17 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
           plus E cycle and inhibition onto sender. All neurons, M[pre, post] = |W| / c; counted (M > 0.01) and
           weighted (M), each a sum of edge products; null: per target, E senders shuffled among E and I senders among
           I (N_SHUF9); observed, null mean, ratio = observed / null mean, p_up = fraction of shuffles >= observed.
+  motifs9d motifs9's 11 motifs (same matrices, counts and observed values) against a degree-preserving null: directed
+          Maslov-Sneppen edge swaps (a->b, c->d -> a->d, c->b; no duplicates, no self-connections) on the counted
+          edges, separately in the blocks EE, EI, IE, II, so every neuron keeps its in- and out-degree per block
+          (isolated neurons stay isolated). Weighted: an edge's weight stays with its sender, the sub-threshold value
+          it lands on moves to the vacated place, so each row's weights per block are permuted (out-strength kept,
+          in-strength not); same swap sequence as counted. Chain per block: burn-in 10 |E_block| attempts, a sample
+          every |E_block| attempts, N_SHUF9D samples; degrees and out-strengths asserted for every sample. m9d_<kind>_<k>
+          (ratio, NaN if the null mean is 0), _obs, _null, _null_sd, _pup, _pdown; m9d_nedges / _accept / _changed
+          (edges of the observed not in the last sample) per block; m9d_t. Under this null counted disinh and
+          shared_inh (and weighted shared_inh) are fixed by the degrees (ratio exactly 1), counted lateral differs
+          only through E<->I reciprocal pairs.
   weights connection sparsity and E/I balance, no simulation. w = |W| / c (as the synaptic cost and the 0.01 threshold),
           diagonal ignored; per block EE, EI, IE, II (pre -> post) and ALL: p = fraction of possible synapses with
           w > 0.01, S_kept = sum of w over those, pr_all = (sum w)^2 / (N sum w^2) over all N possible synapses,
@@ -75,6 +86,7 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
     python results/scripts/front_all.py --parts l2l,tv,motifs --jobs 4             (CPU, here: ~1 h for all)
     python results/scripts/front_all.py --parts lesion --device cuda --jobs 4      (GPU)
     python results/scripts/front_all.py --parts motifs9 --jobs 4                   (CPU only, ~2 s per network)
+    python results/scripts/front_all.py --parts motifs9d --jobs 4                  (CPU only, ~1.6 s per network)
     python results/scripts/front_all.py --shard 3 --n-shards 16 ...                (one Slurm array task)
     python results/scripts/front_all.py --aggregate                                (tables + figures)
     python results/scripts/front_all.py --aggregate --no-figs                      (tables only: clusters)
@@ -125,7 +137,7 @@ elif FRONT == "l1":
 else:
     raise ValueError(f"CMC_FRONT must be 'l2' or 'l1', not {FRONT!r}")
 PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse", "l2ltop",
-         "lesionw", "hebb")  # append only: index seeds rng_for
+         "lesionw", "hebb", "motifs9d")  # append only: index seeds rng_for
 SPARSE_THR = (0.01, 0.05, 0.10)
 THRESH, N_SHUFFLE, N_PERM, N_RAND, K_MAX = 1e-2, 500, 200, 20, 20
 SIZES = (("E", 10), ("E", 20), ("I", 2))
@@ -134,6 +146,7 @@ QUADS = ("EE", "EI", "IE", "II")
 TRIADS = ("030T", "030C", "120", "210", "300")
 EVAL_BATCH = 64                                                                   # eval_batch_size of all 3 runs
 N_SHUF9 = 100                                                                     # as motif_typed.NPERM (slides)
+N_SHUF9D = 100                                                                    # part motifs9d: null samples
 TOP_X = ((0.005, "0p5"), (0.01, "1"), (0.02, "2"), (0.05, "5"))                  # part l2ltop: top x% per type
 TOP_MIN_K = 20                                                                    # fewer strongest synapses: NaN
 MOTIFS9 = ("ee_recip", "ei_recip", "ii_recip", "ffi", "lateral", "disinh", "shared_inh", "e_fftri", "e_clust",
@@ -371,6 +384,114 @@ def part_motifs9(model, ck, rng):
             out[f"m9_{kind}_{k}_null"] = float(nk.mean())
             out[f"m9_{kind}_{k}"] = float(obs[k] / max(nk.mean(), 1e-12))
             out[f"m9_{kind}_{k}_pup"] = float((nk >= obs[k]).mean())
+    return out
+
+
+def ms_null(C, Wn, ne, rng, n_samp=N_SHUF9D, burn=10, space=1, check=True):
+    """Degree-preserving null of part motifs9d: directed Maslov-Sneppen edge swaps on the counted edges (C[pre, post]),
+    separately in the blocks EE, EI, IE, II (rows = senders of the block's presynaptic type, columns = receivers of
+    its postsynaptic type). A swap picks two edges a->b, c->d of one block and rewires them to a->d, c->b; rejected if
+    a->d or c->b exists already or (EE, II) is a self-connection. Every neuron keeps, per block, its out-degree (to
+    that type) and in-degree (from that type). Weighted null, the same swap sequence: each edge keeps its weight with
+    its SENDER (a keeps w_ab on a->d); Wn is dense (softplus weights, none exactly 0), so the sub-threshold value that
+    sat on a->d moves to the vacated a->b (likewise c->d <-> c->b). Each row's weights per block are thus only permuted
+    (out-strength kept exactly, kept edges stay kept), the in-strength is not kept. Chain per block: burn * |E_block|
+    attempts, then a sample every space * |E_block| attempts, n_samp samples. Blocks with < 2 edges: no swaps (null =
+    observed). check: assert per sample and block every neuron's in- and out-degree and out-strength (1e-12).
+    Returns [(counted, weighted) null matrix per sample], stats per block."""
+    n = C.shape[0]
+    blocks = {"EE": (0, ne, 0, ne), "EI": (0, ne, ne, n), "IE": (ne, n, 0, ne), "II": (ne, n, ne, n)}
+    st, chains = {}, {}
+    for q, (r0, r1, c0, c1) in blocks.items():
+        A = C[r0:r1, c0:c1]
+        src, dst = (x.tolist() for x in np.nonzero(A))
+        chains[q] = dict(A=A.tolist(), W=Wn[r0:r1, c0:c1].astype(np.float64).tolist(), src=src, dst=dst,
+                         sq=q in ("EE", "II"), acc=0, att=0)
+        st[f"m9d_nedges_{q}"] = len(src)
+
+    def run(q, n_att):
+        ch = chains[q]
+        A, W, src, dst, sq = ch["A"], ch["W"], ch["src"], ch["dst"], ch["sq"]
+        m = len(src)
+        if m < 2 or n_att == 0:
+            return
+        acc = 0
+        for i, j in zip(rng.integers(0, m, n_att).tolist(), rng.integers(0, m - 1, n_att).tolist()):
+            if j >= i:
+                j += 1                                            # j != i
+            a, b, c, d = src[i], dst[i], src[j], dst[j]
+            if sq and (a == d or c == b):
+                continue
+            Aa, Ac = A[a], A[c]
+            if Aa[d] or Ac[b]:                                    # also covers a == c and b == d
+                continue
+            Aa[b] = False; Ac[d] = False; Aa[d] = True; Ac[b] = True
+            Wa, Wc = W[a], W[c]
+            Wa[b], Wa[d] = Wa[d], Wa[b]
+            Wc[d], Wc[b] = Wc[b], Wc[d]
+            dst[i], dst[j] = d, b
+            acc += 1
+        ch["acc"] += acc
+        ch["att"] += n_att
+
+    Co, Wo = C.astype(float), Wn.astype(np.float64)
+
+    def sample():
+        Cn, Wnull = np.zeros((n, n)), np.zeros((n, n))
+        for q, (r0, r1, c0, c1) in blocks.items():
+            Cn[r0:r1, c0:c1] = chains[q]["A"]
+            Wnull[r0:r1, c0:c1] = chains[q]["W"]
+        if check:
+            for q, (r0, r1, c0, c1) in blocks.items():
+                o, x = Co[r0:r1, c0:c1], Cn[r0:r1, c0:c1]
+                assert (o.sum(0) == x.sum(0)).all() and (o.sum(1) == x.sum(1)).all(), f"degrees changed in {q}"
+                assert ((Wnull[r0:r1, c0:c1] > THRESH) == (x > 0)).all(), f"weights out of sync in {q}"
+                assert np.abs(Wo[r0:r1, c0:c1].sum(1) - Wnull[r0:r1, c0:c1].sum(1)).max() <= 1e-12, \
+                    f"out-strength changed in {q}"
+                dg = np.array(chains[q]["dst"], int)
+                assert len(set(zip(chains[q]["src"], dg.tolist()))) == len(dg) and x[np.array(chains[q]["src"], int), dg].all()
+            assert np.diag(Cn).sum() == 0 and np.diag(Wnull).sum() == 0
+        return Cn, Wnull
+
+    out = []
+    for q in blocks:
+        run(q, burn * st[f"m9d_nedges_{q}"])
+    for _ in range(n_samp):
+        for q in blocks:
+            run(q, space * st[f"m9d_nedges_{q}"])
+        out.append(sample())
+    for q, (r0, r1, c0, c1) in blocks.items():
+        ch, m = chains[q], st[f"m9d_nedges_{q}"]
+        st[f"m9d_accept_{q}"] = float(ch["acc"] / ch["att"]) if ch["att"] else float("nan")
+        st[f"m9d_changed_{q}"] = float((C[r0:r1, c0:c1] & ~np.array(ch["A"], bool)).sum() / m) if m else float("nan")
+    return out, st
+
+
+def part_motifs9d(model, ck, rng, burn=10, space=1):
+    """motifs9's 11 typed motifs against the degree-preserving null of ms_null (in- and out-degree of every neuron
+    kept per block EE, EI, IE, II; weighted: weights stay with their sender). Same matrices and counts as part
+    motifs9 (so m9d_*_obs == m9_*_obs); ratio = observed / null mean (NaN when the null mean is 0), pup / pdown =
+    fraction of samples >= / <= observed, null_sd; per block the edge number, swap acceptance and the fraction of
+    observed edges not present in the last sample (how far the chain moved)."""
+    from motif_typed import counts
+    t0 = time.time()
+    _, _, Wn = _base(model, ck)
+    ne = model.n_e
+    C = Wn > THRESH
+    samples, out = ms_null(C, Wn, ne, rng, burn=burn, space=space)
+    for kind, M, i in (("count", C.astype(float), 0), ("weighted", Wn, 1)):
+        obs = counts(M, ne, False)
+        null = [counts(s[i], ne, False) for s in samples]
+        for k in MOTIFS9:
+            nk = np.array([x[k] for x in null])
+            mu = nk.mean()
+            out[f"m9d_{kind}_{k}_obs"] = float(obs[k])
+            out[f"m9d_{kind}_{k}_null"] = float(mu)
+            out[f"m9d_{kind}_{k}_null_sd"] = float(nk.std())
+            out[f"m9d_{kind}_{k}"] = float(obs[k] / mu) if mu > 0 else float("nan")
+            out[f"m9d_{kind}_{k}_pup"] = float((nk >= obs[k]).mean())
+            out[f"m9d_{kind}_{k}_pdown"] = float((nk <= obs[k]).mean())
+    out["m9d_t"] = time.time() - t0
     return out
 
 
@@ -838,7 +959,7 @@ def part_lesionw(model, ck, rng, cfg, device):
 
 # ------------------------------------------------------------------ running
 
-FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9", "l2ltop", "hebb"}
+FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9", "l2ltop", "hebb", "motifs9d"}
 
 
 def fast_model(path):
@@ -892,7 +1013,8 @@ def work(args):
                                     **{f"ntask_{k}": v.astype(np.uint8) for k, v in mats["counts"].items()})
             else:
                 res = {"l2l": part_l2l, "tv": part_tv, "motifs": part_motifs, "sparse": part_sparse,
-                       "motifs9": part_motifs9, "weights": part_weights, "l2ltop": part_l2ltop}[part](model, ck, rng)
+                       "motifs9": part_motifs9, "weights": part_weights, "l2ltop": part_l2ltop,
+                       "motifs9d": part_motifs9d}[part](model, ck, rng)
         f = cache_file(row["run"], row["point"], row["seed"], part)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(dict(run=row["run"], point=row["point"], seed=int(row["seed"]), **res)))
@@ -966,6 +1088,8 @@ METRICS = {
                    "frac_active_I5", "life_sparse_I5", "tasks_tv10_I"],
     "motifs9 counted": [f"m9_count_{k}" for k in MOTIFS9[:9]],
     "motifs9 weighted": [f"m9_weighted_{k}" for k in MOTIFS9[:9]],
+    "motifs9d counted": [f"m9d_count_{k}" for k in MOTIFS9[:9]],
+    "motifs9d weighted": [f"m9d_weighted_{k}" for k in MOTIFS9[:9]],
     "lesions": ["les_E10_fam", "les_E20_fam", "les_I2_fam", "les_E10_other", "les_E20_own", "les_I2_own"],
 }
 
