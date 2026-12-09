@@ -1658,3 +1658,63 @@ numbers in §18.8-18.17 are from before this; go by title.
   changes which pairs are wired); I->E strongest 1% ~0.2 at every density (the constraint removes the weak synapses).
   Open: in sparse networks each synapse is a larger share of its target's input, so it drives the correlation more;
   only cutting single synapses separates that.
+
+### 18.20 Motifs against a degree-preserving null: part `motifs9d` (2026-12-09, from LRZ commit e03792c)
+
+**Why.** The motif null of part `motifs9` (and of the motif slides until now) shuffles each neuron's senders, within E
+and within I: it keeps every neuron's in-degree per type but not its out-degree. On the sparse front a few busy neurons
+send to many others (§18.13), and any motif through such a hub then looks over-represented.
+
+**The new null (part `motifs9d`, `front_all.ms_null`).** Notation: a_ij = 1 if j -> i (|W_ij| / c_j > 0.01), weighted
+w_ij = |W_ij| / c_j. Directed Maslov-Sneppen swaps, separately in each block X -> Y (EE, EI, IE, II): pick two edges
+a -> b and c -> d of the block and cross them,
+
+    a_ba = a_dc = 1   ->   a_da = a_bc = 1,  a_ba = a_dc = 0,
+
+rejected if a -> d or c -> b already exists or is a self-connection. Every neuron keeps, per block,
+k_in^X(i) = sum_{j in X} a_ij and k_out^Y(j) = sum_{i in Y} a_ij. Weighted: the same swaps, each edge keeps its weight
+with its sender (W is dense, so the sub-threshold value on a -> d moves to the vacated a -> b): each sender's weights
+per block are permuted, out-strength kept exactly, in-strength not. Chain per block: burn-in 10 |E| attempts, then a
+sample every |E| attempts, 100 samples. ratio = N_obs / <N_null>, p_up = P(N_null >= N_obs), p_down likewise.
+Degrees / out-strengths asserted in every sample of all 210 networks; acceptance median EE 0.87, EI 0.80, IE 0.77,
+II 0.70; mixing checked with 2x burn-in and 3x spacing (differences <= 0.3 null SD, one rare-event exception).
+
+**Three motifs are fixed by the degrees** (u: I neuron; N_EI: reciprocal E<->I pairs):
+
+    N_shared  = sum_u C(k_out^E(u), 2)                 (one I onto two E)
+    N_disinh  = sum_u k_in^I(u) * k_out^E(u)           (I -> I -> E)
+    N_lateral = sum_u k_in^E(u) * k_out^E(u) - N_EI    (E -> I -> E', E' != E)
+
+so counted shared inhibition and disinhibition have ratio exactly 1 (null SD 0), lateral 1.00 (only via N_EI).
+Weighted shared inhibition is also fixed (out-strength). Their 3-7x under the old shuffle (§18.8 maps) were hub
+neurons, not wiring structure.
+
+**Results** (point = geometric mean of 3 networks, ratio clipped 0.1-10x; points with < 5 observed and expected left out;
+counted / weighted; control ~1x for every motif):
+
+| motif | old shuffle, max | degree null: median, max | networks p < 0.05 | driven by |
+|---|---|---|---|---|
+| E<->E reciprocal | 10x (limit) | 1.6 / 2.4, 7.8 / 8.7 | 91% above | synaptic cost (rho -0.95) |
+| I<->I reciprocal | ~6x | 1.5 / 1.7, 6.3 / 4.8 | 69% above | synaptic cost |
+| E<->I reciprocal | 0.15x | 0.68 / 0.79, down to 0.1 | 63% below | synaptic cost (rho +0.88) |
+| feedforward inhibition | 0.1x | 0.82 / 0.73, down to 0.1 | 70% below | synaptic cost |
+| inhibition onto the sender (E1->E2->I->E1) | - | 0.91 / 0.96, down to 0.1 | 67% below | synaptic cost |
+| lateral / disinh / shared inhibition | 3-7x | 1 (fixed by degrees) | - | - |
+| E feedforward triangle | 6x / 8x | 1.3 / 1.6, 3.3 / 5.9 | 79% above | synaptic cost (weaker) |
+| E cycle | - | 1.1 / 1.3, 4.8 / 7.6 | 74% above | synaptic cost |
+| clustered E triad | 10x | 2.0 / 4.1, 10x (limit) | 77% above | synaptic cost |
+
+- **Over-represented:** E<->E (and I<->I) reciprocity, E triads. The null does not keep reciprocal pairs, so part of
+  the triad excess may follow from the extra E<->E pairs (a reciprocity-preserving null would separate them).
+- **Under-represented:** inhibition back onto its own drive (E<->I reciprocity, feedforward inhibition, inhibition onto
+  the sender). With the hebb result (I->E onto anti-correlated targets, §18.18): I neurons inhibit *other* E neurons,
+  not the ones that drive them; opponent, not feedback / feedforward inhibition.
+- The rate cost barely matters anywhere (|rho| mostly < 0.3).
+- Known bug, pre-existing in motifs9 too: weighted shared_inh observed value wrong in f04/s1 and f02/s0 (float32
+  sum - trace cancellation); kept so that m9d obs == m9 obs.
+
+**Deck** (slides 28-32): motif explainer text now names the degree-preserving null; new slide 29 "Chance level: rewire
+the network, keep every neuron's degrees" (swap, kept degrees, sampling, why not the old shuffle); the three map slides
+use `motif9d_front_map_{2n,3n_inh,3n_e}_l1{,_dark}.svg` (`results/scripts/motif9_front_map.py --degree`, CMC_FRONT=l1;
+adds inhibition onto the sender and E cycle), with the degree identities on the inhibition slide. The old-null figures
+(`motif9_front_map_*_l1.svg`) stay in assets, unused. Slide-number references recomputed (slides from 29 on +1).

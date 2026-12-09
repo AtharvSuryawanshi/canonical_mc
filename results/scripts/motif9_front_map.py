@@ -12,7 +12,13 @@ panel uses the same flag. Such points are grey x and left out of the contour.
     python motif9_front_map.py            (from results/scripts) -> presentation/figs/talk/motif9_front_map_{2n,3n_inh,3n_e}_front.pdf
 
 CMC_FRONT=l1 (front_map_style): the L1 front, cache results/cache/front_all_l1, figures NAME_l1.svg instead of NAME_front.svg.
+
+    python motif9_front_map.py --degree   the degree-preserving null instead (part motifs9d: Maslov-Sneppen swaps per
+                                          E/I block, every neuron keeps its in- and out-degree per block), figures
+                                          motif9d_front_map_{2n,3n_inh,3n_e}; also E cycle and inhibition onto the sender
 """
+import sys
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -22,7 +28,11 @@ from motif_typed import EXTRA, MOTIFS, draw_motif
 from front_map_style import CACHE, FRONT, N_POINTS, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
 from talk_style import REPO, save
 
+DEGREE = "--degree" in sys.argv                            # null of part motifs9d instead of motifs9
+PRE = "m9d" if DEGREE else "m9"
 KEYS = ["ee_recip", "ei_recip", "ii_recip", "ffi", "lateral", "disinh", "shared_inh", "e_fftri", "e_clust"]
+if DEGREE:
+    KEYS += ["loop_inh", "e_cycle"]
 NAMES = {**{k: v[0] for k, v in MOTIFS.items()}, **{k: v[0] for k, v in EXTRA.items()}}
 MIN_N, CLIP = 5.0, (0.1, 10.0)
 NORM = Normalize(-1, 1)                                     # log10 ratio: 0.1x .. 10x, white = chance
@@ -33,9 +43,9 @@ def points():
     rows = {}
     for kind in ("count", "weighted"):
         for k in KEYS:
-            rows[f"{kind}_{k}"] = np.log10(d[f"m9_{kind}_{k}"].clip(*CLIP))
+            rows[f"{kind}_{k}"] = np.log10(d[f"{PRE}_{kind}_{k}"].clip(*CLIP))
     for k in KEYS:
-        rows[f"n_{k}"] = np.maximum(d[f"m9_count_{k}_null"], d[f"m9_count_{k}_obs"])
+        rows[f"n_{k}"] = np.maximum(d[f"{PRE}_count_{k}_null"], d[f"{PRE}_count_{k}_obs"])
     x = pd.DataFrame(dict(run=d.run, point=d.point, rate=d.metabolic_cost, syn=d.wiring_cost, **rows))
     p = x.groupby(["run", "point"]).mean(numeric_only=True).reset_index()
     p["x"], p["y"] = np.log10(p.rate), np.log10(p.syn)
@@ -45,6 +55,9 @@ def points():
 GROUPS = {"2n": ["ee_recip", "ei_recip", "ii_recip"],                       # slide: 2 neurons
           "3n_inh": ["ffi", "lateral", "disinh", "shared_inh"],              # slide: 3 neurons, with inhibition
           "3n_e": ["e_fftri", "e_clust"]}                                    # slide: 3 E neurons
+if DEGREE:
+    GROUPS = {"2n": GROUPS["2n"], "3n_inh": ["ffi", "loop_inh", "lateral", "disinh", "shared_inh"],
+              "3n_e": ["e_fftri", "e_cycle", "e_clust"]}
 
 
 def figure(p, keys, name):
@@ -81,9 +94,9 @@ def figure(p, keys, name):
     cax = fig.add_axes([right + 0.012, 0.45, 0.012, 0.47])
     cb = fig.colorbar(sc, cax=cax, ticks=[-1, -0.5, 0, 0.5, 1])
     cb.ax.set_yticklabels(["0.1×", "0.3×", "1×", "3×", "10×"], fontsize=8)
-    cb.set_label("observed / shuffled", fontsize=9)
+    cb.set_label("observed / degree-preserving null" if DEGREE else "observed / shuffled", fontsize=9)
     cb.outline.set_visible(False)
-    save(fig, f"motif9_front_map_{name}", run=RUN)
+    save(fig, f"{'motif9d' if DEGREE else 'motif9'}_front_map_{name}", run=RUN)
 
 
 def main():
