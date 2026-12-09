@@ -1648,3 +1648,13 @@ numbers in §18.8-18.17 are from before this; go by title.
   range comes from the data (`amin` / `amax` / `aticks`): hebb 0-1 (build_figs.py `hebb_front`), like-to-like default
   0.4 / 0.5 / 0.85 as slide "Like-to-like connectivity across the front". Light and dark fill are carried per element
   (`--cl` / `--cd`, CSS class `.mapcol` in style.css); the dark colour is talk_style._dark_cmap's formula.
+- **Hebb slides trimmed (2026-12-09):** slide 26 retitled "Connected E neurons fire together, more so under a synaptic
+  constraint", slide 27 "Connected neurons fire together (E) or against each other (I): all four types"; the four-card
+  slide "cause or consequence?" removed (slide refs shifted back). Two appendix slides at the end:
+  "not shared input, not there at the start" (`hebb_origin_front.py`: per type, AUC of input-weight cosine, untrained
+  correlation, trained correlation; one dot per front point) and "only the strong synapses?" (`hebb_top1_front.py`:
+  AUC of all connected pairs vs only the strongest 1% (part hebb `auctop_sig_within_1_<type>`) against the share of
+  pairs connected). Result: E->E strongest 1% of the control 0.67 vs ~0.85 in the sparsest networks (the constraint
+  changes which pairs are wired); I->E strongest 1% ~0.2 at every density (the constraint removes the weak synapses).
+  Open: in sparse networks each synapse is a larger share of its target's input, so it drives the correlation more;
+  only cutting single synapses separates that.

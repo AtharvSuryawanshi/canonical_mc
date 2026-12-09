@@ -501,7 +501,7 @@ sparse synapses, excitation dominates (down to 0.08×).
 <h1>Who wires to whom: correlations and motifs</h1>
 :::
 
-## Fire together, wire together across the front
+## Connected <span class="E">E</span> neurons fire together, more so under a synaptic constraint
 
 <script src="assets/hebb_front_data.js"></script>
 
@@ -517,7 +517,7 @@ to 0.88), <span class="I">I</span> synapses neurons that fire in opposition (<sp
 
 [Correlation of two neurons' rates within a task (noise-free, mean over tasks); connected: $|W_{ij}|/c_j > 0.01$; mean of 3 networks; shuffle p = 0.002 (control). Hover a point.]{.cite-line}
 
-## Fire together, wire together: all four connection types
+## Connected neurons fire together (<span class="E">E</span>) or against each other (<span class="I">I</span>): all four types
 
 ![](assets/hebb_front_map_l1.svg){.fig style="height:470px"}
 
@@ -527,39 +527,6 @@ neurons that fire in opposition, and both rules get stricter as synapses get sca
 :::
 
 [AUC = P(connected pair more correlated than unconnected pair); 0.5 = no relation. Mean of 3 networks per point.]{.cite-line}
-
-## Fire together, wire together: cause or consequence?
-
-::: {.grid2 style="margin-top:14px;font-size:21px"}
-::: card
-[Not shared input]{.kicker}
-<p>Connected <span class="E">E</span> pairs do not get more similar input: their input weights are, if anything, less
-alike (AUC 0.53 in the control, down to 0.25 with the fewest synapses). The correlation comes through the recurrent
-wiring.</p>
-:::
-::: card
-[Not there at the start]{.kicker}
-<p>The same pairs in the untrained network (same seed): <span class="E">E</span>→<span class="E">E</span> AUC 0.52 (0.48–0.59 across the front).
-Correlation and wiring appear together during training.</p>
-:::
-::: card
-[Weight change]{.kicker}
-<p>Synapses that grew most join pairs that are correlated after training (ρ 0.30, control) but were not before
-(ρ −0.04).</p>
-:::
-::: card
-[Reciprocal pairs]{.kicker}
-<p><span class="E">E</span> pairs wired both ways are the most correlated: mean r up to 0.52 with the fewest synapses,
-one-way pairs up to 0.36, unconnected ≈ 0.</p>
-:::
-:::
-
-::: take
-A synapse itself correlates its two neurons, so this cannot tell "fire together, wire together" from "wire together,
-fire together". Cutting single synapses in trained networks would.
-:::
-
-[Front part <code>hebb</code>, 210 networks; trial-to-trial (noise) correlations give the same picture, stronger.]{.cite-line}
 
 ## Connectivity motifs: 2 and 3 neurons
 
@@ -759,7 +726,7 @@ Like-to-like grows as synaptic cost falls, for every connection type (<span clas
 <div class="anim-svg"></div>
 :::
 
-[Each point: similarity of the task-variance profiles (slide 35) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 3 networks; AUC as on slide 36. Hover or click a point.]{.cite-line}
+[Each point: similarity of the task-variance profiles (slide 34) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 3 networks; AUC as on slide 35. Hover or click a point.]{.cite-line}
 
 ## Like-to-like connectivity: the strongest synapses only
 
@@ -794,7 +761,7 @@ groups. A synaptic budget alone leaves them as broad as control (4.7).
 ::: {style="width:27%;margin-top:30px"}
 ::: {.card .defs}
 [Method]{.kicker}
-<p>Profile: normalized task variance over the 20 tasks (slide 34).</p>
+<p>Profile: normalized task variance over the 20 tasks (slide 33).</p>
 <p>Groups: k-means on the profiles, <span class="E">E</span> and <span class="I">I</span> separately, $k = 3$ to $20$.</p>
 $$s = \frac{b - a}{\max(a, b)}$$
 <p>$a$: mean distance to its own group, $b$: to the nearest other group; averaged over neurons, then over $k = 3$–$20$.</p>
@@ -844,7 +811,7 @@ groups: Prince et al. 2024.]{.cite-line}
 ::: {.card .defs}
 [Method]{.kicker}
 <p>Per task: the top 5% of <span class="E">E</span> (10 of 204) or 4% of <span class="I">I</span> (2 of 52) by task
-variance, mean-clamped (slide 42).</p>
+variance, mean-clamped (slide 41).</p>
 <p>Family specificity = mean accuracy loss on the other tasks of the group's family ÷ on the other families, averaged
 over the 20 groups. 1× = the loss spreads evenly.</p>
 <p>Dot: one point of the front, mean over 3 seeds (70 points, 210 networks).</p>
@@ -871,7 +838,7 @@ rate (−0.41). Note the different colour scales.
 <div class="anim-svg"></div>
 :::
 
-[Each point: its 20 × 20 lesion matrix (slide 42), mean over 3 networks. Groups: top 5% of
+[Each point: its 20 × 20 lesion matrix (slide 41), mean over 3 networks. Groups: top 5% of
 <span class="E">E</span> (10) or 4% of <span class="I">I</span> (2) by task variance per task, mean-clamped. Losses only.
 Hover or click a point.]{.cite-line}
 
@@ -897,7 +864,7 @@ alone explains the damage.</p>
 ::: take
 Same wiring, no task role: no worse than random. Task-picked neurons hurt other families +10.5 points in sparse
 networks (+3.3 in dense): under a synaptic budget, neurons are shared across families. Family-specific groups need dense synapses
-(slide 43).
+(slide 42).
 :::
 
 [Damage = accuracy loss in % points, mean-clamped, E groups of 10; dot = one front point, mean over 3 networks.
@@ -910,7 +877,7 @@ networks (+3.3 in dense): under a synaptic budget, neurons are shared across fam
 ::: {.card .defs}
 [Same synaptic cost, different rate]{.kicker}
 <p>Front points in three slices of synaptic cost; each slice split into its lower- and higher-rate half.</p>
-<p><b>Extra damage</b>: task-picked minus weight-matched (slide 45), on the picked task's
+<p><b>Extra damage</b>: task-picked minus weight-matched (slide 44), on the picked task's
 <span class="E">own family</span> and on the other families.</p>
 <p>A rate budget keeps most neurons active but makes them fire sparsely; strong task modulation sits in fewer neurons.</p>
 :::
@@ -923,7 +890,7 @@ networks (+3.3 in dense): under a synaptic budget, neurons are shared across fam
 ::: take
 At a lower rate, clamping a task's top 10 costs much more beyond equally wired neurons: own family +5 to +11 points,
 other families +2 to +5. Task information is concentrated in fewer neurons. Whether the damage stays in the family is
-set by the synaptic budget (slide 45).
+set by the synaptic budget (slide 44).
 :::
 
 [% points, mean-clamped, E groups of 10; dot = one front point (3 networks). Controls alone: under 1 point of rate
@@ -1001,3 +968,37 @@ Synaptic budget: <span class="E">E</span>↔<span class="E">E</span> 3.5–8×, 
 ~5×, <span class="E">E</span> triangles 2–4× chance, as in cortex. Inhibition that returns to an
 <span class="E">E</span> neuron feeding it is nearly absent (0.0–0.4×). Control and rate: within 30% of chance.
 :::
+
+## Fire together, wire together: not shared input, not there at the start
+
+![](assets/hebb_origin_l1.svg){.fig style="height:420px"}
+
+<p class="caption">Each dot is one budget point of the front (mean of its 3 networks), not a pair of neurons. Its height
+(and colour) is an AUC: the probability that a connected pair of that type scores higher than an unconnected pair, for
+one of three scores: how similar the two neurons' input weights are, how correlated their rates were before training,
+and after training. Connected = the trained wiring in all three. Bar = median over the points.</p>
+
+::: take
+<span class="E">E</span> synapses: connected pairs get no more similar input and were uncorrelated before training; the
+match appears with training. <span class="I">I</span> synapses: targets get slightly more similar input, and the
+opposition is partly there before training (0.4), then grows (0.2–0.3).
+:::
+
+[Input similarity: cosine of the two neurons' input weights. Correlation: within-task rate correlation, untrained
+network of the same seed on the same trials.]{.cite-line}
+
+## Fire together, wire together: only the strong synapses?
+
+![](assets/hebb_top1_l1.svg){.fig style="height:430px"}
+
+<p class="caption">Each dot is one budget point of the front (mean of its 3 networks). x: share of the type's pairs that
+are connected. Filled: AUC of all connected pairs; open: only the strongest 1% of the type's pairs in the same network.
+If the rule were only selection, the open dots would sit at the sparse networks' level everywhere.</p>
+
+::: take
+<span class="E">E</span>→<span class="E">E</span>: the strongest 1% of an unconstrained network are barely more
+correlated than all its synapses (0.67 vs 0.62); under a synaptic constraint even they join far more correlated pairs
+(~0.85), so the constraint changes the rule. <span class="I">I</span>→<span class="E">E</span>: the strongest 1% are
+equally opposed (~0.2) at every density; the constraint mostly removes the weak synapses.
+:::
+
