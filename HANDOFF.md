@@ -1718,3 +1718,58 @@ the network, keep every neuron's degrees" (swap, kept degrees, sampling, why not
 use `motif9d_front_map_{2n,3n_inh,3n_e}_l1{,_dark}.svg` (`results/scripts/motif9_front_map.py --degree`, CMC_FRONT=l1;
 adds inhibition onto the sender and E cycle), with the degree identities on the inhibition slide. The old-null figures
 (`motif9_front_map_*_l1.svg`) stay in assets, unused. Slide-number references recomputed (slides from 29 on +1).
+
+### 18.21 Lesions scored by shared functional units (2026-12-09, Windows; carries out §18.16)
+
+**Method** (`results/scripts/lesion_components.py`, no new simulation, seconds on a laptop; output
+`results/cache/front_all_l1/lesion_components.csv`, one row per network):
+- **Unit table** `COMPONENTS`: 12 units, read off the generators in `cmc/task.py` before looking at any data:
+  single, anti, rt, memory, dm, mod1, mod2, ctx, multi, match, category, nonmatch. Judgement call: the 4 matching tasks
+  get `rt`, because they respond at stimulus-2 onset with no go cue.
+- **Data:** the cached matrices of part lesion. `les_*_R` is stored per random group × tested task, so the random
+  damage per tested task needed no cluster rerun (the open question in §18.16).
+- **Score:** per network, over the off-diagonal pairs (A, B):
+  - x = loss on B with A's group clamped − mean loss on B with random groups.
+  - s = number of units A and B share.
+  - AUC = P(x on a sharing pair > x on a non-sharing pair).
+  - Also Spearman(x, s); on / off = mean x over pairs sharing ≥ 1 unit / none; own; on1-on3; `only_<unit>` (pairs
+    whose single shared unit is that unit); the weight-matched variant `*_w_*`.
+  - This replaces the regression proposed in §18.16; it is the same question, with no fit.
+
+**Results** (L1 front, E groups of 10; front median, control in brackets):
+- **The loss follows the units.**
+  - AUC > 0.5 in all 207 front networks: median 0.70 (0.63).
+  - Mean loss beyond random: tasks sharing a unit 9.2 points (4.5); tasks sharing none 1.3 (1.4).
+  - The old "other families" damage was mostly reuse of shared units.
+- **Graded:** 1 shared unit 7.6 points, 2 shared 11.9, 3+ 12.4.
+- **By unit:** memory-only pairs +10 points, DM-only +6; RT-only and single-only ≈ 0.
+- **Rate cost:**
+  - Lower rate → more specific: AUC ρ −0.35 with log rate.
+  - Lower rate → more own-task loss.
+- **Synaptic cost:**
+  - Fewer synapses → more loss on the sharing tasks: ρ −0.56 with log synaptic cost; fewest-synapse third ≈ 2× the
+    most-synapse third.
+  - Fewer synapses → a little off-target loss: up to 8 points, median 1.3.
+  - Specificity slightly lower with the weight-matched control: w_auc ρ_syn +0.49.
+- **I groups of 2:** AUC 0.65, less specific with sparse synapses (ρ +0.6).
+
+**Deck:**
+- **Slide 42** (lesion explainer) is now an **L1** network: f42 seed 1, the front's median rate and synaptic cost,
+  typical AUC 0.72.
+  - Demo task DMS: own −32 points, tasks sharing a unit −19, sharing none −0.7, random −3.5.
+  - Task names on every bar and matrix row instead of family brackets; coloured unit dots on bars, rows and columns;
+    a functional-unit legend.
+  - Grey dot = the pair shares no unit; summary = sharing / none / random / AUC.
+  - Unit colours are CSS variables `--u-<unit>` (light + dark).
+  - Code: `build_figs.py lesion` (`lesion_data(front="l1", ...)`: groups rebuilt as in front_all, top 10 E by the
+    checkpoint task variance; one 64-trial simulation for the traces); `lesion_anim.js` (viewBox 1240 × 485).
+  - The L2 path is kept as `front="l2"`.
+- **Slide 43 rewritten:** "Lesions across the front: does the damage follow the shared units?" with
+  `lesion_units_l1{,_dark}.svg` (`results/scripts/lesion_units_front_map.py`, CMC_FRONT=l1). Panels:
+  - AUC map;
+  - on map and off map (same 0-20 point scale);
+  - loss against the number of shared units, control vs front thirds of synaptic cost.
+- `lesion_fam_l1.svg` stays in assets, unused.
+- Slide 45 lost its reference to the old slide 43.
+- **Not yet changed:** slides 45-46 still say "families"; their numbers (task-picked vs weight-matched) do not depend
+  on families.

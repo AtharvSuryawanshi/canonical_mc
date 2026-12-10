@@ -364,31 +364,52 @@ def tv_data(run=None, point=None, seed=None, units=None, task_a="contextdm1", ta
           {d["name"]: [t["resp"] for t in d["trials"]] for d in out["demo"]})
 
 
-def lesion_data(run="front", point="firing", seed=0, task="contextdelaydm1", eval_seed=1, batch=64, n_show=6, n_neur=3):
-    """Lesion explainer (slide "Lesions: ...", lesion_anim.js), one real network (rate constraint, seed 0: clear family
-    blocks). From the cached lesions (lesion_taskgroups.py, E groups of m = 10 = 5% of 204, mean-clamped): every
-    task's group, the damage matrix D[a, b] = max(0, accuracy drop on task b with task a's group clamped) and the same
-    for the 20 random groups; each neuron's task variance (dot sizes). Plus, for the demo task, n_neur group neurons'
-    rates on n_show trials and their trial average (eval seed 1, noise-free), each scaled to its own max, 0-100."""
+def lesion_data(front="l1", point="f42", seed=1, task="dmsgo", eval_seed=1, batch=64, n_show=6, n_neur=3):
+    """Lesion explainer (slide "Lesions: ...", lesion_anim.js), one real network. front "l1": a network of the L1 front
+    (default f42 seed 1: median rate and synaptic cost of the front, typical unit AUC), matrices from front_all.py part
+    lesion (results/cache/front_all_l1/l1front/<point>_s<seed>_lesion.json, les_E10_D / les_E10_R), groups rebuilt as
+    there (top 10 E by the checkpoint's raw task variance per task). front "l2": the old front4 network (point
+    "firing", seed 0, lesion_taskgroups.py caches). E groups of m = 10 (5% of E), mean-clamped. D[a, b] = max(0,
+    accuracy drop on task b with task a's group clamped), the same for the 20 random groups; each neuron's task variance
+    (dot sizes); each task's functional units (lesion_components.COMPONENTS) and the unit-sharing summary (mean loss on
+    the pairs sharing >= 1 unit / none, raw and beyond random, and the AUC of lesion_components.py). Plus, for the demo
+    task, n_neur group neurons' rates on n_show trials and their trial average (eval seed 1, noise-free), each scaled
+    to its own max, 0-100."""
     import contextlib
     import io
     import json
     import torch
     from cmc.task import generate_trials, rule_name
     from cmc.train_cog import eval_config_from, load_checkpoint, trial_to_tensors
-    from fig_tv_ei_fanin import RUNS
+    from lesion_components import COMPONENTS, UNITS, scores, shared
     from lesion_taskgroups import FAMILY, family_scores, path
-    v = dict(np.load(path(point, seed), allow_pickle=True))
-    t = v["tasks"].item() if v["tasks"].ndim == 0 else list(v["tasks"])
-    tasks = json.loads(t) if isinstance(t, str) else list(t)
-    v["tasks"] = tasks
+    if front == "l1":
+        ckpt = REPO / "runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed" / point / f"seed_{seed:02d}.pt"
+        with contextlib.redirect_stdout(io.StringIO()):
+            model, config, ck = load_checkpoint(ckpt)
+        tasks = list(ck["active_tasks"])
+        L = json.loads((REPO / f"results/cache/front_all_l1/l1front/{point}_s{seed}_lesion.json").read_text())
+        tv = np.asarray(ck["task_variance"], float)
+        v = dict(tasks=tasks, d_mean=np.array(L["les_E10_D"]), r_mean=np.array(L["les_E10_R"]), tv=tv,
+                 groups=[np.argsort(-tv[a, :model.n_e])[:10] for a in range(len(tasks))])
+        label = f"L1 front, point {point}, seed {seed}"
+    else:
+        from fig_tv_ei_fanin import RUNS
+        v = dict(np.load(path(point, seed), allow_pickle=True))
+        t = v["tasks"].item() if v["tasks"].ndim == 0 else list(v["tasks"])
+        tasks = json.loads(t) if isinstance(t, str) else list(t)
+        v["tasks"] = tasks
+        with contextlib.redirect_stdout(io.StringIO()):
+            model, config, ck = load_checkpoint(RUNS["front"] / point / f"seed_{seed:02d}.pt")
+        label = LABEL[point]
     fam_names = list(FAMILY)
-    fam = [fam_names.index(next(f for f, ts in FAMILY.items() if r in ts)) for r in tasks]
+    fam = np.array([fam_names.index(next(f for f, ts in FAMILY.items() if r in ts)) for r in tasks])
     sc = family_scores(v, "mean")
     D, Rd = np.clip(-v["d_mean"], 0, None), np.clip(-v["r_mean"], 0, None)
+    S, only = shared(tasks, COMPONENTS)
+    us = scores(D - Rd.mean(0)[None, :], S, only, tasks, fam)                 # beyond random, as lesion_components.py
+    off = ~np.eye(len(tasks), dtype=bool)
     a = tasks.index(task)
-    with contextlib.redirect_stdout(io.StringIO()):
-        model, config, ck = load_checkpoint(RUNS[run] / point / f"seed_{seed:02d}.pt")
     trial = generate_trials(task, eval_config_from(config, eval_seed, easy_task=True), batch, noise_on=False)
     x, _, _, _ = trial_to_tensors(trial, "cpu")
     with torch.no_grad():
@@ -402,18 +423,22 @@ def lesion_data(run="front", point="firing", seed=0, task="contextdelaydm1", eva
         show = np.argsort(r[:, trial.epochs["fix1"][1]:, j].mean(1))[np.linspace(0, batch - 1, n_show).round().astype(int)]
         top = max(r[:, :, j].max(), 1e-9)
         traces.append(dict(trials=[q(r[b, :, j] / top) for b in show], mean=q(r[:, :, j].mean(0) / top)))
-    out = dict(tasks=[rule_name[t] for t in tasks], family=fam, families=fam_names, n_e=int(model.n_e),
+    out = dict(tasks=[rule_name[t] for t in tasks], family=fam.tolist(), families=fam_names, n_e=int(model.n_e),
                n=int(model.n_rnn), m=len(group), demo=a, groups=[[int(u) for u in g] for g in v["groups"]],
                tv=[round(float(z), 5) for z in v["tv"][a]], D=np.round(D, 3).tolist(), R=np.round(Rd, 3).tolist(),
                ratio=round(float(sc["ratio"]), 2), own=round(float(sc["own"]), 3), same=round(float(sc["same"]), 3),
-               other=round(float(sc["other"]), 3), rand=round(float(sc["rand"]), 3), traces=traces,
-               epochs={k: [int(e0 or 0), int(trial.tdim if e1 is None else e1)] for k, (e0, e1) in trial.epochs.items()},
-               label=LABEL[point], seed=seed, dt=int(config["dt"]))
+               other=round(float(sc["other"]), 3), rand=round(float(sc["rand"]), 3),
+               units=[sorted(COMPONENTS[t], key=UNITS.index) for t in tasks], unit_names=UNITS, S=S.tolist(),
+               on_raw=round(float(D[off & (S > 0)].mean()), 4), off_raw=round(float(D[off & (S == 0)].mean()), 4),
+               on=round(float(us["on"]), 4), off=round(float(us["off"]), 4), auc=round(float(us["auc"]), 3),
+               traces=traces, epochs={k: [int(e0 or 0), int(trial.tdim if e1 is None else e1)]
+                                      for k, (e0, e1) in trial.epochs.items()},
+               label=label, seed=seed, dt=int(config["dt"]))
     (OUT / "lesion_data.js").write_text("window.LESION_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
                                         encoding="utf-8")
-    print("->", OUT / "lesion_data.js", f"{(OUT / 'lesion_data.js').stat().st_size / 1e3:.0f} kB; ratio {out['ratio']}, "
-          f"own {out['own']}, same {out['same']}, other {out['other']}, random {out['rand']}; demo row",
-          np.round(D[a], 2).tolist())
+    print("->", OUT / "lesion_data.js", f"{(OUT / 'lesion_data.js').stat().st_size / 1e3:.0f} kB; {label}; units: on "
+          f"{out['on_raw']} (beyond random {out['on']}), off {out['off_raw']} ({out['off']}), auc {out['auc']}, random "
+          f"{out['rand']}; family ratio {out['ratio']}; demo row", np.round(D[a], 2).tolist())
 
 
 def lesion_front_data():

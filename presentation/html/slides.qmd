@@ -827,7 +827,7 @@ everywhere (silhouette at most 0.30): soft groupings, not separate clusters.
 <h1>Lesions</h1>
 :::
 
-## Lesions: take a task's neurons out, see what breaks [L2 rate cost]{.tag}
+## Lesions: take a task's neurons out, see what breaks
 
 <script src="assets/lesion_data.js"></script>
 <script src="lesion_anim.js"></script>
@@ -839,34 +839,34 @@ everywhere (silhouette at most 0.30): soft groupings, not separate clusters.
 :::
 
 [Mean-clamp: $r_i(t) \to \bar r_i(t)$, the intact network's trial average for that task and time step (silencing,
-$r_i = 0$, would also remove their drive). Accuracy change = clamped − intact, losses only (gains set to 0); family
-specificity = mean loss on the other tasks of the group's family / on the other families. Families: Go, Anti, DM, Dly DM, Matching (Yang et al. 2019).
-Rate-constraint network, seed 0; 5 eval seeds × 64 trials, no noise. Yang et al. 2019; Driscoll et al. 2024; random
-groups: Prince et al. 2024.]{.cite-line}
+$r_i = 0$, would also remove their drive). Accuracy change = clamped − intact, losses only (gains set to 0). Units
+per task read off the task generators: e.g. Dly DM 1 = DM + ring 1 + memory; the matching tasks respond at
+stimulus 2 without a go cue (RT). L1 front point f42 (median rate and synaptic cost), seed 1; 5 eval seeds × 64
+trials, no noise. Yang et al. 2019; Driscoll et al. 2024; random groups: Prince et al. 2024.]{.cite-line}
 
-## Lesions across the front: does the damage stay in the family?
+## Lesions across the front: does the damage follow the shared units?
 
 ::: {.row .top}
-::: {style="width:27%;margin-top:30px"}
+::: {style="width:24%;margin-top:18px"}
 ::: {.card .defs}
 [Method]{.kicker}
-<p>Per task: the top 5% of <span class="E">E</span> (10 of 204) or 4% of <span class="I">I</span> (2 of 52) by task
-variance, mean-clamped (slide 42).</p>
-<p>Family specificity = mean accuracy loss on the other tasks of the group's family ÷ on the other families, averaged
-over the 20 groups. 1× = the loss spreads evenly.</p>
-<p>Dot: one point of the front, mean over 3 seeds (70 points, 210 networks).</p>
+<p>Each task = a set of functional units (slide 42). Clamp task A's top 10 <span class="E">E</span> (5%, by task
+variance).</p>
+<p>Loss on task B <b>beyond random</b> = loss with A's group − loss with a random group of 10.</p>
+<p>AUC = P(loss on a B sharing a unit with A > loss on a B sharing none); 0.5 = the loss ignores the units.</p>
+<p>Dot: one front point, mean over 3 seeds (70 points, 210 networks).</p>
 :::
 :::
 ::: grow
-![](assets/lesion_fam_l1.svg){.fig .nostretch style="width:100%;margin-top:30px"}
+![](assets/lesion_units_l1.svg){.fig .nostretch style="width:100%;margin-top:18px"}
 :::
 :::
 
 ::: take
-<span class="E">E</span>: the loss stays in the family only where synapses are dense (up to 2.9×, densest third
-median 2.1×); sparse networks spread it (≈ 1.4×). Spearman: synaptic cost +0.87, rate cost −0.21.
-<span class="I">I</span>: weak everywhere (0.9–2.2×), no synaptic trend (+0.02), slightly more specific at a lower
-rate (−0.41). Note the different colour scales.
+The loss follows the units: AUC > 0.5 in all 207 front networks (median 0.70; control 0.63). Tasks sharing a unit
+lose 9 points beyond random, tasks sharing none 1.3, and two or more shared units cost more than one (12 vs 8).
+Lower rate cost: more specific (AUC ρ −0.35). Fewer synapses: more loss on shared tasks (ρ −0.56) and a bit
+off-target (up to 8 points).
 :::
 
 ## Lesion matrices across the front
@@ -903,8 +903,7 @@ alone explains the damage.</p>
 
 ::: take
 Same wiring, no task role: no worse than random. Task-picked neurons hurt other families +10.5 points in sparse
-networks (+3.3 in dense): under a synaptic budget, neurons are shared across families. Family-specific groups need dense synapses
-(slide 43).
+networks (+3.3 in dense): under a synaptic budget, neurons are shared across families.
 :::
 
 [Damage = accuracy loss in % points, mean-clamped, E groups of 10; dot = one front point, mean over 3 networks.
