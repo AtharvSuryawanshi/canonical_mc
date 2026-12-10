@@ -460,14 +460,23 @@ def lesion_front_data():
         L = [json.loads(f.read_text()) for f in files]
         mat = {k: np.rint(1000 * np.mean([np.clip(-np.array(d[f"les_{k}_D"]), 0, None) for d in L], 0)).astype(int)
                for k in ("E10", "I2")}
+        # specific: loss beyond random = loss with the task's group - mean loss with the random groups, per tested task
+        spec = {k: np.rint(1000 * np.mean([np.clip(-np.array(d[f"les_{k}_D"]), 0, None)
+                                            - np.clip(-np.array(d[f"les_{k}_R"]), 0, None).mean(0)[None, :] for d in L], 0)
+                           ).astype(int) for k in ("E10", "I2")}
         pts.append(dict(x=round(float(np.log10(r.metabolic_cost)), 4), y=round(float(np.log10(r.wiring_cost)), 4),
-                        n=len(L), name=named.get((r.run, r.point), ""), key=named.get((r.run, r.point), ""),
+                        n=len(L), name=named.get((r.run, r.point), "control: no costs" if r.point == "control" else ""),
+                        key=named.get((r.run, r.point), r.point),
                         fE=round(float(r.les_E10_fam), 2), fI=round(float(r.les_I2_fam), 2),
-                        E=mat["E10"].ravel().tolist(), I=mat["I2"].ravel().tolist()))
+                        E=mat["E10"].ravel().tolist(), I=mat["I2"].ravel().tolist(),
+                        Es=spec["E10"].ravel().tolist(), Is=spec["I2"].ravel().tolist()))
     fams = [[name, len(ts)] for name, ts in FAMILY.items()]
     axes = {"l2": dict(xl=[-3.25, 0.1], yl=[-2.75, -1.2], xt=[-3, -2, -1, 0]),          # as front_map_style
             "l1": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5])}[FRONT]
-    out = dict(tasks=[rule_name[t] for t in tasks], families=fams, points=pts, **axes)
+    from lesion_components import COMPONENTS, UNITS, shared                   # functional units, as slide 42
+    S, _ = shared(tasks, COMPONENTS)
+    out = dict(tasks=[rule_name[t] for t in tasks], families=fams, points=pts,
+               units=[sorted(COMPONENTS[t], key=UNITS.index) for t in tasks], unit_names=UNITS, S=S.tolist(), **axes)
     (OUT / "lesion_front_data.js").write_text("window.LESION_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n",
                                               encoding="utf-8")
     print("->", OUT / "lesion_front_data.js", f"{(OUT / 'lesion_front_data.js').stat().st_size / 1e3:.0f} kB,",

@@ -838,37 +838,6 @@ everywhere (silhouette at most 0.30): soft groupings, not separate clusters.
 <span class="fragment les-frag"></span><span class="fragment les-frag"></span><span class="fragment les-frag"></span>
 :::
 
-[Mean-clamp: $r_i(t) \to \bar r_i(t)$, the intact network's trial average for that task and time step (silencing,
-$r_i = 0$, would also remove their drive). Accuracy change = clamped − intact, losses only (gains set to 0). Units
-per task read off the task generators: e.g. Dly DM 1 = DM + ring 1 + memory; the matching tasks respond at
-stimulus 2 without a go cue (RT). L1 front point f42 (median rate and synaptic cost), seed 1; 5 eval seeds × 64
-trials, no noise. Yang et al. 2019; Driscoll et al. 2024; random groups: Prince et al. 2024.]{.cite-line}
-
-## Lesions across the front: does the damage follow the shared units?
-
-::: {.row .top}
-::: {style="width:24%;margin-top:18px"}
-::: {.card .defs}
-[Method]{.kicker}
-<p>Each task = a set of functional units (slide 42). Clamp task A's top 10 <span class="E">E</span> (5%, by task
-variance).</p>
-<p>Loss on task B <b>beyond random</b> = loss with A's group − loss with a random group of 10.</p>
-<p>AUC = P(loss on a B sharing a unit with A > loss on a B sharing none); 0.5 = the loss ignores the units.</p>
-<p>Dot: one front point, mean over 3 seeds (70 points, 210 networks).</p>
-:::
-:::
-::: grow
-![](assets/lesion_units_l1.svg){.fig .nostretch style="width:100%;margin-top:18px"}
-:::
-:::
-
-::: take
-The loss follows the units: AUC > 0.5 in all 207 front networks (median 0.70; control 0.63). Tasks sharing a unit
-lose 9 points beyond random, tasks sharing none 1.3, and two or more shared units cost more than one (12 vs 8).
-Lower rate cost: more specific (AUC ρ −0.35). Fewer synapses: more loss on shared tasks (ρ −0.56) and a bit
-off-target (up to 8 points).
-:::
-
 ## Lesion matrices across the front
 
 <script src="assets/lesion_front_data.js"></script>
@@ -878,62 +847,41 @@ off-target (up to 8 points).
 <div class="anim-svg"></div>
 :::
 
-[Each point: its 20 × 20 lesion matrix (slide 42), mean over 3 networks. Groups: top 5% of
-<span class="E">E</span> (10) or 4% of <span class="I">I</span> (2) by task variance per task, mean-clamped. Losses only.
-Hover or click a point.]{.cite-line}
+## Lesion matrices across the front: specific loss = top 10 − random 10
 
-## Lesions: a synaptic budget shares neurons across task families
+::: {.anim-lesfront data-kind="specific"}
+<div class="anim-svg"></div>
+:::
 
-::: {.row .top}
-::: {style="width:27%;margin-top:22px"}
-::: {.card .defs}
-[Three ways to clamp 10 E neurons]{.kicker}
-<p><span class="E"><b>Task-picked</b></span>: the top 10 by task variance on one task (as before).</p>
-<p><b>Random</b>: any 10 active E neurons.</p>
-<p><b>Weight-matched</b>: 10 neurons with the <i>same outgoing synaptic weight</i> as the task-picked ones, but not
-picked for the task.</p>
-<p>Sparse networks: the task-picked neurons hold more of the few synapses left. Weight-matched asks whether that
-alone explains the damage.</p>
-:::
-:::
-::: grow
-![](assets/lesion_wmatch_l1.svg){.fig .nostretch style="width:100%;margin-top:22px"}
-:::
-:::
+## Lesions across the front: more shared units, more damage
+
+![](assets/lesion_unitscol_l1.svg){.fig .nostretch style="width:100%;margin-top:26px"}
 
 ::: take
-Same wiring, no task role: no worse than random. Task-picked neurons hurt other families +10.5 points in sparse
-networks (+3.3 in dense): under a synaptic budget, neurons are shared across families.
+At every front point the specific loss grows from no shared unit to one to two: median 1.3 → 6.8 → 9.5 points, 12.5
+with three or more (control 2.1 → 7.0). Groups sharing no unit stay near zero. Fewer synapses or a lower rate make
+the rise steeper.
 :::
 
-[Damage = accuracy loss in % points, mean-clamped, E groups of 10; dot = one front point, mean over 3 networks.
-<span class="I">I</span> groups of 2: smaller extra damage (+2 to +4 points), not larger with fewer synapses.]{.cite-line}
+[Specific loss = top 10 <span class="E">E</span> − random 10, per tested task, averaged over groups sharing the same
+number of units, then over tested tasks (so how fragile a task is cancels). Dot: one front point, mean of 3 networks.
+Task pairs: 156 share no unit, 154 one, 48 two, 22 three or more. Weight-matched groups not picked for a task do no
+more harm than random ones: the damage follows the task role, not the wiring.]{.cite-line}
 
-## Lesions: a rate budget concentrates task information in fewer neurons
+## Lesions: what each budget does
 
-::: {.row .top}
-::: {style="width:27%;margin-top:22px"}
-::: {.card .defs}
-[Same synaptic cost, different rate]{.kicker}
-<p>Front points in three slices of synaptic cost; each slice split into its lower- and higher-rate half.</p>
-<p><b>Extra damage</b>: task-picked minus weight-matched (slide 45), on the picked task's
-<span class="E">own family</span> and on the other families.</p>
-<p>A rate budget keeps most neurons active but makes them fire sparsely; strong task modulation sits in fewer neurons.</p>
-:::
-:::
-::: grow
-![](assets/lesion_rate_l1.svg){.fig .nostretch style="width:100%;margin-top:22px"}
-:::
-:::
+![](assets/lesion_costs_l1.svg){.fig .nostretch style="width:100%;margin-top:26px"}
 
 ::: take
-At a lower rate, clamping a task's top 10 costs much more beyond equally wired neurons: own family +5 to +11 points,
-other families +2 to +5. Task information is concentrated in fewer neurons. Whether the damage stays in the family is
-set by the synaptic budget (slide 45).
+**Rate budget** mostly raises the <span style="color:var(--les)">**specific**</span> loss: a task's own top 10 matter
+more (16 → 28 points). **Synaptic budget** mostly raises the <span style="color:var(--control)">**random**</span> loss:
+any 10 neurons matter more (2 → 17 points), so the network loses its backup.
 :::
 
-[% points, mean-clamped, E groups of 10; dot = one front point (3 networks). Controls alone: under 1 point of rate
-effect with dense synapses, +2 to +5 points at a lower rate with fewer synapses.]{.cite-line}
+[Specific = own top 10 <span class="E">E</span> − random 10, on the task itself; random = loss with 10 random
+<span class="E">E</span> clamped; both averaged over the 20 tasks. Lines: least-squares fits on the log cost, Pearson r over the
+69 front points. Changes: outer thirds of the x-axis cost, in the half with fewer synapses (left) or
+lower rate (right). Dot: one front point, mean of 3 networks.]{.cite-line}
 
 ## {}
 

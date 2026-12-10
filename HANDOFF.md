@@ -1773,3 +1773,81 @@ adds inhibition onto the sender and E cycle), with the degree identities on the 
 - Slide 45 lost its reference to the old slide 43.
 - **Not yet changed:** slides 45-46 still say "families"; their numbers (task-picked vs weight-matched) do not depend
   on families.
+
+### 18.22 Lesion slides rebuilt; what each budget does (2026-12-10 to 12-11, Windows)
+
+**Words.** "Lesion" = mean-clamping (rates held at the intact network's trial average per time step), never silencing.
+**Specific loss = top 10 − random 10:** loss on a tested task with a task's top 10 E (by task variance) clamped,
+minus the mean loss on that task with 20 random groups of 10. Used everywhere instead of "beyond random"; defined
+once in the slide-44 title.
+
+**Deck (54 slides; lesion part = slides 42-46):**
+- **42 explainer** (`lesion_anim.js`):
+  - Matrix bigger (cs 16.6), task names under the columns, unit dots on the columns.
+  - Shared-unit marks: × = none; frames 1 / 2 / 3+ px = 1 / 2 / 3+ shared units.
+  - Random-groups mini-matrix, summary text and cite-line removed; a unit legend and a frame key on the right.
+- **43 matrices across the front, absolute loss** and **44 the same with specific loss** (`lesion_front_anim.js`,
+  `data-kind="specific"`):
+  - Same marks as 42; hover map on the left.
+  - Specific matrices use a diverging scale: red = more loss than random, blue (`--gain`, new CSS pair) = less.
+  - Data `assets/lesion_front_data.js` from `build_figs.py lesion_front_data()`: per point, `Es` / `Is` plus `S` /
+    units.
+- **45 "more shared units, more damage"** (`results/scripts/lesion_units_col_front_map.py` →
+  `lesion_unitscol_l1{,_dark}.svg`, `results/cache/front_all_l1/lesion_units_col.csv`):
+  - Four front maps of the specific loss on tasks sharing 0 / 1 / 2 / 3+ units with the clamped task.
+  - Computed within each tested column, so how fragile a tested task is cancels.
+  - Median 1.3 → 6.8 → 9.5 → 12.5 points (control 2.1 → 7.0). 0 < 1 < 2 at every front point.
+- **46 "what each budget does"** (`results/scripts/lesion_costs_front.py` → `lesion_costs_l1{,_dark}.svg`):
+  - Both panels show two series:
+    - orange (`--les`) = specific loss on the task itself;
+    - grey = random-group loss (any 10 E, no subtraction).
+  - Both are means over the 20 tasks. Left panel against rate cost, right panel against synaptic cost. Same y scale,
+    least-squares line per series with Pearson r and p (69 front points).
+
+    | Series | Rate cost | Synaptic cost |
+    |---|---|---|
+    | Specific | r −0.67 | r −0.51 |
+    | Random | r −0.31 (p 0.01) | r −0.86 |
+
+  - Take: the rate budget mostly raises specific loss: a task's own top 10 matter more (16 → 28 points). The synaptic
+    budget mostly raises random loss: any 10 matter more (2 → 17 points), so the network loses its backup.
+- **Cut:**
+  - old slide 43 (AUC / on / off maps, `lesion_units_l1.svg`, kept in assets);
+  - the weight-matched slide;
+  - the family blocks and family colour bar of the old slide 44.
+
+**Checks behind it** (scratch only, numbers here):
+- **Own task:**
+  - The own task is the row max in only 23% of rows. Clamping DM 1's group hurts Dly DM 1/2 more than DM 1.
+  - Cause: tested tasks differ in fragility (random-group loss: Go 0, DM 4, Dly DM 11, Ctx Dly DM 13, DMS 9 points).
+  - Within a column, the own group ranks 0.82 (front median).
+  - Training is balanced (equal trials per task, per-trial loss normalisation), so it is not under-training.
+- **"Share of the spill-over on tasks sharing a unit" (78 → 87% with more synapses) is an artifact.**
+  - It counted only losses (max(B, 0)). Few-synapse networks swing both ways on unrelated tasks.
+  - Random-group SD is 9.6 points in the fewest-synapse third vs 1.5 in the most-synapse third.
+  - Unclipped: 93% vs 92%, no trend. Unrelated pairs > 2 SD above random: 9% vs 11%.
+  - Dropped from the slide; still printed by `lesion_costs_front.py` (`on_share`).
+- **Specific loss on tasks sharing no unit:** ≈ 0 everywhere (median 1.3, control 1.4; 2.5 → 1.3 from fewest to most
+  synapses).
+- **Absolute loss mixes in fragility:**
+  - On tasks sharing no unit, absolute loss is 14.5 vs 1.9 (fewest vs most synapse third), but about 70% of it is the
+    random part.
+  - 0 vs 1 unit sets test different tasks (sturdy Go / Anti / RT / DM vs fragile delay tasks).
+  - Hence specific + random, not absolute + random: absolute = specific + random, so absolute vs random would share
+    the random part by construction.
+
+### 18.23 Open: talk again 2026-12-12
+
+- **Slide 46 fit lines.** Random vs synaptic cost is not linear: flat ≈ 2 points above log syn ≈ −2, steep below. The
+  straight grey line leaves the axes below 0 near −1.6. Options: fit on log loss, or end the line at 0.
+- **Slide 46 claim strength.** The split is "mostly", not clean:
+  - specific also rises with fewer synapses (19 → 31 in the lower-rate half);
+  - random rises with lower rate where synapses are scarce (5 → 13).
+- **Small layout bug:** the cite-line on slides 45-46 loses its first letter on the left; on 46 it runs past the
+  right edge.
+- **Deferred lesion work:**
+  - a summarised lesion result;
+  - cheap checks: two-way decomposition, group overlap, direction / asymmetry, NMF, robustness (spawned session).
+- **After the lesions:** the rate side, IDEAS.md §D R1-R7, plus second-order rate effects.
+- **Big L1 front:** Filippo's run is due Monday 2026-12-14. Rerun the lesion scripts on it (`CMC_FRONT=l1`, after
+  `front_all.py` part lesion on LRZ). Final talk Thursday 2026-12-17.

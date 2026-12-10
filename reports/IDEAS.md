@@ -180,3 +180,41 @@ the rest.
   front.
 - **Whittington et al. 2023; Dorrell et al. 2025 (ICLR):** non-negativity + energy → modular single-factor neurons,
   with a theory of when (the range of the variables) — testable predictions for the rate budget.
+
+## D. Rate side: what an L1 rate cost enforces (2026-12-10; to look at after the lesion work)
+
+The L1 rate cost is a budget on total activity per trial (rates are ≥ 0, so L1 = the sum). Consequences:
+1. It counts activity, not neurons: a silent neuron is free, and reusing a neuron in another task costs nothing
+   extra. So it constrains activity per trial, not sharing or wiring (matches: E firing at a moment ρ +0.99 with rate;
+   like-to-like barely moves with rate, §18.10).
+2. L1 picks few, cheap neurons: the cheapest way to drive a fixed linear readout is sparse (basis pursuit), using the
+   neurons whose readout weights point at the target. L2 spreads the load instead (matches: 0.64× as many E firing,
+   1.55× faster than on the L2 front, §18.12).
+3. Charged per time step: fire when needed (transients at stimulus and response), hold cheaply in delays; the
+   fixation output is a fixed running cost.
+4. Sparse coding needs competition: lateral inhibition between units doing the same job (LCA, Rozell et al. 2008;
+   efficient balanced networks, Boerlin, Machens & Denève 2013). With Dale's law it must go E→I→E, so the wiring mark
+   to expect is feature-specific inhibition, not E-E like-to-like.
+Cortex anchors: Lennie 2003 (~1% strongly active at once), Attwell & Laughlin 2001 (energy budget), Barth & Poulet 2012
+(sparse firing), Olshausen & Field (sparse coding, narrow tuning), Znamenskiy et al. 2024 (feature-specific inhibition),
+cortex as an ISN (Ozeki 2009, Sanzeni 2020). Expected price: redundancy and robustness.
+
+Tests (small front first, then the big front; the rate axis is short, log −1.9 to −0.5, so the control is the far
+reference):
+- **R1 Where the activity goes:** total activity by epoch (fixation / stimulus / delay / response) and E/I, across rate
+  thirds and the control. Prediction: delay and fixation share shrink at low rate. One simulation per network.
+- **R2 Output carriers:** response-epoch share of the output drive carried by the top k neurons; correlation of a
+  neuron's rate with its readout weight toward the target. Prediction: more concentrated at low rate. Same simulation
+  as R1 + W_out.
+- **R3 Tuning width:** direction tuning of stimulus-selective neurons (32 directions, a few tasks). Prediction:
+  narrower, fewer neurons per direction at low rate. Small simulation.
+- **R4 Feature-specific inhibition:** effective E→I→E weight between E pairs vs their tuning similarity, across rate.
+  Weights + R3 tuning.
+- **R5 Delay coding:** neurons holding the remembered angle, decoding per unit activity, stable vs dynamic code
+  (overlaps B6). Medium.
+- **R6 ISN index:** linearise at the task operating point; would the E-E block alone be unstable? Ties to slide 19
+  (overlaps B5). Medium.
+- **R7 Redundancy and robustness:** effective neurons per task (participation ratio of task variance), damage vs lesion
+  size, accuracy vs evaluation noise. Cheap → medium.
+Suggested first: R1 + R2 in one session, R3 + R4 in another.
+**Open (user, 2026-12-10):** look beyond these first-order consequences for less obvious, second-order ones.

@@ -6,7 +6,7 @@
   --accent: #4f46e5; --on-accent: #ffffff; --take-bg: #f3f2ff; --tag-ink: #a14b00; --tag-bg: #fff1e0;
   --E: #1F8AD0; --I: #E0393E;
   --control: #4a4a4a; --rate: #d62728; --syn: #1f77b4; --both: #2ca02c;
-  --les: #E8890C; --loss: #C62828; --front: #199750;
+  --les: #E8890C; --loss: #C62828; --gain: #2166AC; --front: #199750;
   --loss2: color-mix(in srgb, var(--loss) 45%, var(--bg));
   /* functional units of the Yang tasks (lesion_anim.js; lesion_components.py) */
   --u-single: #7A9A01; --u-anti: #D55E00; --u-rt: #E69F00; --u-memory: #7B5EA7; --u-dm: #009E73; --u-mod1: #56B4E9;
@@ -23,7 +23,7 @@ html.dark {
   --accent: #8b85ff; --on-accent: #141416; --take-bg: #26244a; --tag-ink: #ffb366; --tag-bg: #3d2a14;
   --E: #5aaeea; --I: #ff6b6e;
   --control: #b0b0b5; --rate: #ff5c5c; --syn: #5aa9e6; --both: #4cd964;
-  --les: #F5A23A; --loss: #ff5a52; --front: #3ddc84;
+  --les: #F5A23A; --loss: #ff5a52; --gain: #6BAED6; --front: #3ddc84;
   --u-single: #A8C93A; --u-anti: #FF8A3D; --u-rt: #FFC233; --u-memory: #B49AE0; --u-dm: #3DD6A8; --u-mod1: #8FD3FF;
   --u-mod2: #4A9FD8; --u-ctx: #F0A8D0; --u-multi: #4FD1D1; --u-match: #C9A46A; --u-category: #E8C04A; --u-nonmatch: #B0B0B5;
 }
