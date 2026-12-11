@@ -20,6 +20,8 @@ CMC_FRONT=l1 (front_map_style): the L1 front, cache results/cache/front_all_l1, 
                                           weighted row only, large: motif9d_front_map_{2n,3n_inh,3n_e}_w (main slides
                                           since 2026-12-11), plus motif9d_front_map_all (every motif, counted and
                                           weighted, appendix)
+    With --degree and results/cache/front_all_l1/triads_dense.csv (triads_dense.py), the 3n_e figures also show the
+    dense E triads 210 (5 synapses) and 300 (fully connected), same null, same MIN_N rule.
 """
 import sys
 
@@ -28,9 +30,20 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import Normalize
 
-from motif_typed import EXTRA, MOTIFS, draw_motif
+from motif_typed import EXTRA, MOTIFS, TRI, draw_motif
 from front_map_style import CACHE, FRONT, N_POINTS, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
 from talk_style import REPO, save
+
+# dense E triads (triads_dense.py: E-E triad census against the same degree-preserving null as motifs9d), with --degree
+# when CACHE/triads_dense.csv exists: MAN class 210 (5 synapses) and 300 (fully connected); drawn by draw_motif
+DENSE = {"e_dense5": "210", "e_full": "300"}
+_E3 = {"E1": ("E", *TRI["a"]), "E2": ("E", *TRI["b"]), "E3": ("E", *TRI["c"])}
+EXTRA.update({
+    "e_dense5": ("E triad,\n5 synapses", _E3,
+                 [("E1", "E2", 1), ("E2", "E1", 1), ("E1", "E3", 1), ("E3", "E1", 1), ("E2", "E3", 0)]),
+    "e_full": ("fully connected\nE triad", _E3,
+               [("E1", "E2", 1), ("E2", "E1", 1), ("E1", "E3", 1), ("E3", "E1", 1), ("E2", "E3", 1), ("E3", "E2", 1)]),
+})
 
 DEGREE = "--degree" in sys.argv                            # null of part motifs9d instead of motifs9
 PRE = "m9d" if DEGREE else "m9"
@@ -50,6 +63,16 @@ def points():
             rows[f"{kind}_{k}"] = np.log10(d[f"{PRE}_{kind}_{k}"].clip(*CLIP))
     for k in KEYS:
         rows[f"n_{k}"] = np.maximum(d[f"{PRE}_count_{k}_null"], d[f"{PRE}_count_{k}_obs"])
+    if DENSE_ON:                                            # one row per network, same (point, seed) as metrics.csv
+        t = d[["run", "point", "seed"]].merge(pd.read_csv(CACHE / "triads_dense.csv"), on=["run", "point", "seed"],
+                                              how="left")
+        for k, c in DENSE.items():
+            obs, null = t[f"count_{c}_obs"], t[f"count_{c}_null"]
+            for kind in ("count", "weighted"):          # null 0: 10x if observed, else none (0.1x), as in motifs9d
+                o, n = t[f"{kind}_{c}_obs"], t[f"{kind}_{c}_null"]
+                r = (o / n.where(n > 0)).fillna(pd.Series(np.where(o > 0, 10.0, 0.1), index=t.index))
+                rows[f"{kind}_{k}"] = np.log10(r.clip(*CLIP)).to_numpy()
+            rows[f"n_{k}"] = np.maximum(obs, null).to_numpy()
     x = pd.DataFrame(dict(run=d.run, point=d.point, rate=d.metabolic_cost, syn=d.wiring_cost, **rows))
     p = x.groupby(["run", "point"]).mean(numeric_only=True).reset_index()
     p["x"], p["y"] = np.log10(p.rate), np.log10(p.syn)
@@ -62,6 +85,9 @@ GROUPS = {"2n": ["ee_recip", "ei_recip", "ii_recip"],                       # sl
 if DEGREE:
     GROUPS = {"2n": GROUPS["2n"], "3n_inh": ["ffi", "loop_inh", "lateral", "disinh", "shared_inh"],
               "3n_e": ["e_fftri", "e_cycle", "e_clust"]}
+DENSE_ON = DEGREE and (CACHE / "triads_dense.csv").exists()
+if DENSE_ON:
+    GROUPS["3n_e"] += list(DENSE)
 
 
 def figure(p, keys, name):
@@ -145,7 +171,7 @@ def weighted_figure(p, keys, name):
 
 def all_figure(p):
     """Every motif, counted and weighted, in one figure (appendix): two blocks of up to 6 columns."""
-    blocks = [GROUPS["2n"] + GROUPS["3n_e"], GROUPS["3n_inh"]]
+    blocks = [GROUPS["2n"] + GROUPS["3n_e"][:3], GROUPS["3n_inh"] + GROUPS["3n_e"][3:]]
     ncol = max(len(b) for b in blocks)
     W = 1.85 * ncol + 1.3
     fig = plt.figure(figsize=(W, 9.6))
@@ -185,7 +211,7 @@ def main():
         return
     for name, keys in GROUPS.items():
         figure(p, keys, name)
-    for k in KEYS:
+    for k in KEYS + (list(DENSE) if DENSE_ON else []):
         ok = p[f"n_{k}"] >= MIN_N
         print(f"{k:11s} points with >= {MIN_N:.0f} observed or expected: {ok.sum():2d}/{N_POINTS}")
 

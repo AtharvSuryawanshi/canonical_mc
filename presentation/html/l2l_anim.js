@@ -10,7 +10,7 @@
   const NS = "http://www.w3.org/2000/svg";
   const E = "var(--E)", NEUTRAL = "var(--caption)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", LINE = "var(--line2)";
   const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
-  const SWEEP = 8.5, AREA = 9;   // step 3: sweep duration, start of the AUC area (s)
+  const SWEEP = 8.5, AREA = 9;   // step 4: sweep duration, start of the AUC area (s)
 
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const ease = t => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
@@ -34,8 +34,8 @@
     // ---------------------------------------------------------------- panel A: two pairs side by side
     const A = el(svg, "g", {});
     txt(A, 232, 20, "two pairs of neurons", { "text-anchor": "middle", fill: INK, "font-size": 17 });
-    txt(A, 26, 230, "normalized task variance", { "text-anchor": "middle", "font-size": 13,
-                                                  transform: "rotate(-90 26 230)" });
+    txt(A, 24, 230, "task variance", { "text-anchor": "middle", "font-size": 16,
+                                                  transform: "rotate(-90 24 230)" });
     const COLS = [{ x0: 50, names: ["a", "b"] }, { x0: 250, names: ["c", "d"] }], CW = 170;
     const pairs = COLS.map((col, k) => {
       const p = D.pairs[k], g = el(A, "g", { opacity: 0 }), x0 = col.x0, x1 = x0 + CW;
@@ -59,14 +59,14 @@
       const prof = [[NEUTRAL, col.names[0], 130], [NEUTRAL, col.names[1], 238]].map(([c, name, y0]) => {
         const H = 86, w = CW / nT;
         el(g, "line", { x1: x0, x2: x1, y1: y0 + H, y2: y0 + H, stroke: INK, "stroke-width": 1 });
-        txt(g, x0 + 1, y0 - 3, `neuron ${name}`, { "font-size": 12 });
+        txt(g, x0 + 1, y0 - 4, `neuron ${name}`, { "font-size": 14 });
         const bars = [];
         for (let i = 0; i < nT; i++)
           bars.push(el(g, "rect", { x: x0 + i * w + w * 0.12, width: w * 0.76, fill: c, stroke: c,
                                     "stroke-width": 0.4 }));
         return { bars, y0, H };
       });
-      txt(g, x0 + CW / 2, 342, "20 tasks", { "text-anchor": "middle", "font-size": 13 });
+      txt(g, x0 + CW / 2, 346, "20 tasks", { "text-anchor": "middle", "font-size": 16 });
       return { g, link, r, prof, p };
     });
 
@@ -84,11 +84,11 @@
     el(B, "line", { x1: bx0, x2: bx1, y1: by1, y2: by1, stroke: INK, "stroke-width": 1 });
     [-1, -0.5, 0, 0.5, 1].forEach(v => {
       el(B, "line", { x1: X(v), x2: X(v), y1: by1, y2: by1 + 5, stroke: INK });
-      txt(B, X(v), by1 + 22, String(v), { "text-anchor": "middle", "font-size": 13 });
+      txt(B, X(v), by1 + 22, String(v), { "text-anchor": "middle", "font-size": 15 });
     });
-    txt(B, (bx0 + bx1) / 2, by1 + 46, "similarity r of the two profiles", { "text-anchor": "middle", "font-size": 14 });
-    txt(B, bx0 - 12, (by0 + by1) / 2, "fraction of pairs", { "text-anchor": "middle", "font-size": 13,
-                                                              transform: `rotate(-90 ${bx0 - 12} ${(by0 + by1) / 2})` });
+    txt(B, (bx0 + bx1) / 2, by1 + 46, "similarity r of the two profiles", { "text-anchor": "middle", "font-size": 17 });
+    txt(B, bx0 - 14, (by0 + by1) / 2, "fraction of pairs", { "text-anchor": "middle", "font-size": 16,
+                                                              transform: `rotate(-90 ${bx0 - 14} ${(by0 + by1) / 2})` });
     const legC = el(B, "g", { opacity: 0 }), legU = el(B, "g", { opacity: 0 });
     el(legC, "line", { x1: bx0, x2: bx0 + 14, y1: 42, y2: 42, stroke: E, "stroke-width": 2.6 });
     txt(legC, bx0 + 20, 47, `connected (${D.n_conn})`, { "font-size": 13, fill: E });
@@ -112,25 +112,26 @@
     txt(C, cx0 + cs / 2, 20, "ROC", { "text-anchor": "middle", fill: INK, "font-size": 17 });
     el(C, "rect", { x: cx0, y: cy0, width: cs, height: cs, fill: "none", stroke: INK, "stroke-width": 1 });
     el(C, "line", { x1: RX(0), y1: RY(0), x2: RX(1), y2: RY(1), stroke: GREY, "stroke-width": 1.2, "stroke-dasharray": "4 4" });
-    txt(C, RX(0.78), RY(0.66), "chance", { "text-anchor": "middle", "font-size": 12, transform: `rotate(-45 ${RX(0.78)} ${RY(0.66)})` });
+    txt(C, RX(0.78), RY(0.66), "chance", { "text-anchor": "middle", "font-size": 14, transform: `rotate(-45 ${RX(0.78)} ${RY(0.66)})` });
     const area = el(C, "path", { fill: E, opacity: 0 });
     const rocPath = el(C, "path", { fill: "none", stroke: E, "stroke-width": 2.6, "stroke-linejoin": "round" });
     const rocDot = el(C, "circle", { r: 6, fill: E, stroke: "var(--bg)", "stroke-width": 1.5, opacity: 0 });
     const aucTxt = txt(C, RX(0.62), RY(0.25), "", { "text-anchor": "middle", fill: INK, "font-size": 18 });
     [[0, "0"], [1, "1"]].forEach(([v, s]) => {
-      txt(C, RX(v), cy1 + 20, s, { "text-anchor": "middle", "font-size": 13 });
-      txt(C, cx0 - 10, RY(v) + 5, s, { "text-anchor": "end", "font-size": 13 });
+      txt(C, RX(v), cy1 + 21, s, { "text-anchor": "middle", "font-size": 15 });
+      txt(C, cx0 - 10, RY(v) + 5, s, { "text-anchor": "end", "font-size": 15 });
     });
-    txt(C, cx0 + cs / 2, cy1 + 40, "unconnected pairs above threshold", { "text-anchor": "middle", "font-size": 13 });
-    txt(C, cx0 - 26, cy0 + cs / 2, "connected pairs above threshold", { "text-anchor": "middle", "font-size": 13,
-                                                                     fill: E, transform: `rotate(-90 ${cx0 - 26} ${cy0 + cs / 2})` });
+    txt(C, cx0 + cs / 2, cy1 + 40, "unconnected pairs above threshold", { "text-anchor": "middle", "font-size": 16 });
+    txt(C, cx0 - 28, cy0 + cs / 2, "connected pairs above threshold", { "text-anchor": "middle", "font-size": 16,
+                                                                     fill: E, transform: `rotate(-90 ${cx0 - 28} ${cy0 + cs / 2})` });
     const sgn = v => (v >= 0 ? "+" : "") + v.toFixed(2);
     const CAPS = {
-      0: "Each neuron has a profile: its normalized task variance in each of the 20 tasks.",
-      1: `A connected pair with similar profiles: r = ${sgn(D.pairs[0].r)}. Blue: r of every connected E→E pair.`,
-      2: `An unconnected pair with different profiles: r = ${sgn(D.pairs[1].r)}. Grey: r of every unconnected E→E pair, further left.`,
-      3: "Slide a threshold on r: the fractions of connected and of unconnected pairs above it trace the ROC.",
-      4: `Area under the ROC: AUC = ${D.auc.toFixed(2)}, the chance that a connected pair is more similar than an unconnected one (0.5: no relation).`,
+      0: "Each neuron: a task-variance profile over the 20 tasks.",
+      1: `Connected pair, similar profiles: r = ${sgn(D.pairs[0].r)}.`,
+      2: `Unconnected pair, different profiles: r = ${sgn(D.pairs[1].r)}.`,
+      3: "All E→E pairs: connected (blue) and unconnected (grey).",
+      4: "Slide a threshold on r: the ROC.",
+      5: `AUC = ${D.auc.toFixed(2)}: P(connected pair more similar than unconnected); 0.5 = chance.`,
     };
 
     function showPair(k, a) { // a: 0..1 build-up of pair k
@@ -148,7 +149,7 @@
     }
 
     function draw(step, t) { // t: seconds since this step began (large = finished)
-      const c = step === 3 && t >= AREA ? 4 : step;
+      const c = step === 4 && t >= AREA ? 5 : step;
       if (cap.dataset.s !== String(c)) {
         cap.dataset.s = String(c);
         cap.innerHTML = (step ? `<span class="anim-step">${step}</span>` : "") + CAPS[c];
@@ -156,18 +157,19 @@
       // panel A: the two pairs
       showPair(0, step < 1 ? 0 : step === 1 ? t / 3 : 1);
       showPair(1, step < 2 ? 0 : step === 2 ? t / 3 : 1);
-      // panel B: connected curve with step 1, unconnected bars with step 2
-      const gc = step < 1 ? 0 : step === 1 ? ease((t - 1.2) / 2) : 1;
-      const gu = step < 2 ? 0 : step === 2 ? ease((t - 1.2) / 2) : 1;
+      // panel B: each pair's r marker with its pair (steps 1, 2); both histograms only at step 3
+      const m0 = step < 1 ? 0 : step === 1 ? ease((t - 1.2) / 0.8) : 1;
+      const m1 = step < 2 ? 0 : step === 2 ? ease((t - 1.2) / 0.8) : 1;
+      const gc = step < 3 ? 0 : step === 3 ? ease(t / 1.5) : 1, gu = gc;
       D.hu.forEach((v, k) => { const y = Yh(v * gu); huBars[k].setAttribute("y", y); huBars[k].setAttribute("height", by1 - y); });
       let d = `M ${X(D.bins[0])} ${by1}`;
       D.hc.forEach((v, k) => { const y = Yh(v * gc); d += ` L ${X(D.bins[k])} ${y} L ${X(D.bins[k + 1])} ${y}`; });
       hcPath.setAttribute("d", d + ` L ${X(1)} ${by1}`);
       hcPath.setAttribute("opacity", gc > 0 ? 1 : 0);
       legC.setAttribute("opacity", gc); legU.setAttribute("opacity", gu);
-      marks[0].setAttribute("opacity", gc); marks[1].setAttribute("opacity", gu);
-      // step 3: threshold sweep -> ROC, then the area
-      if (step === 3) {
+      marks[0].setAttribute("opacity", m0); marks[1].setAttribute("opacity", m1);
+      // step 4: threshold sweep -> ROC, then the area
+      if (step === 4) {
         const n = Math.round(clamp(t / SWEEP, 0, 1) * (D.th.length - 1)), x = X(D.th[n]);
         const sweeping = t < AREA;
         thr.setAttribute("opacity", sweeping ? 1 : 1 - ease(t - AREA));
@@ -201,7 +203,7 @@
     (function frame(now) {
       const shown = !section || section.classList.contains("present");
       if (shown) {
-        const step = section ? Math.min(section.querySelectorAll(".l2l-frag.visible").length, 3) : 3;
+        const step = section ? Math.min(section.querySelectorAll(".l2l-frag.visible").length, 4) : 4;
         if (step !== cur) { done = cur === -1 ? step > 0 : step < cur; cur = step; t0 = now; }
         draw(step, done ? 1e3 : (now - t0) / 1000);
       } else cur = -1;

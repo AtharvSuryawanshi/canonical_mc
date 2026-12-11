@@ -86,8 +86,9 @@
 
     // ------------------------------------------------------------ middle: one dot per trial, one row per neuron
     const COLX = [610, 690], RH = 92, ROWB = [228, 340];        // task columns; row height; row baselines
-    txt(svg, 650, 92, "each trial's response", { "text-anchor": "middle", "font-size": 14 });
     ROWB.forEach((b, j) => {
+      const ly = b - RH / 2 + 4;                                 // y axis: "response", one per neuron row
+      txt(svg, 546, ly, "response", { "text-anchor": "middle", "font-size": 14, transform: `rotate(-90 546 ${ly})` });
       el(svg, "line", { x1: 580, x2: 724, y1: b + 8, y2: b + 8, stroke: LINE, "stroke-width": 1 });
       el(svg, "path", { d: triPath(566, b - RH / 2, 7), fill: "var(--bg)", stroke: COL[j], "stroke-width": 1.4 });
     });
@@ -119,20 +120,16 @@
         el(svg, "path", { d: `M ${x0} ${row.base + 7} v 4 H ${x1} v -4`, fill: "none", stroke: GREY, "stroke-width": 1 });
         txt(svg, (x0 + x1) / 2, row.base + 24, name, { "text-anchor": "middle", "font-size": 12.5 });
       });
-      const ttl = txt(svg, BX0 - 4, row.base - row.H - 24, "", { fill: COL[j], "font-size": 15 });
+      const ttl = txt(svg, BX0 - 4, row.base - row.H - 24, `neuron ${j + 1}`, { fill: COL[j], "font-size": 15, "font-weight": 600 });
+      const yl = row.base - row.H / 2;                           // y axis: "task variance"
+      txt(svg, BX0 - 26, yl, "task variance", { "text-anchor": "middle", "font-size": 14, transform: `rotate(-90 ${BX0 - 26} ${yl})` });
       const ax = txt(svg, BX0 - 10, 0, "", { "text-anchor": "end", "font-size": 12 });
       return { bars, ttl, ax };
     });
     const barLab = [A, B].map(d => txt(svg, 0, 0, d.name, { "font-size": 12, fill: INK, opacity: 0 }));
     const leaders = [A, B].map(() => el(svg, "line", { stroke: INK, "stroke-width": 0.8, opacity: 0 }));
 
-    const CAP = [
-      "Two neurons, one task (Ctx DM 1: attend modality 1, point to the stronger stimulus), trial after trial with " +
-      "different stimuli. How much does each neuron's response change from trial to trial?",
-      "Same stimuli, other task (Ctx DM 2: attend modality 2). Neuron 1 stays silent on every trial: task variance " +
-      "≈ 0. Neuron 2 still varies.",
-      "Task variance in every task, divided by the largest: each neuron's profile over the 20 tasks. Neuron 1 is " +
-      "specific to Ctx DM 1; neuron 2 takes part in many tasks. Next: are neurons with similar profiles connected?"];
+    const CAP = ["", "", ""];                                    // no caption: spoken
 
     // one trial of demo d at u in [0, 1] (outside: idle, neurons dark)
     function showTrial(d, k, u, label) {
@@ -176,7 +173,6 @@
           const h = row.H * scale * (D.tv[j][i] / tvMax[j]) * g;
           set(b, { y: row.base - h, height: h });
         });
-        rowG[j].ttl.textContent = `neuron ${j + 1}: ` + (norm > 0.5 ? "profile (÷ largest, 0 to 1)" : "task variance in each task");
         set(rowG[j].ax, { y: row.base - row.H * scale + 4 });
         rowG[j].ax.textContent = norm > 0.5 ? "1" : "";
       });
@@ -192,9 +188,8 @@
     function draw(step, t) {
       cap.textContent = CAP[step];
       title.textContent = step === 0 ? `Task: ${A.name}` : step === 1 ? `Task: ${B.name}` : "Every task";
-      sub.textContent = step === 0 ? "two stimuli in each modality; attend modality 1, point to the stronger one"
-        : step === 1 ? "the same kind of stimuli; attend modality 2, point to the stronger one"
-          : "task variance: how much the response changes across the trials of each task";
+      sub.textContent = step === 0 ? "attend modality 1, point to the stronger stimulus"
+        : step === 1 ? "attend modality 2, point to the stronger stimulus" : "";
       const end = [-1, -1];
       if (step === 0) end[0] = play(0, t, 0);
       else {
@@ -204,8 +199,7 @@
       }
       spread.forEach((col, i) => col.forEach(sp => {
         set(sp.g, { opacity: i === 0 || step >= 1 ? 1 : 0 });
-        const a = clamp(end[i] / 0.5, 0, 1);
-        set(sp.br, { opacity: a }); set(sp.brLab, { opacity: a });
+        // spread brackets / "large", "small", "≈ 0" labels: kept hidden (spoken)
       }));
       const gA = step === 0 ? ease((end[0] - 0.4) / 0.8) : 1;
       const gB = step === 0 ? 0 : step === 1 ? ease((end[1] - 0.4) / 0.8) : 1;

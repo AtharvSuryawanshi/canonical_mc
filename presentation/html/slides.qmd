@@ -536,70 +536,73 @@ $$\textstyle\sum_{e \neq f}\sum_{u} a_{fe}\,a_{uf}\,a_{eu}$$
 
 ::: {.motif-null}
 ::: {}
-<p>$a_{ij}$: synapse $j \to i$. Counting: $a_{ij} = 1$ if $|W_{ij}|/c_j > 0.01$; weighted: $a_{ij} = |W_{ij}|/c_j$
-(each motif counts with the product of its weights). $e, f, g$: <span class="E">E</span> neurons; $u, v$:
-<span class="I">I</span> neurons.</p>
+<p>$a_{ij} = |W_{ij}|/c_j$ (synapse $j \to i$). $e, f, g$: <span class="E">E</span>; $u, v$: <span class="I">I</span>.</p>
 :::
 ::: {}
-$$\text{ratio} = \frac{N_{\text{obs}}}{\langle N_{\text{shuffled}} \rangle}$$
+$$\text{ratio} = \frac{N_{\text{obs}}}{\langle N_{\text{null}} \rangle}$$
 :::
 ::: {}
-<p>Chance: rewire by swapping targets of same-type synapses ($a \to b,\ c \to d \;\Rightarrow\; a \to d,\ c \to b$).
-Every neuron keeps its number of inputs and outputs from and to <span class="E">E</span> and <span class="I">I</span>;
-only who connects to whom is random. 100 rewired networks (Maslov &amp; Sneppen 2002; appendix).</p>
+<p>Null: degree-preserving rewiring, 100× (Maslov &amp; Sneppen 2002).</p>
 :::
 :::
 
 ::: take
-Question: beyond how many inputs and outputs each neuron has, do the budgets favour particular wiring patterns among
-2 and 3 neurons? 1 = chance (Song et al. 2005).
+Do the budgets favour wiring patterns beyond degrees? 1 = chance.
+:::
+
+::: notes
+Counting: $a_{ij} = 1$ if $|W_{ij}|/c_j > 0.01$; weighted: $a_{ij} = |W_{ij}|/c_j$, each motif counts with the
+product of its weights. Null: swap targets of same-type synapses ($a \to b,\ c \to d \Rightarrow a \to d,\ c \to b$);
+every neuron keeps its number of inputs and outputs from and to E and I, only who connects to whom is random. 100 rewired
+networks. Question: beyond how many inputs and outputs each neuron has, do the budgets favour particular wiring patterns
+among 2 and 3 neurons? 1 = chance (Song et al. 2005).
 :::
 
 ## Motifs across the front: 2 neurons
 
-![](assets/motif9d_front_map_2n_w_l1.svg){.fig .nostretch style="height:430px;margin-top:0"}
-
-<p class="caption" style="margin-top:2px">One circle per budget point (70, 3 networks each): observed / degree-preserving
-null, geometric mean over the networks, clipped to 0.1–10× (a network without the motif counts as 0.1×). Background:
-interpolated. Weighted: each motif counts with the product of its synapse weights (counted version: appendix). ×: too
-few to tell (under 5 observed and expected).</p>
+![](assets/motif9d_front_map_2n_w_l1.svg){.fig .nostretch style="height:470px;margin-top:0"}
 
 ::: take
-The scarcer the synapses, the more <span class="E">E</span>↔<span class="E">E</span> pairs (up to about 9×) and
-<span class="I">I</span>↔<span class="I">I</span> pairs (about 5×) are reciprocal, and the rarer reciprocal
-<span class="E">E</span>↔<span class="I">I</span> pairs (down to 0.1×): an <span class="I">I</span> neuron seldom inhibits
-the <span class="E">E</span> neurons that drive it. Control: 1×.
+Scarcer synapses: more reciprocal <span class="E">E</span>↔<span class="E">E</span> (≤9×) and <span class="I">I</span>↔<span class="I">I</span> (~5×), fewer <span class="E">E</span>↔<span class="I">I</span> (0.1×).
+:::
+
+::: notes
+One circle per budget point (70, 3 networks each): observed / degree-preserving null, geometric mean over the networks,
+clipped to 0.1–10× (a network without the motif counts as 0.1×). Background: interpolated. Weighted (counted: appendix).
+×: too few to tell (under 5 observed and expected). Fewer E↔I pairs: an I neuron seldom inhibits the E neurons that
+drive it. Control: 1×.
 :::
 
 ## Motifs across the front: 3 neurons, with inhibition
 
-![](assets/motif9d_front_map_3n_inh_w_l1.svg){.fig .nostretch style="height:330px;margin-top:0"}
-
-<p class="caption" style="margin-top:2px">As on the previous slide, weighted. Counted, the last three follow from the
-degrees alone, so their counted ratio is 1× by construction
-($u$: an <span class="I">I</span> neuron, $N_{E\leftrightarrow I}$: reciprocal <span class="E">E</span>↔<span class="I">I</span> pairs):
-$\;N_{\text{shared}} = \sum_u \binom{k^{\text{out},E}_u}{2}$,
-$\;N_{\text{disinh}} = \sum_u k^{\text{in},I}_u\,k^{\text{out},E}_u$,
-$\;N_{\text{lateral}} = \sum_u k^{\text{in},E}_u\,k^{\text{out},E}_u - N_{E\leftrightarrow I}$.</p>
+![](assets/motif9d_front_map_3n_inh_w_l1.svg){.fig .nostretch style="height:375px;margin-top:0"}
 
 ::: take
-Inhibition avoids its own drive: feedforward inhibition and inhibition onto the sender become rare as synapses get
-scarcer (down to 0.1×). Lateral inhibition, disinhibition and shared inhibition stay near 1×: their 3–7× under the old
-shuffle were hub neurons.
+Inhibition avoids its own drive: feedforward inhibition and inhibition onto the sender ↓ (0.1×); the rest ≈ 1×.
+:::
+
+::: notes
+Weighted. Counted, lateral inhibition, disinhibition and shared inhibition follow from the degrees alone, so their
+counted ratio is 1× by construction ($u$: an I neuron, $N_{E\leftrightarrow I}$: reciprocal E↔I pairs):
+$N_{\text{shared}} = \sum_u \binom{k^{\text{out},E}_u}{2}$,
+$N_{\text{disinh}} = \sum_u k^{\text{in},I}_u\,k^{\text{out},E}_u$,
+$N_{\text{lateral}} = \sum_u k^{\text{in},E}_u\,k^{\text{out},E}_u - N_{E\leftrightarrow I}$.
+Their 3–7× under the old shuffle were hub neurons.
 :::
 
 ## Motifs across the front: 3 <span class="E">E</span> neurons
 
-![](assets/motif9d_front_map_3n_e_w_l1.svg){.fig .nostretch style="height:430px;margin-top:0"}
-
-<p class="caption" style="margin-top:2px">As on the previous slides: one circle per budget point, observed /
-degree-preserving null, weighted (counted: appendix); ×: too few to tell. The null does not keep reciprocal pairs, so
-part of the triad excess may come from the extra <span class="E">E</span>↔<span class="E">E</span> pairs.</p>
+![](assets/motif9d_front_map_3n_e_w_l1.svg){.fig .nostretch style="height:375px;margin-top:0"}
 
 ::: take
-<span class="E">E</span> feedforward triangles (up to about 6×), <span class="E">E</span> cycles (up to about 8×) and
-clustered <span class="E">E</span> triads (the 10× limit) are over-represented, more so the scarcer the
-synapses.
+Scarcer synapses: more <span class="E">E</span> triads, the denser the stronger (fully connected: 10×).
+:::
+
+::: notes
+Weighted (counted: appendix); ×: too few to tell. The null does not keep reciprocal pairs, so part of the triad excess
+may come from the extra E↔E pairs. Last two: exactly 5 or all 6 synapses among the three (triad census). Feedforward
+triangles and cycles up to 6–8×, clustered triads median 4×, fully connected triads at the 10× limit at 18 of 32 points.
+Control: 1–1.7×.
 :::
 
 ## {}
@@ -621,51 +624,33 @@ synapses.
 <span class="fragment tv-frag"></span><span class="fragment tv-frag"></span>
 :::
 
-[Task variance (Yang et al. 2019): variance of the rate across trials at each moment, averaged over the trial. Dots:
-each trial's average response, for intuition. Two real E neurons of one front network (rate cost 0.031, synaptic cost
-0.0067, 1.9% of synapses kept; seed 0); 6 and 4 of 64 trials shown.]{.cite-line}
+[Task variance (Yang et al. 2019)]{.cite-line style="font-size:20px"}
 
 ## Like-to-like connectivity
 
 <script src="assets/l2l_data.js"></script>
 <script src="l2l_anim.js"></script>
 
-::: {.l2l-defs}
-::: l2l-def
-[Task variance]{.kicker}
-$$\mathrm{TV}_i(a) = \big\langle \mathrm{Var}_{\text{trials}}\, r_i(t) \big\rangle_t$$
-<p>Variance of neuron $i$'s rate across trials of task $a$, averaged over time (Yang et al. 2019).</p>
+::: {.l2l-defs style="grid-template-columns:560px 280px;justify-content:center;gap:24px;margin-right:0"}
+::: {.l2l-def style="padding:8px 22px 4px 22px"}
+[Task variance (normalized)]{.kicker}
+$$x_{i,a} = \frac{\mathrm{TV}_i(a)}{\max_b \mathrm{TV}_i(b)}, \qquad \mathrm{TV}_i(a) = \big\langle \mathrm{Var}_{\text{trials}}\, r_i(t) \big\rangle_t$$
 :::
-::: l2l-def
-[Normalized task variance]{.kicker}
-$$x_{i,a} = \frac{\mathrm{TV}_i(a)}{\max_b \mathrm{TV}_i(b)} \in [0, 1]$$
-<p>Neuron $i$'s profile over the 20 tasks.</p>
-:::
-::: l2l-def
-[Similarity, synapses]{.kicker}
+::: {.l2l-def style="padding:8px 22px 4px 22px"}
+[Similarity]{.kicker}
 $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
-<p>Connected $j \to i$: $|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$. Per type: <span class="E">E</span>→<span class="E">E</span>,
-<span class="E">E</span>→<span class="I">I</span>, <span class="I">I</span>→<span class="E">E</span>, <span class="I">I</span>→<span class="I">I</span>.</p>
-:::
-::: l2l-def
-[AUC]{.kicker}
-$$\mathrm{AUC} = P(r_{\text{conn}} > r_{\text{unconn}})$$
-<p>0.5: no relation; above: like-to-like. Doesn't depend on how many synapses are kept.</p>
 :::
 :::
 
 ::: {.anim-l2l}
 <div class="anim-svg"></div>
 <div class="anim-cap"></div>
-<span class="fragment l2l-frag"></span><span class="fragment l2l-frag"></span><span class="fragment l2l-frag"></span>
+<span class="fragment l2l-frag"></span><span class="fragment l2l-frag"></span><span class="fragment l2l-frag"></span><span class="fragment l2l-frag"></span>
 :::
 
 ::: take
-Question: are neurons that work in the same tasks more likely to be connected? (Example: the front network of the
-previous slide, both costs binding, seed 0.)
+Are neurons that work in the same tasks more likely to be connected?
 :::
-
-[Yang et al. 2019; significance: profiles shuffled within <span class="E">E</span> and within <span class="I">I</span>, synapses fixed, 500×.]{.cite-line}
 
 ## Like-to-like connectivity across the front
 

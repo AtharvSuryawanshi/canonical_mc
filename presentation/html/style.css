@@ -184,6 +184,7 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .l2l-def .kicker { font-size: 12px; margin-bottom: 0; }
 .reveal .l2l-def mjx-container[display="true"] { margin: 0.1em 0 0.2em 0 !important; font-size: 84% !important; }
 .reveal .l2l-def p { font-size: 13.5px; line-height: 1.3; color: var(--card-ink); margin: 0; }
+.reveal .l2l-def p > .math.display { font-size: 26px; }   /* display math sits in the kicker paragraph: undo the 13.5px */
 .reveal .anim-l2l { margin-top: 6px; }
 .reveal .anim-l2l .anim-cap { min-height: 30px; margin-top: 0; font-size: 18px; }
 .reveal .anim-tv { margin-top: 10px; }
