@@ -855,18 +855,18 @@ everywhere (silhouette at most 0.30): soft groupings, not separate clusters.
 
 ## Lesions across the front: more shared units, more damage
 
-![](assets/lesion_unitscol_l1.svg){.fig .nostretch style="width:100%;margin-top:26px"}
+![](assets/lesion_unitscol_l1.svg){.fig .nostretch style="height:445px;margin-top:0px"}
 
-::: take
-At every front point the specific loss grows from no shared unit to one to two: median 1.3 → 6.8 → 9.5 points, 12.5
-with three or more (control 2.1 → 7.0). Groups sharing no unit stay near zero. Fewer synapses or a lower rate make
-the rise steeper.
+::: {.take style="bottom:50px"}
+At every front point the specific loss grows with shared units: <span class="E">E</span> 1.3 → 6.8 → 9.5 → 12.5
+points, <span class="I">I</span> 1.2 → 5.0 → 5.1 → 8.2 with only 2 neurons, half the damage of 10 E. A lower rate
+makes both rises steeper; fewer synapses only the E one.
 :::
 
-[Specific loss = top 10 <span class="E">E</span> − random 10, per tested task, averaged over groups sharing the same
-number of units, then over tested tasks (so how fragile a task is cancels). Dot: one front point, mean of 3 networks.
-Task pairs: 156 share no unit, 154 one, 48 two, 22 three or more. Weight-matched groups not picked for a task do no
-more harm than random ones: the damage follows the task role, not the wiring.]{.cite-line}
+[Specific loss = top k − random k (20 groups), per tested task, averaged over groups sharing the same number of units,
+then over tested tasks. Top row: 10 of 204 <span class="E">E</span>; bottom: 2 of 52 <span class="I">I</span>. Dot: one
+front point, mean of 3 networks; grey x: fewer than 20 active I (random groups repeat the top 2). Task pairs: 156 share
+no unit, 154 one, 48 two, 22 three or more.]{.cite-line style="left:46px;right:90px;bottom:4px"}
 
 ## Lesions: what each budget does
 
