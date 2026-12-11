@@ -16,6 +16,10 @@ CMC_FRONT=l1 (front_map_style): the L1 front, cache results/cache/front_all_l1, 
     python motif9_front_map.py --degree   the degree-preserving null instead (part motifs9d: Maslov-Sneppen swaps per
                                           E/I block, every neuron keeps its in- and out-degree per block), figures
                                           motif9d_front_map_{2n,3n_inh,3n_e}; also E cycle and inhibition onto the sender
+    python motif9_front_map.py --degree --weighted
+                                          weighted row only, large: motif9d_front_map_{2n,3n_inh,3n_e}_w (main slides
+                                          since 2026-12-11), plus motif9d_front_map_all (every motif, counted and
+                                          weighted, appendix)
 """
 import sys
 
@@ -99,8 +103,86 @@ def figure(p, keys, name):
     save(fig, f"{'motif9d' if DEGREE else 'motif9'}_front_map_{name}", run=RUN)
 
 
+def _axes_style(ax, first_col, xlabels, fs_tick):
+    ax.set_xlim(*XLIM)
+    ax.set_ylim(*YLIM)
+    ax.set_xticks(XTICKS)
+    ax.set_yticks(YTICKS)
+    ax.tick_params(labelsize=fs_tick, length=2.5, pad=1.5)
+    if not first_col:
+        ax.set_yticklabels([])
+    if not xlabels:
+        ax.set_xticklabels([])
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+
+
+def weighted_figure(p, keys, name):
+    """Weighted row only, large (main slides 26-28 since 2026-12-11): NAME_w."""
+    W = 2.75 * len(keys) + 1.4
+    fig = plt.figure(figsize=(W, 4.3))
+    gs = fig.add_gridspec(2, len(keys), height_ratios=[1, 0.45], hspace=0.22, wspace=0.22,
+                          left=1.0 / W + 0.02, right=1 - 1.0 / W, bottom=0.04, top=0.97)
+    for c, k in enumerate(keys):
+        ok = p[f"n_{k}"] >= MIN_N
+        ax = fig.add_subplot(gs[0, c])
+        sc = front_panel(ax, p.x, p.y, p[f"weighted_{k}"], "PuOr", NORM, ok=ok, s=40, xlim=XLIM, ylim=YLIM,
+                         levels=np.linspace(-1, 1, 21))
+        _axes_style(ax, c == 0, True, 11)
+        if c == 0:
+            ax.set_ylabel("synaptic cost (log$_{10}$)", fontsize=13)
+        ax.set_xlabel("rate cost (log$_{10}$)", fontsize=13, labelpad=1)
+        sub = fig.add_subplot(gs[1, c])
+        draw_motif(sub, k, r=0.17, lw=1.4, font=9, head=1.3)
+        sub.text(0.5, -0.3, NAMES[k], ha="center", va="top", fontsize=13, linespacing=1.05)
+    cax = fig.add_axes([1 - 1.0 / W + 0.014, 0.42, 0.014, 0.55])
+    cb = fig.colorbar(sc, cax=cax, ticks=[-1, -0.5, 0, 0.5, 1])
+    cb.ax.set_yticklabels(["0.1×", "0.3×", "1×", "3×", "10×"], fontsize=11)
+    cb.set_label("observed / chance\n(weighted)", fontsize=12)
+    cb.outline.set_visible(False)
+    save(fig, f"{'motif9d' if DEGREE else 'motif9'}_front_map_{name}_w", run=RUN)
+
+
+def all_figure(p):
+    """Every motif, counted and weighted, in one figure (appendix): two blocks of up to 6 columns."""
+    blocks = [GROUPS["2n"] + GROUPS["3n_e"], GROUPS["3n_inh"]]
+    ncol = max(len(b) for b in blocks)
+    W = 1.85 * ncol + 1.3
+    fig = plt.figure(figsize=(W, 9.6))
+    gs = fig.add_gridspec(6, ncol, height_ratios=[1, 1, 0.42, 1, 1, 0.42], hspace=0.2, wspace=0.2,
+                          left=0.95 / W + 0.02, right=1 - 0.95 / W, bottom=0.03, top=0.99)
+    for bi, keys in enumerate(blocks):
+        r0 = 3 * bi
+        for c, k in enumerate(keys):
+            ok = p[f"n_{k}"] >= MIN_N
+            for r, kind in enumerate(("count", "weighted")):
+                ax = fig.add_subplot(gs[r0 + r, c])
+                sc = front_panel(ax, p.x, p.y, p[f"{kind}_{k}"], "PuOr", NORM, ok=ok, s=16, xlim=XLIM, ylim=YLIM,
+                                 levels=np.linspace(-1, 1, 21))
+                _axes_style(ax, c == 0, r == 1, 8)
+                if c == 0:
+                    ax.set_ylabel(("counted" if kind == "count" else "weighted") + "\nsynaptic cost (log$_{10}$)",
+                                  fontsize=9)
+                if r == 1:
+                    ax.set_xlabel("rate cost (log$_{10}$)", fontsize=9, labelpad=1)
+            sub = fig.add_subplot(gs[r0 + 2, c])
+            draw_motif(sub, k, r=0.17, lw=1.1, font=7, head=1.0)
+            sub.text(0.5, -0.3, NAMES[k], ha="center", va="top", fontsize=9.5, linespacing=1.05)
+    cax = fig.add_axes([1 - 0.95 / W + 0.012, 0.6, 0.012, 0.36])
+    cb = fig.colorbar(sc, cax=cax, ticks=[-1, -0.5, 0, 0.5, 1])
+    cb.ax.set_yticklabels(["0.1×", "0.3×", "1×", "3×", "10×"], fontsize=8)
+    cb.set_label("observed / degree-preserving null" if DEGREE else "observed / shuffled", fontsize=9)
+    cb.outline.set_visible(False)
+    save(fig, f"{'motif9d' if DEGREE else 'motif9'}_front_map_all", run=RUN)
+
+
 def main():
     p = points()
+    if "--weighted" in sys.argv:                            # weighted-only variants (main slides) + the all-motif figure
+        for name, keys in GROUPS.items():
+            weighted_figure(p, keys, name)
+        all_figure(p)
+        return
     for name, keys in GROUPS.items():
         figure(p, keys, name)
     for k in KEYS:

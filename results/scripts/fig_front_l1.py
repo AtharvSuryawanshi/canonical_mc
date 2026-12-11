@@ -11,6 +11,8 @@ between the panels; the synaptic axes are the same quantity.
     python fig_front_l1.py     (from results/scripts) -> presentation/html/assets/front_l1_vs_l2.svg (slide "The front
                                from above"); CMC_THEME=dark: the _dark twin
 
+`python fig_front_l1.py single` -> assets/front_l1_top.svg (slide "The front from above", L1 only, since 2026-12-11).
+
 `python fig_front_l1.py zoom` -> assets/front_l1_seeds.svg (slide "The L1 front, 3 seeds per point"): the 69 pooled-front points retrained with 3 seeds
 (`runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed`, batched, like the searches), each at its 3-seed mean cost,
 on the search fit (left panel: colour = 3-seed mean worst-task accuracy, marker = feasible seeds; right: seed std).
@@ -80,6 +82,29 @@ def main():
     save(fig, "front_l1_vs_l2")
 
 
+def single():
+    """L1 front only, one large panel -> assets/front_l1_top.svg (slide "The front from above")."""
+    l1 = load_l1()
+    fig, ax = plt.subplots(figsize=(5.6, 4.6))
+    cf = panel(ax, l1, "L1 rate cost", "rate cost: mean rate (log$_{10}$)")
+    ax.set_title(f"{len(l1)} networks: {int(l1.feasible.sum())} feasible, {int(l1.pareto.sum())} on the front",
+                 fontsize=11)
+    ax.xaxis.label.set_size(11)
+    ax.yaxis.label.set_size(11)
+    ax.tick_params(labelsize=10)
+    h = [plt.Line2D([], [], marker="x", ls="", color=plt.get_cmap("RdYlGn")(0.25), ms=5, mew=1.0),
+         plt.Line2D([], [], marker="o", ls="", color="0.15", alpha=0.4, ms=3),
+         plt.Line2D([], [], marker="o", ls="", mfc="none", mec="0.1", ms=5, mew=0.7),
+         plt.Line2D([], [], color="0.05", lw=1.8)]
+    fig.legend(h, ["fails a task", "network", "on the front", "worst-task accuracy 0.6"], loc="upper center", ncol=2,
+               fontsize=9, frameon=False, bbox_to_anchor=(0.5, 1.07))
+    cb = fig.colorbar(cf, ax=ax, ticks=[0, 0.2, 0.4, 0.6, 0.8, 1.0], fraction=0.046, pad=0.03)
+    cb.set_label("worst-task accuracy", fontsize=11)
+    cb.ax.tick_params(labelsize=10)
+    cb.outline.set_visible(False)
+    save(fig, "front_l1_top")
+
+
 def zoom():
     z = pd.read_csv(L1_ZOOM / "runs.csv")
     z = z[z.point != "control"]
@@ -127,4 +152,4 @@ def zoom():
 
 if __name__ == "__main__":
     import sys
-    zoom() if sys.argv[1:] == ["zoom"] else main()
+    {"zoom": zoom, "single": single}.get((sys.argv[1:] or [""])[0], main)()

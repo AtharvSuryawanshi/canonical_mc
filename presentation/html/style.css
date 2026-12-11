@@ -233,3 +233,9 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .motif-null p { font-size: 15px; line-height: 1.35; color: var(--card-ink); margin: 0; }
 .reveal .motif-null mjx-container[display="true"] { margin: 0 !important; font-size: 135% !important; }
 .reveal .anim-lesfront, .reveal .anim-l2lfront, .reveal .anim-distfront { margin-top: 0; }
+
+/* memory-unit lesions, step by step (lesion_ring_anim.js) */
+.reveal .anim-ring { margin-top: -8px; }
+.reveal .ring-ctl { justify-content: center; margin: 0 0 4px 0; }
+.reveal .ring-slider { width: 320px; accent-color: var(--accent); cursor: pointer; }
+.reveal .ring-lab { min-width: 340px; font-size: 15px; color: var(--ink); }

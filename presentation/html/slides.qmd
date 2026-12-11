@@ -361,57 +361,13 @@ its synapses. Above it, fewer synapses cost accuracy, and the sparsest networks 
 
 ## The front from above: a rate wall
 
-![](assets/front_l1_vs_l2.svg){.fig style="height:430px"}
+![](assets/front_l1_top.svg){.fig style="height:470px"}
 
-<p class="caption">Worst-task accuracy fitted over every network, seen from above. Left: rate cost = mean rate (this
-deck). Right: the earlier front with rate cost = mean squared rate (861 networks). The rate axes measure different
-things; the synaptic axes are the same.</p>
-
-::: take
-With the mean rate as the cost, the edge is a wall: below a mean rate of about 0.016 almost nothing does every task.
-With the mean squared rate it was a diagonal, so rate and synapses traded off.
-:::
-
-## The front, 3 seeds per point
-
-![](assets/front_l1_seeds.svg){.fig style="height:430px"}
-
-<p class="caption">The 69 front points, each retrained with 3 seeds (207 networks), at their 3-seed mean cost. Line: the
-0.6 edge from the searches.</p>
+<p class="caption">Worst-task accuracy fitted over every network of the three searches, seen from above. Rate cost =
+mean rate; synaptic cost = summed |weight|.</p>
 
 ::: take
-56 of 69 points do every task with all 3 seeds (188 of 207 networks). Seeds disagree only on the edge: at the rate
-wall and with the sparsest synapses.
-:::
-
-## Four points on the front [L2 rate cost]{.tag}
-
-::: row
-::: {style="width:40%"}
-![](assets/front_top_front.svg){.fig style="height:440px"}
-:::
-::: grow
-![](assets/points_summary_front.svg){.fig style="width:96%;margin-top:30px"}
-
-<p class="caption">One line per network, 5 per point. Grey: its 20 tasks; coloured dot: its worst task, which sets worst-task accuracy. Vertical line and number: mean over the 5 networks; name: the most common worst task.</p>
-:::
-:::
-
-::: take
-Three constrained points with similar accuracy (0.92–0.94) but a different cost limiting each: 200× lower rates,
-2–3% of synapses kept, or both.
-:::
-
-## Do they converge? [L2 rate cost]{.tag}
-
-![](assets/convergence_front.svg){.fig style="width:100%;margin-top:20px"}
-
-<p class="caption">One seed per point, same budgets as the 5 seeds; evaluated at saved checkpoints (1k–125k steps) and
-at the end (150k). Dotted: 0.6, every task must reach it.</p>
-
-::: take
-All four points do every task by 100k steps. The worst task is the slow one: with the rate constraint, DNMS stays at
-chance (0.5) until 75k.
+The edge is a wall: below a mean rate of about 0.016 almost no network does every task, whatever its synapses.
 :::
 
 ## {}
@@ -470,7 +426,7 @@ Synapses kept follow the synaptic cost, the same for every connection type.
 
 [Rates: each neuron's mean over the 20 tasks. Weights: $|W_{ij}|/c_i$ of the kept synapses ($> 0.01$). Line: the point, its 3 networks pooled; grey: the control. Hover or click a point.]{.cite-line}
 
-## Trends across the front: inhibition vs excitation
+## [potentially out]{.tag} Trends across the front: inhibition vs excitation
 
 ::: {.row .top}
 ::: {style="width:62%"}
@@ -588,8 +544,9 @@ $$\textstyle\sum_{e \neq f}\sum_{u} a_{fe}\,a_{uf}\,a_{eu}$$
 $$\text{ratio} = \frac{N_{\text{obs}}}{\langle N_{\text{shuffled}} \rangle}$$
 :::
 ::: {}
-<p>Null: the network rewired by edge swaps, every neuron keeping its in- and out-degree from and to
-<span class="E">E</span> and <span class="I">I</span> (next slide), 100 samples.</p>
+<p>Chance: rewire by swapping targets of same-type synapses ($a \to b,\ c \to d \;\Rightarrow\; a \to d,\ c \to b$).
+Every neuron keeps its number of inputs and outputs from and to <span class="E">E</span> and <span class="I">I</span>;
+only who connects to whom is random. 100 rewired networks (Maslov &amp; Sneppen 2002; appendix).</p>
 :::
 :::
 
@@ -598,62 +555,28 @@ Question: beyond how many inputs and outputs each neuron has, do the budgets fav
 2 and 3 neurons? 1 = chance (Song et al. 2005).
 :::
 
-## Chance level: rewire the network, keep every neuron's degrees
-
-::: {.grid2 style="margin-top:10px;font-size:19px;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"}
-::: card
-[One swap]{.kicker}
-<p>Pick two synapses $a \to b$ and $c \to d$ of the same type (both senders <span class="E">E</span> or both
-<span class="I">I</span>, both receivers <span class="E">E</span> or both <span class="I">I</span>) and cross them:</p>
-$$a_{ba} = a_{dc} = 1 \;\longrightarrow\; a_{da} = a_{bc} = 1,\;\; a_{ba} = a_{dc} = 0$$
-<p>Rejected if $a \to d$ or $c \to b$ already exists, or is a self-connection.</p>
-:::
-::: card
-[Kept exactly]{.kicker}
-<p>For every block $X \to Y$ ($X, Y \in \{$<span class="E">E</span>, <span class="I">I</span>$\}$) and every neuron:</p>
-$$k^{\text{in},X}_i = \sum_{j \in X} a_{ij}, \qquad k^{\text{out},Y}_j = \sum_{i \in Y} a_{ij}$$
-<p>Weighted: each synapse keeps its weight with its sender, so out-strength $\sum_{i \in Y} w_{ij}$ is kept too.</p>
-:::
-::: card
-[Sampling]{.kicker}
-<p>Per block: $10\,|E|$ swap attempts to forget the start, then one sample every $|E|$ attempts, 100 samples
-($|E|$: synapses in the block).</p>
-$$\text{ratio} = \frac{N_{\text{obs}}}{\langle N_{\text{null}} \rangle}, \qquad p_{\uparrow} = P(N_{\text{null}} \geq N_{\text{obs}})$$
-:::
-::: card
-[Why not the old shuffle]{.kicker}
-<p>The old null shuffled each neuron's senders (within <span class="E">E</span>, within <span class="I">I</span>): it
-kept $k^{\text{in}}$ but not $k^{\text{out}}$. With few synapses, a few busy neurons send to many others, and any motif
-that runs through one of these hubs looked over-represented.</p>
-:::
-:::
-
-::: take
-The question becomes: more of a motif than the neurons' numbers of inputs and outputs alone predict?
-:::
-
-[Maslov &amp; Sneppen 2002; front part <code>motifs9d</code>, 210 networks; degrees and out-strengths checked in every sample.]{.cite-line}
-
 ## Motifs across the front: 2 neurons
 
-![](assets/motif9d_front_map_2n_l1.svg){.fig .nostretch style="height:430px;margin-top:0"}
+![](assets/motif9d_front_map_2n_w_l1.svg){.fig .nostretch style="height:430px;margin-top:0"}
 
 <p class="caption" style="margin-top:2px">One circle per budget point (70, 3 networks each): observed / degree-preserving
 null, geometric mean over the networks, clipped to 0.1–10× (a network without the motif counts as 0.1×). Background:
-interpolated. Top: counted; bottom: weighted. ×: too few to tell (under 5 observed and expected).</p>
+interpolated. Weighted: each motif counts with the product of its synapse weights (counted version: appendix). ×: too
+few to tell (under 5 observed and expected).</p>
 
 ::: take
-The scarcer the synapses, the more <span class="E">E</span>↔<span class="E">E</span> pairs (up to about 8×) and
-<span class="I">I</span>↔<span class="I">I</span> pairs (about 6×) are reciprocal, and the rarer reciprocal
+The scarcer the synapses, the more <span class="E">E</span>↔<span class="E">E</span> pairs (up to about 9×) and
+<span class="I">I</span>↔<span class="I">I</span> pairs (about 5×) are reciprocal, and the rarer reciprocal
 <span class="E">E</span>↔<span class="I">I</span> pairs (down to 0.1×): an <span class="I">I</span> neuron seldom inhibits
 the <span class="E">E</span> neurons that drive it. Control: 1×.
 :::
 
 ## Motifs across the front: 3 neurons, with inhibition
 
-![](assets/motif9d_front_map_3n_inh_l1.svg){.fig .nostretch style="height:430px;margin-top:0"}
+![](assets/motif9d_front_map_3n_inh_w_l1.svg){.fig .nostretch style="height:330px;margin-top:0"}
 
-<p class="caption" style="margin-top:2px">As on the previous slide; the last three follow from the degrees alone
+<p class="caption" style="margin-top:2px">As on the previous slide, weighted. Counted, the last three follow from the
+degrees alone, so their counted ratio is 1× by construction
 ($u$: an <span class="I">I</span> neuron, $N_{E\leftrightarrow I}$: reciprocal <span class="E">E</span>↔<span class="I">I</span> pairs):
 $\;N_{\text{shared}} = \sum_u \binom{k^{\text{out},E}_u}{2}$,
 $\;N_{\text{disinh}} = \sum_u k^{\text{in},I}_u\,k^{\text{out},E}_u$,
@@ -661,21 +584,21 @@ $\;N_{\text{lateral}} = \sum_u k^{\text{in},E}_u\,k^{\text{out},E}_u - N_{E\left
 
 ::: take
 Inhibition avoids its own drive: feedforward inhibition and inhibition onto the sender become rare as synapses get
-scarcer (down to 0.1×). Lateral inhibition, disinhibition and shared inhibition stay at 1×: their 3–7× under the old
+scarcer (down to 0.1×). Lateral inhibition, disinhibition and shared inhibition stay near 1×: their 3–7× under the old
 shuffle were hub neurons.
 :::
 
 ## Motifs across the front: 3 <span class="E">E</span> neurons
 
-![](assets/motif9d_front_map_3n_e_l1.svg){.fig .nostretch style="height:430px;margin-top:0"}
+![](assets/motif9d_front_map_3n_e_w_l1.svg){.fig .nostretch style="height:430px;margin-top:0"}
 
 <p class="caption" style="margin-top:2px">As on the previous slides: one circle per budget point, observed /
-degree-preserving null; top counted, bottom weighted; ×: too few to tell. The null does not keep reciprocal pairs, so
+degree-preserving null, weighted (counted: appendix); ×: too few to tell. The null does not keep reciprocal pairs, so
 part of the triad excess may come from the extra <span class="E">E</span>↔<span class="E">E</span> pairs.</p>
 
 ::: take
-<span class="E">E</span> feedforward triangles (up to about 3× counted, 6× weighted), <span class="E">E</span> cycles
-(5×, 8×) and clustered <span class="E">E</span> triads (the 10× limit) are over-represented, more so the scarcer the
+<span class="E">E</span> feedforward triangles (up to about 6×), <span class="E">E</span> cycles (up to about 8×) and
+clustered <span class="E">E</span> triads (the 10× limit) are over-represented, more so the scarcer the
 synapses.
 :::
 
@@ -766,7 +689,7 @@ Like-to-like grows as synaptic cost falls, for every connection type (<span clas
 <div class="anim-svg"></div>
 :::
 
-[Each point: similarity of the task-variance profiles (slide 35) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 3 networks; AUC as on slide 36. Hover or click a point.]{.cite-line}
+[Each point: similarity of the task-variance profiles (slide 32) of connected ($|W^{\mathrm{rec}}_{ij}| / c_j > 0.01$) and unconnected pairs, per type, mean over 3 networks; AUC as on slide 33. Hover or click a point.]{.cite-line}
 
 ## Like-to-like connectivity: the strongest synapses only
 
@@ -783,25 +706,13 @@ with a high rate they join neurons with *different* task profiles (<span class="
 down to 0.23): keeping only the strongest synapses of a dense network does not make it like-to-like.
 :::
 
-## Normalized task variance analysis at the four points [L2 rate cost]{.tag}
-
-![](assets/tv_s0_front.svg){.fig .nostretch style="height:470px;margin-top:4px"}
-
-<p class="caption">One network per point (seed 0, the most typical of the 5). Columns: neurons sorted by group; strip:
-group membership (k-means on the profiles, k chosen by silhouette, next slide).</p>
-
-::: take
-Under a rate budget [E]{.E} neurons take part in fewer tasks (3.1 vs 5.0 per neuron, every seed) and split into more
-groups. A synaptic budget alone leaves them as broad as control (4.7).
-:::
-
 ## Groups of neurons across the front: how distinct?
 
 ::: {.row .top}
 ::: {style="width:27%;margin-top:30px"}
 ::: {.card .defs}
 [Method]{.kicker}
-<p>Profile: normalized task variance over the 20 tasks (slide 34).</p>
+<p>Profile: normalized task variance over the 20 tasks (slide 31).</p>
 <p>Groups: k-means on the profiles, <span class="E">E</span> and <span class="I">I</span> separately, $k = 3$ to $20$.</p>
 $$s = \frac{b - a}{\max(a, b)}$$
 <p>$a$: mean distance to its own group, $b$: to the nearest other group; averaged over neurons, then over $k = 3$–$20$.</p>
@@ -868,20 +779,34 @@ then over tested tasks. Top row: 10 of 204 <span class="E">E</span>; bottom: 2 o
 front point, mean of 3 networks; grey x: fewer than 20 active I (random groups repeat the top 2). Task pairs: 156 share
 no unit, 154 one, 48 two, 22 three or more.]{.cite-line style="left:46px;right:90px;bottom:4px"}
 
-## Lesions: what each budget does
+## A wiring budget removes redundancy: single neurons become necessary
 
-![](assets/lesion_costs_l1.svg){.fig .nostretch style="width:100%;margin-top:26px"}
+![](assets/lesion_fp_redundancy.svg){.fig .nostretch style="height:440px;margin-top:0px"}
 
-::: take
-**Rate budget** mostly raises the <span style="color:var(--les)">**specific**</span> loss: a task's own top 10 matter
-more (16 → 28 points). **Synaptic budget** mostly raises the <span style="color:var(--control)">**random**</span> loss:
-any 10 neurons matter more (2 → 17 points), so the network loses its backup.
+::: {.take style="bottom:50px"}
+Fewer synapses: half the <span class="E">E</span>, each ~10× more necessary (0.8 → 8.4 points per neuron, ρ −0.94);
+the rate budget does not do this (ρ −0.11). The weak point moves from <span class="I">I</span> to
+<span class="E">E</span>: <span class="I">I</span> carry 70% of the single-neuron damage with loose wiring, 22% with tight.
 :::
 
-[Specific = own top 10 <span class="E">E</span> − random 10, on the task itself; random = loss with 10 random
-<span class="E">E</span> clamped; both averaged over the 20 tasks. Lines: least-squares fits on the log cost, Pearson r over the
-69 front points. Changes: outer thirds of the x-axis cost, in the half with fewer synapses (left) or
-lower rate (right). Dot: one front point, mean of 3 networks.]{.cite-line}
+[Every active neuron mean-clamped alone (rate held at its trial-mean time course), paired noise-free trials (10 × 64 per
+task); damage = accuracy lost, summed over the 20 tasks. Left: seed 0, one column per active neuron. Right: dot = one
+front point, mean of 3 networks (210 networks, 70 points × 3 seeds); ◆ control; hollow: fewer than 5 active I. Numbers:
+medians of the tightest vs loosest third of synaptic cost.]{.cite-line style="left:46px;right:90px;bottom:4px"}
+
+## Lesions teach us what a unit does
+
+<script src="assets/lesion_ring_data.js"></script>
+<script src="lesion_ring_anim.js"></script>
+
+::: {.anim-ring}
+:::
+
+::: {.take style="bottom:46px"}
+Clamp the most memory-specific neurons first. **Both budgets:** 6 of 108 <span class="E">E</span> break Delay Go, the other tasks stay at 99%, 6 random do nothing. **Control:** it takes 78% of <span class="E">E</span>, no more than random: memory is everywhere. <span class="I">I</span>: 12 of 52 break it in control; clamping most <span class="I">I</span> makes activity run away.
+:::
+
+[Seed 0 at four front points. Memory score: task variance on the 11 memory tasks − on the 9 others; clamped (trial mean) in that order, as a fraction of active neurons. Ring: Delay Go, 16 directions, delay states on two fixed memory read-out axes fitted on the intact network. Bars: 20 tasks; dashed: as many random active neurons]{.cite-line style="left:46px;right:90px;bottom:4px"}
 
 ## {}
 
@@ -894,6 +819,61 @@ lower rate (right). Dot: one front point, mean of 3 networks.]{.cite-line}
 ::: divider
 <h1>Appendix</h1>
 :::
+
+## The front, 3 seeds per point
+
+![](assets/front_l1_seeds.svg){.fig style="height:430px"}
+
+<p class="caption">The 69 front points, each retrained with 3 seeds (207 networks), at their 3-seed mean cost. Line: the
+0.6 edge from the searches.</p>
+
+::: take
+56 of 69 points do every task with all 3 seeds (188 of 207 networks). Seeds disagree only on the edge: at the rate
+wall and with the sparsest synapses.
+:::
+
+## Chance level: rewire the network, keep every neuron's degrees
+
+::: {.grid2 style="margin-top:10px;font-size:19px;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"}
+::: card
+[One swap]{.kicker}
+<p>Pick two synapses $a \to b$ and $c \to d$ of the same type (both senders <span class="E">E</span> or both
+<span class="I">I</span>, both receivers <span class="E">E</span> or both <span class="I">I</span>) and cross them:</p>
+$$a_{ba} = a_{dc} = 1 \;\longrightarrow\; a_{da} = a_{bc} = 1,\;\; a_{ba} = a_{dc} = 0$$
+<p>Rejected if $a \to d$ or $c \to b$ already exists, or is a self-connection.</p>
+:::
+::: card
+[Kept exactly]{.kicker}
+<p>For every block $X \to Y$ ($X, Y \in \{$<span class="E">E</span>, <span class="I">I</span>$\}$) and every neuron:</p>
+$$k^{\text{in},X}_i = \sum_{j \in X} a_{ij}, \qquad k^{\text{out},Y}_j = \sum_{i \in Y} a_{ij}$$
+<p>Weighted: each synapse keeps its weight with its sender, so out-strength $\sum_{i \in Y} w_{ij}$ is kept too.</p>
+:::
+::: card
+[Sampling]{.kicker}
+<p>Per block: $10\,|E|$ swap attempts to forget the start, then one sample every $|E|$ attempts, 100 samples
+($|E|$: synapses in the block).</p>
+$$\text{ratio} = \frac{N_{\text{obs}}}{\langle N_{\text{null}} \rangle}, \qquad p_{\uparrow} = P(N_{\text{null}} \geq N_{\text{obs}})$$
+:::
+::: card
+[Why not the old shuffle]{.kicker}
+<p>The old null shuffled each neuron's senders (within <span class="E">E</span>, within <span class="I">I</span>): it
+kept $k^{\text{in}}$ but not $k^{\text{out}}$. With few synapses, a few busy neurons send to many others, and any motif
+that runs through one of these hubs looked over-represented.</p>
+:::
+:::
+
+::: take
+The question becomes: more of a motif than the neurons' numbers of inputs and outputs alone predict?
+:::
+
+[Maslov &amp; Sneppen 2002; front part <code>motifs9d</code>, 210 networks; degrees and out-strengths checked in every sample.]{.cite-line}
+
+## All motifs across the front: counted and weighted
+
+![](assets/motif9d_front_map_all_l1.svg){.fig .nostretch style="height:575px;margin-top:-6px"}
+
+[Observed / degree-preserving null per budget point (3 networks, geometric mean, clipped 0.1–10×). Counted: each motif
+counts 1; weighted: product of its weights. ×: too few to tell.]{.cite-line}
 
 ## Like-to-like connectivity: example network [better results present, likely removed]{.tag} [L2 rate cost]{.tag}
 
@@ -989,3 +969,50 @@ correlated than all its synapses (0.67 vs 0.62); under a synaptic constraint eve
 equally opposed (~0.2) at every density; the constraint mostly removes the weak synapses.
 :::
 
+## {}
+
+::: divider
+<h1>Parked: L2 rate cost (to be removed)</h1>
+:::
+
+## Four points on the front [L2 rate cost]{.tag}
+
+::: row
+::: {style="width:40%"}
+![](assets/front_top_front.svg){.fig style="height:440px"}
+:::
+::: grow
+![](assets/points_summary_front.svg){.fig style="width:96%;margin-top:30px"}
+
+<p class="caption">One line per network, 5 per point. Grey: its 20 tasks; coloured dot: its worst task, which sets worst-task accuracy. Vertical line and number: mean over the 5 networks; name: the most common worst task.</p>
+:::
+:::
+
+::: take
+Three constrained points with similar accuracy (0.92–0.94) but a different cost limiting each: 200× lower rates,
+2–3% of synapses kept, or both.
+:::
+
+## Do they converge? [L2 rate cost]{.tag}
+
+![](assets/convergence_front.svg){.fig style="width:100%;margin-top:20px"}
+
+<p class="caption">One seed per point, same budgets as the 5 seeds; evaluated at saved checkpoints (1k–125k steps) and
+at the end (150k). Dotted: 0.6, every task must reach it.</p>
+
+::: take
+All four points do every task by 100k steps. The worst task is the slow one: with the rate constraint, DNMS stays at
+chance (0.5) until 75k.
+:::
+
+## Normalized task variance analysis at the four points [L2 rate cost]{.tag}
+
+![](assets/tv_s0_front.svg){.fig .nostretch style="height:470px;margin-top:4px"}
+
+<p class="caption">One network per point (seed 0, the most typical of the 5). Columns: neurons sorted by group; strip:
+group membership (k-means on the profiles, k chosen by silhouette, next slide).</p>
+
+::: take
+Under a rate budget [E]{.E} neurons take part in fewer tasks (3.1 vs 5.0 per neuron, every seed) and split into more
+groups. A synaptic budget alone leaves them as broad as control (4.7).
+:::
