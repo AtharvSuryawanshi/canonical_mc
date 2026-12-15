@@ -5,9 +5,14 @@
 // their own worst-task accuracy, below a transparent plane at 0.6 (as on the NSGA-III slide). Drag to turn it by hand.
 (function () {
   const tick = v => ({ v, label: String(v) });
+  // box = data range + PAD (log10) on each side, so the empty margin is the same on every side; ticks inside the box
+  const PAD = 0.1, span = v => [Math.min(...v) - PAD, Math.max(...v) + PAD];
+  const ticks = (r, list) => list.filter(v => v >= r[0] && v <= r[1]).map(tick);
+  const NETS = (window.FRONT_DATA || { nets: [[-2, -2]] }).nets;
+  const BX = span(NETS.map(n => n[0])), BY = span(NETS.map(n => n[1]));
   const CFG = {
-    X: [-3.0, -0.3], Y: [-2.85, -1.3], Z: [0.15, 1.0],
-    XT: [-3, -2.5, -2, -1.5, -1, -0.5].map(tick), YT: [-2.8, -2.4, -2, -1.6].map(tick),
+    X: BX, Y: BY, Z: [0.15, 1.0],
+    XT: ticks(BX, [-3, -2.5, -2, -1.5, -1, -0.5]), YT: ticks(BY, [-2.8, -2.4, -2, -1.6, -1.2]),
     ZT: [0.2, 0.4, 0.6, 0.8, 1.0].map(v => ({ v, label: v.toFixed(1) })),
     xTitle: "rate cost (log₁₀)", yTitle: "synaptic cost (log₁₀)", zTitle: "worst-task accuracy",
     aspect: [1, 1, 0.8], margin: { l: 30, r: 104, t: 8, b: 62 },

@@ -1,0 +1,21 @@
+tuwzc1n-amygdala 2026-12-14 14:36
+tasks no probe set can break (>= 50% margin with <= 64 neurons, any target / lam / k); '-' = margin < 0.1 (undefined)
+control 0  unbreakable: reactgo, delaygo, dm1, dm2, contextdm1, contextdm2, multidm
+control 1  unbreakable: reactgo, delaygo, dm1, dm2, contextdm1, multidm
+control 2  unbreakable: delaygo, dm1, dm2, contextdm1, contextdm2, multidm
+f60     0  unbreakable: reactgo, delaygo, dm1, dm2, contextdm1, contextdm2, multidm
+f46     0  unbreakable: reactgo, delaygo, dm1, dm2, contextdm1, multidm
+f35     0  unbreakable: reactgo, dm1, contextdm1, multidm
+f25     0  unbreakable: reactgo, dm1, dm2, contextdm1, contextdm2, multidm
+f19     0  unbreakable: fdgo, reactgo
+f19     1  unbreakable: reactgo, delaygo, dm1, dm2, contextdm1, contextdm2, multidm
+f19     2  unbreakable: dm1, contextdm1   | undefined: fdgo, reactgo
+f63     0  unbreakable: -
+f63     1  unbreakable: fdgo, reactgo
+f63     2  unbreakable: fdgo, reactgo
+f42     0  unbreakable: -
+f10     0  unbreakable: -   | undefined: fdgo, fdanti, reactanti
+f10     1  unbreakable: -   | undefined: fdgo, reactgo
+f10     2  unbreakable: reactgo   | undefined: fdgo
+
+count over 17 networks: {np.str_('reactgo'): 11, np.str_('dm1'): 9, np.str_('contextdm1'): 9, np.str_('multidm'): 8, np.str_('dm2'): 7, np.str_('delaygo'): 6, np.str_('contextdm2'): 5, np.str_('fdgo'): 3}

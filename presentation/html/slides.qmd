@@ -301,7 +301,7 @@ as it can under them.
 <script src="assets/nsga_data.js"></script>
 <script src="nsga_anim.js"></script>
 <div class="nsga-anim">
-<div class="nsga-steps"><div class="nsga-step">random budgets</div><span class="nsga-arrow">→</span><div class="nsga-step">train</div><span class="nsga-arrow">→</span><div class="nsga-step">every task ≥ 0.6?</div><span class="nsga-arrow">→</span><div class="nsga-step">pick 24 parents</div><span class="nsga-arrow">→</span><div class="nsga-step">new budgets from parents</div><span class="nsga-arrow nsga-loop">↺</span></div>
+<div class="nsga-steps"><div class="nsga-step">random budgets</div><span class="nsga-arrow">→</span><div class="nsga-step">train</div><span class="nsga-arrow">→</span><div class="nsga-step">every task ≥ 0.6?</div><span class="nsga-arrow">→</span><div class="nsga-step">pick 48 parents</div><span class="nsga-arrow">→</span><div class="nsga-step">new budgets from parents</div><span class="nsga-arrow nsga-loop">↺</span></div>
 <canvas></canvas>
 <div class="nsga-cap"></div>
 </div>
@@ -311,9 +311,9 @@ as it can under them.
 <p>Each dot is one network, trained under its own rate and synaptic budget.</p>
 <p>Goal: high worst-task accuracy, low rate cost, low synaptic cost.</p>
 <p>Front (ringed): networks that no other network beats on all three at once.</p>
-<p>Each generation, the best 24 of parents and children become parents; their budgets are mixed and changed a little to make the next 24.</p>
+<p>Each generation, the best 48 of parents and children become parents; their budgets are mixed and changed a little to make the next 48.</p>
 <p>No network is thrown away: all of them count for the final front.</p>
-<p class="tiny">One real search: 4 generations of 24 networks. The next slide pools it with two more searches.</p>
+<p class="tiny">One real search: 6 generations of 48 networks (288).</p>
 :::
 :::
 :::
@@ -339,7 +339,7 @@ The search only chooses budgets; training does the rest. Good networks appear in
 <div class="front-wrap">
 <div class="front-anim"><canvas></canvas><div class="front-hint">drag to turn</div></div>
 <div class="front-legend">
-<div class="fl-row"><span class="fl-dot front"></span><span>on the front (69)</span></div>
+<div class="fl-row"><span class="fl-dot front"></span><span>on the front (66)</span></div>
 <div class="fl-row"><span class="fl-dot other"></span><span>other networks</span></div>
 <div class="fl-row"><span class="fl-x" style="color:var(--I)">×</span><span>fails a task (below the 0.6 plane)</span></div>
 <div class="fl-sep"></div>
@@ -351,23 +351,23 @@ from above.</p>
 </div>
 </div>
 
-<p class="caption">3 NSGA-III searches, 288 networks (one training seed each): 219 do every task ($\geq 0.6$), 69 on
+<p class="caption">One NSGA-III search, 288 networks (one training seed each): 229 do every task ($\geq 0.6$), 66 on
 the front.</p>
 
 ::: take
-Accuracy is set by the rate first: below a mean rate of about $10^{-1.8}$ almost no network does every task, whatever
-its synapses. Above it, fewer synapses cost accuracy, and the sparsest networks need higher rates.
+Accuracy is set by the rate first: below a mean rate of about $10^{-1.85}$ few networks do every task, whatever
+their synapses. Above it, fewer synapses cost accuracy, and the sparsest networks need higher rates.
 :::
 
 ## The front from above: a rate wall
 
 ![](assets/front_l1_top.svg){.fig style="height:470px"}
 
-<p class="caption">Worst-task accuracy fitted over every network of the three searches, seen from above. Rate cost =
+<p class="caption">Worst-task accuracy fitted over every network of the search, seen from above. Rate cost =
 mean rate; synaptic cost = summed |weight|.</p>
 
 ::: take
-The edge is a wall: below a mean rate of about 0.016 almost no network does every task, whatever its synapses.
+The edge is a wall: below a mean rate of about 0.014 few networks do every task (6 of 28), whatever their synapses.
 :::
 
 ## {}

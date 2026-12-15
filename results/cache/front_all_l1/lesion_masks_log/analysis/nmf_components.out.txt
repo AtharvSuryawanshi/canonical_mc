@@ -1,0 +1,111 @@
+tuwzc1n-amygdala  2026-12-14 14:34
+Lesion components: non-negative factorisation of damage patterns (no new simulation, no labels).
+MIN_MARGIN 0.1, K 1..8, 12 masked cross-validation splits
+
+=== control seed 0: 20 defined tasks, 741 breaking probe sets (peak >= 0.3); K = 4 (held-out error by K: 0.0383 0.0331 0.0335 0.0281 0.0323 0.0330 0.0447 0.0482); variance explained 0.955; fingerprint K = 4 (181 neurons with peak >= 0.3)
+   comp: best design 'memory' cos 0.87 | eff. tasks  8.5 | smallest k  40 | best fingerprint match cos 0.90 | tasks: ctxdlydm2, ctxdlydm1, dmsnogo, multidlydm, delaydm2, delaydm1, dmsgo
+   comp: best design 'anti' cos 0.75 | eff. tasks  5.6 | smallest k  20 | best fingerprint match cos 0.92 | tasks: reactanti, fdanti
+   comp: best design 'match' cos 0.92 | eff. tasks  5.3 | smallest k  -1 | best fingerprint match cos 0.64 | tasks: dmcnogo, dmcgo, dmsnogo
+   comp: best design 'decision' cos 0.84 | eff. tasks 13.6 | smallest k  40 | best fingerprint match cos 0.87 | tasks: delaydm1, delaydm2, multidlydm, dmsgo, ctxdlydm1, dmcgo, ctxdlydm2, ctxdm1, dm1, ctxdm2
+
+=== control seed 1: 20 defined tasks, 867 breaking probe sets (peak >= 0.3); K = 1 (held-out error by K: 0.0385 0.0395 0.0432 0.0411 0.0456 0.0501 0.0541 0.0499); variance explained 0.839; fingerprint K = 3 (177 neurons with peak >= 0.3)
+   comp: best design 'memory' cos 0.92 | eff. tasks 12.1 | smallest k  28 | best fingerprint match cos 0.85 | tasks: dmsnogo, ctxdlydm1, ctxdlydm2, dmsgo, multidlydm, delaydm2, delaydm1, delayanti
+
+=== control seed 2: 20 defined tasks, 961 breaking probe sets (peak >= 0.3); K = 4 (held-out error by K: 0.0429 0.0433 0.0409 0.0374 0.0419 0.0434 0.0552 0.0557); variance explained 0.928; fingerprint K = 3 (177 neurons with peak >= 0.3)
+   comp: best design 'decision' cos 0.84 | eff. tasks 12.8 | smallest k  56 | best fingerprint match cos 0.92 | tasks: ctxdlydm1, multidlydm, delaydm2, delaydm1, ctxdlydm2, dmsnogo
+   comp: best design 'anti' cos 0.94 | eff. tasks  4.9 | smallest k  26 | best fingerprint match cos 0.73 | tasks: reactanti, fdanti, delayanti
+   comp: best design 'memory' cos 0.68 | eff. tasks  5.1 | smallest k  20 | best fingerprint match cos 0.68 | tasks: dmsgo
+   comp: best design 'nogo' cos 0.93 | eff. tasks  5.1 | smallest k  22 | best fingerprint match cos 0.50 | tasks: dmcnogo, dmsnogo
+
+=== f60 seed 0: 20 defined tasks, 830 breaking probe sets (peak >= 0.3); K = 1 (held-out error by K: 0.0318 0.0361 0.0451 0.0456 0.0486 0.0587 0.0563 0.0561); variance explained 0.862; fingerprint K = 4 (188 neurons with peak >= 0.3)
+   comp: best design 'memory' cos 0.91 | eff. tasks 10.7 | smallest k  24 | best fingerprint match cos 0.82 | tasks: dmsgo, ctxdlydm2, dmsnogo, ctxdlydm1, delaydm2, delaydm1, multidlydm, delayanti
+
+=== f46 seed 0: 20 defined tasks, 1051 breaking probe sets (peak >= 0.3); K = 1 (held-out error by K: 0.0325 0.0345 0.0388 0.0440 0.0475 0.0510 0.0519 0.0540); variance explained 0.870; fingerprint K = 3 (197 neurons with peak >= 0.3)
+   comp: best design 'memory' cos 0.93 | eff. tasks 11.8 | smallest k  26 | best fingerprint match cos 0.90 | tasks: ctxdlydm1, dmsgo, ctxdlydm2, multidlydm, delaydm1, dmsnogo, delaydm2, dmcgo, delayanti
+
+=== f35 seed 0: 20 defined tasks, 971 breaking probe sets (peak >= 0.3); K = 1 (held-out error by K: 0.0284 0.0323 0.0353 0.0366 0.0391 0.0396 0.0432 0.0486); variance explained 0.871; fingerprint K = 3 (184 neurons with peak >= 0.3)
+   comp: best design 'memory' cos 0.92 | eff. tasks 11.2 | smallest k  18 | best fingerprint match cos 0.94 | tasks: ctxdlydm1, ctxdlydm2, dmsgo, dmsnogo, multidlydm, delaydm1, delaydm2, dmcgo
+
+=== f25 seed 0: 20 defined tasks, 1012 breaking probe sets (peak >= 0.3); K = 1 (held-out error by K: 0.0421 0.0396 0.0401 0.0422 0.0417 0.0461 0.0575 0.0567); variance explained 0.826; fingerprint K = 3 (179 neurons with peak >= 0.3)
+   comp: best design 'memory' cos 0.94 | eff. tasks 12.7 | smallest k  26 | best fingerprint match cos 0.96 | tasks: ctxdlydm1, ctxdlydm2, dmsgo, multidlydm, delaydm2, delayanti, dmsnogo, delaydm1
+
+=== f19 seed 0: 20 defined tasks, 1361 breaking probe sets (peak >= 0.3); K = 3 (held-out error by K: 0.0412 0.0323 0.0272 0.0312 0.0347 0.0350 0.0407 0.0445); variance explained 0.928; fingerprint K = 4 (148 neurons with peak >= 0.3)
+   comp: best design 'nogo' cos 0.78 | eff. tasks  5.0 | smallest k   2 | best fingerprint match cos 0.92 | tasks: dmcnogo, delayanti
+   comp: best design 'decision' cos 0.83 | eff. tasks 12.7 | smallest k  24 | best fingerprint match cos 0.91 | tasks: ctxdlydm2, ctxdlydm1, multidlydm, dmsgo, delaydm2, delaydm1
+   comp: best design 'anti' cos 0.81 | eff. tasks  2.8 | smallest k   6 | best fingerprint match cos 0.57 | tasks: fdanti, reactanti
+
+=== f19 seed 1: 20 defined tasks, 1163 breaking probe sets (peak >= 0.3); K = 3 (held-out error by K: 0.0405 0.0261 0.0254 0.0251 0.0283 0.0321 0.0321 0.0393); variance explained 0.929; fingerprint K = 3 (148 neurons with peak >= 0.3)
+   comp: best design 'match' cos 0.68 | eff. tasks  3.7 | smallest k   2 | best fingerprint match cos 0.41 | tasks: dmcgo
+   comp: best design 'memory' cos 0.87 | eff. tasks 13.1 | smallest k  40 | best fingerprint match cos 0.95 | tasks: ctxdlydm1, delaydm2, ctxdlydm2, delaydm1, multidlydm, delayanti, dmsgo, delaygo
+   comp: best design 'nogo' cos 0.76 | eff. tasks  7.3 | smallest k  32 | best fingerprint match cos 0.66 | tasks: dmsnogo
+
+=== f19 seed 2: 18 defined tasks, 1616 breaking probe sets (peak >= 0.3); K = 3 (held-out error by K: 0.0630 0.0454 0.0350 0.0385 0.0409 0.0415 0.0527 0.0575); variance explained 0.927; fingerprint K = 4 (118 neurons with peak >= 0.3)
+   comp: best design 'decision' cos 0.81 | eff. tasks 12.4 | smallest k  28 | best fingerprint match cos 0.89 | tasks: delaydm2, dmcgo, ctxdlydm2, multidlydm, ctxdlydm1, delaydm1, dmsgo, delaygo, ctxdm2
+   comp: best design 'anti' cos 0.70 | eff. tasks  6.6 | smallest k  18 | best fingerprint match cos 0.88 | tasks: fdanti, reactanti
+   comp: best design 'memory' cos 0.76 | eff. tasks  6.3 | smallest k   8 | best fingerprint match cos 0.85 | tasks: delayanti, dmsnogo, dmcnogo
+
+=== f63 seed 0: 20 defined tasks, 1103 breaking probe sets (peak >= 0.3); K = 3 (held-out error by K: 0.0530 0.0417 0.0381 0.0375 0.0478 0.0482 0.0532 0.0517); variance explained 0.920; fingerprint K = 3 (134 neurons with peak >= 0.3)
+   comp: best design 'decision' cos 0.91 | eff. tasks 12.6 | smallest k  30 | best fingerprint match cos 0.79 | tasks: multidlydm, ctxdlydm1, delaydm1, delaygo, delaydm2, ctxdlydm2, dm1, multidm, ctxdm1, dm2, delayanti, ctxdm2
+   comp: best design 'memory' cos 0.96 | eff. tasks 10.3 | smallest k   2 | best fingerprint match cos 0.90 | tasks: dmsnogo, dmsgo, ctxdlydm1, ctxdlydm2, dmcnogo, multidlydm, dmcgo, delaydm2, delaydm1
+   comp: best design 'anti' cos 0.68 | eff. tasks  6.7 | smallest k  16 | best fingerprint match cos 0.51 | tasks: fdanti, reactanti, dmsnogo
+
+=== f63 seed 1: 20 defined tasks, 1163 breaking probe sets (peak >= 0.3); K = 2 (held-out error by K: 0.0468 0.0328 0.0363 0.0374 0.0387 0.0427 0.0429 0.0463); variance explained 0.900; fingerprint K = 3 (135 neurons with peak >= 0.3)
+   comp: best design 'memory' cos 0.95 | eff. tasks 10.1 | smallest k  20 | best fingerprint match cos 0.95 | tasks: dmsnogo, ctxdlydm2, ctxdlydm1, delaydm2, dmsgo, multidlydm, delaydm1, delayanti
+   comp: best design 'decision' cos 0.87 | eff. tasks 14.7 | smallest k  26 | best fingerprint match cos 0.72 | tasks: delaygo, multidlydm, delaydm1, ctxdm2, multidm, delayanti, delaydm2, ctxdlydm1, ctxdm1, dm2, ctxdlydm2, dm1
+
+=== f63 seed 2: 20 defined tasks, 1276 breaking probe sets (peak >= 0.3); K = 3 (held-out error by K: 0.0417 0.0408 0.0332 0.0352 0.0380 0.0447 0.0422 0.0441); variance explained 0.918; fingerprint K = 3 (120 neurons with peak >= 0.3)
+   comp: best design 'anti' cos 0.79 | eff. tasks  4.1 | smallest k  24 | best fingerprint match cos 0.37 | tasks: delayanti
+   comp: best design 'memory' cos 0.97 | eff. tasks 10.5 | smallest k  30 | best fingerprint match cos 0.95 | tasks: ctxdlydm1, dmsgo, delayanti, ctxdlydm2, multidlydm, delaydm2, dmsnogo, delaydm1, dmcgo, dmcnogo
+   comp: best design 'decision' cos 0.91 | eff. tasks 12.2 | smallest k  44 | best fingerprint match cos 0.76 | tasks: delaygo, dm2, multidm, ctxdm1, dm1, delaydm1, delaydm2, ctxdm2, multidlydm, ctxdlydm1, ctxdlydm2
+
+=== f42 seed 0: 20 defined tasks, 1396 breaking probe sets (peak >= 0.3); K = 2 (held-out error by K: 0.0439 0.0344 0.0430 0.0399 0.0398 0.0428 0.0441 0.0483); variance explained 0.896; fingerprint K = 4 (135 neurons with peak >= 0.3)
+   comp: best design 'memory' cos 0.83 | eff. tasks  7.7 | smallest k  14 | best fingerprint match cos 0.83 | tasks: dmsnogo, dmcnogo
+   comp: best design 'decision' cos 0.82 | eff. tasks 13.9 | smallest k  22 | best fingerprint match cos 0.91 | tasks: ctxdlydm1, ctxdlydm2, multidlydm, delaydm2, delaydm1, delaygo, delayanti, ctxdm1
+
+=== f10 seed 0: 17 defined tasks, 2125 breaking probe sets (peak >= 0.3); K = 3 (held-out error by K: 0.0616 0.0433 0.0283 0.0277 0.0372 0.0381 0.0448 0.0470); variance explained 0.941; fingerprint K = 3 (86 neurons with peak >= 0.3)
+   comp: best design 'nogo' cos 0.96 | eff. tasks  4.3 | smallest k   1 | best fingerprint match cos 0.90 | tasks: dmcnogo, dmsnogo
+   comp: best design 'memory' cos 0.87 | eff. tasks 11.1 | smallest k  -1 | best fingerprint match cos 0.93 | tasks: delaydm1, delaydm2, ctxdlydm1, ctxdlydm2, delayanti, multidlydm, delaygo, dmcgo, dmsgo
+   comp: best design 'decision' cos 0.80 | eff. tasks  6.9 | smallest k   2 | best fingerprint match cos 0.91 | tasks: multidm, ctxdm2, dm1, ctxdm1
+
+=== f10 seed 1: 18 defined tasks, 2205 breaking probe sets (peak >= 0.3); K = 4 (held-out error by K: 0.0544 0.0437 0.0352 0.0239 0.0242 0.0304 0.0326 0.0350); variance explained 0.978; fingerprint K = 2 (55 neurons with peak >= 0.3)
+   comp: best design 'nogo' cos 0.86 | eff. tasks  3.7 | smallest k   1 | best fingerprint match cos 0.94 | tasks: dmcnogo, dmsnogo, delayanti
+   comp: best design 'anti' cos 0.86 | eff. tasks  4.0 | smallest k   4 | best fingerprint match cos 0.22 | tasks: reactanti, fdanti
+   comp: best design 'match' cos 0.66 | eff. tasks  3.2 | smallest k   1 | best fingerprint match cos 0.29 | tasks: dmcgo
+   comp: best design 'decision' cos 0.93 | eff. tasks 12.5 | smallest k   5 | best fingerprint match cos 0.99 | tasks: delaydm2, delaydm1, ctxdlydm2, multidlydm, ctxdm2, delaygo, ctxdlydm1, dm2, dm1, ctxdm1, multidm
+
+=== f10 seed 2: 19 defined tasks, 2057 breaking probe sets (peak >= 0.3); K = 3 (held-out error by K: 0.0519 0.0390 0.0330 0.0343 0.0338 0.0387 0.0431 0.0444); variance explained 0.931; fingerprint K = 1 (78 neurons with peak >= 0.3)
+   comp: best design 'match' cos 0.74 | eff. tasks  5.4 | smallest k   4 | best fingerprint match cos 0.38 | tasks: delayanti, dmcnogo, dmsnogo
+   comp: best design 'anti' cos 0.79 | eff. tasks  4.0 | smallest k   4 | best fingerprint match cos 0.15 | tasks: reactanti, fdanti
+   comp: best design 'decision' cos 0.92 | eff. tasks 13.2 | smallest k  14 | best fingerprint match cos 0.96 | tasks: delaydm2, ctxdlydm2, delaydm1, ctxdlydm1, delaygo, multidlydm, ctxdm2, dm2, ctxdm1, dm1, multidm, dmcgo, dmsgo
+
+=== summary per network: K (group probes) | K (single-neuron fingerprints) | mean best design cosine | mean eff. tasks per component | median smallest k | mean fingerprint match | design labels
+control 0  K 4  Kfp 4  design cos 0.84  eff.tasks  8.3  k   40  fp match 0.83  [anti,decision,match,memory]
+control 1  K 1  Kfp 3  design cos 0.92  eff.tasks 12.1  k   28  fp match 0.85  [memory]
+control 2  K 4  Kfp 3  design cos 0.85  eff.tasks  7.0  k   24  fp match 0.71  [anti,decision,memory,nogo]
+f60     0  K 1  Kfp 4  design cos 0.91  eff.tasks 10.7  k   24  fp match 0.82  [memory]
+f46     0  K 1  Kfp 3  design cos 0.93  eff.tasks 11.8  k   26  fp match 0.90  [memory]
+f35     0  K 1  Kfp 3  design cos 0.92  eff.tasks 11.2  k   18  fp match 0.94  [memory]
+f25     0  K 1  Kfp 3  design cos 0.94  eff.tasks 12.7  k   26  fp match 0.96  [memory]
+f19     0  K 3  Kfp 4  design cos 0.81  eff.tasks  6.8  k    6  fp match 0.80  [anti,decision,nogo]
+f19     1  K 3  Kfp 3  design cos 0.77  eff.tasks  8.0  k   32  fp match 0.67  [match,memory,nogo]
+f19     2  K 3  Kfp 4  design cos 0.76  eff.tasks  8.4  k   18  fp match 0.87  [anti,decision,memory]
+f63     0  K 3  Kfp 3  design cos 0.85  eff.tasks  9.9  k   16  fp match 0.73  [anti,decision,memory]
+f63     1  K 2  Kfp 3  design cos 0.91  eff.tasks 12.4  k   23  fp match 0.84  [decision,memory]
+f63     2  K 3  Kfp 3  design cos 0.89  eff.tasks  8.9  k   30  fp match 0.69  [anti,decision,memory]
+f42     0  K 2  Kfp 4  design cos 0.82  eff.tasks 10.8  k   18  fp match 0.87  [decision,memory]
+f10     0  K 3  Kfp 3  design cos 0.87  eff.tasks  7.4  k    2  fp match 0.91  [decision,memory,nogo]
+f10     1  K 4  Kfp 2  design cos 0.83  eff.tasks  5.8  k    2  fp match 0.61  [anti,decision,match,nogo]
+f10     2  K 3  Kfp 1  design cos 0.82  eff.tasks  7.5  k    4  fp match 0.50  [anti,decision,match]
+
+=== label frequency: how many of the networks have a component whose best design match (cos >= 0.6) is ...
+   memory     14 / 17
+   anti        8 / 17
+   react       0 / 17
+   decision   11 / 17
+   mod1        0 / 17
+   mod2        0 / 17
+   context     0 / 17
+   integrate   0 / 17
+   match       4 / 17
+   category    0 / 17
+   nogo        5 / 17

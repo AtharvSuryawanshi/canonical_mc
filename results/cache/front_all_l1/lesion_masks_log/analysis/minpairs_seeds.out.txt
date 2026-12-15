@@ -1,0 +1,19 @@
+tuwzc1n-amygdala 2026-12-14 14:36
+double-dissociation rate per network over all non-minimal task pairs (both tasks defined), and over minimal pairs
+control 0  non-minimal 0.05 (n 162)  among breakable pairs 0.12 (n 65)  minimal 0.04  breakable tasks 13/20
+control 1  non-minimal 0.18 (n 162)  among breakable pairs 0.38 (n 77)  minimal 0.07  breakable tasks 14/20
+control 2  non-minimal 0.11 (n 162)  among breakable pairs 0.24 (n 76)  minimal 0.07  breakable tasks 14/20
+f60     0  non-minimal 0.12 (n 162)  among breakable pairs 0.31 (n 65)  minimal 0.07  breakable tasks 13/20
+f46     0  non-minimal 0.06 (n 162)  among breakable pairs 0.12 (n 77)  minimal 0.07  breakable tasks 14/20
+f35     0  non-minimal 0.15 (n 162)  among breakable pairs 0.25 (n 102)  minimal 0.11  breakable tasks 16/20
+f25     0  non-minimal 0.23 (n 162)  among breakable pairs 0.49 (n 76)  minimal 0.18  breakable tasks 14/20
+f19     0  non-minimal 0.31 (n 162)  among breakable pairs 0.40 (n 129)  minimal 0.11  breakable tasks 18/20
+f19     1  non-minimal 0.10 (n 162)  among breakable pairs 0.25 (n 65)  minimal 0.07  breakable tasks 13/20
+f19     2  non-minimal 0.32 (n 129)  among breakable pairs 0.40 (n 102)  minimal 0.08  breakable tasks 16/18
+f63     0  non-minimal 0.49 (n 162)  among breakable pairs 0.49 (n 162)  minimal 0.25  breakable tasks 20/20
+f63     1  non-minimal 0.34 (n 162)  among breakable pairs 0.43 (n 129)  minimal 0.04  breakable tasks 18/20
+f63     2  non-minimal 0.29 (n 162)  among breakable pairs 0.36 (n 129)  minimal 0.04  breakable tasks 18/20
+f42     0  non-minimal 0.28 (n 162)  among breakable pairs 0.28 (n 162)  minimal 0.07  breakable tasks 20/20
+f10     0  non-minimal 0.20 (n 114)  among breakable pairs 0.20 (n 114)  minimal 0.09  breakable tasks 17/17
+f10     1  non-minimal 0.46 (n 129)  among breakable pairs 0.46 (n 129)  minimal 0.17  breakable tasks 18/18
+f10     2  non-minimal 0.21 (n 146)  among breakable pairs 0.24 (n 129)  minimal 0.08  breakable tasks 18/19

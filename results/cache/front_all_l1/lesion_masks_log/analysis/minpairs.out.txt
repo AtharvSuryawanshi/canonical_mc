@@ -1,0 +1,505 @@
+tuwzc1n-amygdala  2026-12-14 14:30
+Minimal-pair dissociations from the saved lesion-mask sweeps (no new simulation).
+TOL 0.05, BREAK 0.5, MIN_MARGIN 0.1
+
+=== per component: fraction of (pair x seed) with a DOUBLE dissociation [one-way or double], per point
+component         control         f60         f46         f35         f25         f19         f63         f42         f10      all
+memory         0.10 [0.76]  0.00 [1.00]  0.14 [1.00]  0.14 [0.71]  0.29 [1.00]  0.15 [0.80]  0.14 [1.00]  0.00 [1.00]  0.12 [0.29]  0.12 [0.80] n=114
+anti           0.33 [0.89]  0.33 [1.00]  0.33 [1.00]  0.33 [0.67]  0.33 [1.00]  0.14 [1.00]  0.33 [1.00]  0.33 [0.67]  0.25 [1.00]  0.30 [0.93] n=44
+context        0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00] n=68
+modality       0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00] n=68
+integrate      0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00] n=68
+match rule     0.00 [0.50]  0.00 [1.00]  0.00 [0.50]  0.00 [1.00]  0.50 [0.50]  0.17 [0.50]  0.17 [0.67]  0.00 [1.00]  0.00 [0.00]  0.09 [0.53] n=34
+go/no-go       0.00 [0.67]  0.50 [1.00]  0.00 [1.00]  0.50 [0.50]  0.50 [0.50]  0.33 [0.83]  0.33 [0.67]  0.50 [0.50]  0.83 [1.00]  0.38 [0.76] n=34
+timing         0.00 [0.33]  0.00 [0.50]  0.00 [0.50]  0.00 [0.50]  0.00 [0.00]  0.00 [0.20]  0.00 [0.00]  0.00 [0.00]  0.00 [0.00]  0.00 [0.21] n=29
+
+=== reference: double-dissociation rate over task pairs (mean over seeds; n pairs per network)
+point    n_seeds   minimal      non-minimal   cross-family
+control    3      0.06 (28)   0.11 (162)    0.11 (158)
+f60        1      0.07 (28)   0.12 (162)    0.13 (158)
+f46        1      0.07 (28)   0.06 (162)    0.06 (158)
+f35        1      0.11 (28)   0.15 (162)    0.16 (158)
+f25        1      0.18 (28)   0.23 (162)    0.23 (158)
+f19        3      0.09 (28)   0.24 (162)    0.24 (158)
+f63        3      0.11 (28)   0.37 (162)    0.37 (158)
+f42        1      0.07 (28)   0.28 (162)    0.28 (158)
+f10        3      0.11 (22)   0.29 (114)    0.28 (109)
+
+=== every pair: s(A|B) = max normalised damage on A with B within 5 pp, and the reverse
+point   s  component    A                B                s(A|B) s(B|A)  result
+control 0  memory       fdgo             delaygo           0.48   0.30   none (delaygo unbreakable)
+control 0  memory       fdanti           delayanti         1.00   0.67   double
+control 0  memory       dm1              delaydm1          0.10   0.59   delaydm1 only
+control 0  memory       dm2              delaydm2          0.10   0.60   delaydm2 only
+control 0  memory       contextdm1       contextdelaydm1   0.08   0.63   contextdelaydm1 only
+control 0  memory       contextdm2       contextdelaydm2   0.13   0.66   contextdelaydm2 only
+control 0  memory       multidm          multidelaydm      0.11   0.67   multidelaydm only
+control 0  anti         fdgo             fdanti            0.38   1.00   fdanti only
+control 0  anti         reactgo          reactanti         0.03   1.00   reactanti only
+control 0  anti         delaygo          delayanti         0.30   0.45   none (delaygo unbreakable)
+control 0  context      dm1              contextdm1        0.10   0.18   none (dm1,contextdm1 unbreakable)
+control 0  context      dm2              contextdm2        0.05   0.13   none (dm2,contextdm2 unbreakable)
+control 0  context      delaydm1         contextdelaydm1   0.17   0.13   none
+control 0  context      delaydm2         contextdelaydm2   0.13   0.16   none
+control 0  modality     dm1              dm2               0.23   0.11   none (dm1,dm2 unbreakable)
+control 0  modality     contextdm1       contextdm2        0.15   0.17   none (contextdm1,contextdm2 unbreakable)
+control 0  modality     delaydm1         delaydm2          0.23   0.16   none
+control 0  modality     contextdelaydm1  contextdelaydm2   0.12   0.15   none
+control 0  integrate    contextdm1       multidm           0.18   0.12   none (contextdm1,multidm unbreakable)
+control 0  integrate    contextdm2       multidm           0.13   0.12   none (contextdm2,multidm unbreakable)
+control 0  integrate    contextdelaydm1  multidelaydm      0.13   0.09   none
+control 0  integrate    contextdelaydm2  multidelaydm      0.15   0.09   none
+control 0  match rule   dmsgo            dmcgo             0.50   0.18   none
+control 0  match rule   dmsnogo          dmcnogo           0.47   0.14   none
+control 0  go/no-go     dmsgo            dmsnogo           0.18   0.36   none
+control 0  go/no-go     dmcgo            dmcnogo           0.46   0.51   dmcnogo only
+control 0  timing       fdgo             reactgo           0.56   0.03   fdgo only
+control 0  timing       fdanti           reactanti         0.42   0.34   none
+control 1  memory       fdgo             delaygo           0.52   0.41   fdgo only
+control 1  memory       fdanti           delayanti         0.92   0.85   double
+control 1  memory       dm1              delaydm1          0.09   0.57   delaydm1 only
+control 1  memory       dm2              delaydm2          0.04   0.53   delaydm2 only
+control 1  memory       contextdm1       contextdelaydm1   0.06   0.59   contextdelaydm1 only
+control 1  memory       contextdm2       contextdelaydm2   0.05   0.62   contextdelaydm2 only
+control 1  memory       multidm          multidelaydm      0.08   0.53   multidelaydm only
+control 1  anti         fdgo             fdanti            0.52   1.00   double
+control 1  anti         reactgo          reactanti         0.34   1.00   reactanti only
+control 1  anti         delaygo          delayanti         0.09   0.88   delayanti only
+control 1  context      dm1              contextdm1        0.12   0.18   none (dm1,contextdm1 unbreakable)
+control 1  context      dm2              contextdm2        0.10   0.17   none (dm2 unbreakable)
+control 1  context      delaydm1         contextdelaydm1   0.08   0.15   none
+control 1  context      delaydm2         contextdelaydm2   0.17   0.13   none
+control 1  modality     dm1              dm2               0.17   0.13   none (dm1,dm2 unbreakable)
+control 1  modality     contextdm1       contextdm2        0.17   0.14   none (contextdm1 unbreakable)
+control 1  modality     delaydm1         delaydm2          0.10   0.23   none
+control 1  modality     contextdelaydm1  contextdelaydm2   0.12   0.12   none
+control 1  integrate    contextdm1       multidm           0.16   0.11   none (contextdm1,multidm unbreakable)
+control 1  integrate    contextdm2       multidm           0.10   0.15   none (multidm unbreakable)
+control 1  integrate    contextdelaydm1  multidelaydm      0.11   0.09   none
+control 1  integrate    contextdelaydm2  multidelaydm      0.12   0.09   none
+control 1  match rule   dmsgo            dmcgo             0.52   0.21   dmsgo only
+control 1  match rule   dmsnogo          dmcnogo           0.58   0.11   dmsnogo only
+control 1  go/no-go     dmsgo            dmsnogo           0.27   0.49   none
+control 1  go/no-go     dmcgo            dmcnogo           0.50   0.65   dmcnogo only
+control 1  timing       fdgo             reactgo           0.41   0.08   none (reactgo unbreakable)
+control 1  timing       fdanti           reactanti         0.55   0.06   fdanti only
+control 2  memory       fdgo             delaygo           1.00   0.17   fdgo only
+control 2  memory       fdanti           delayanti         1.00   0.41   fdanti only
+control 2  memory       dm1              delaydm1          0.01   0.43   none (dm1 unbreakable)
+control 2  memory       dm2              delaydm2          0.17   0.42   none (dm2 unbreakable)
+control 2  memory       contextdm1       contextdelaydm1   0.02   0.53   contextdelaydm1 only
+control 2  memory       contextdm2       contextdelaydm2   0.05   0.43   none (contextdm2 unbreakable)
+control 2  memory       multidm          multidelaydm      0.05   0.49   none (multidm unbreakable)
+control 2  anti         fdgo             fdanti            1.00   1.00   double
+control 2  anti         reactgo          reactanti         0.65   1.00   double
+control 2  anti         delaygo          delayanti         0.13   0.81   delayanti only
+control 2  context      dm1              contextdm1        0.06   0.18   none (dm1,contextdm1 unbreakable)
+control 2  context      dm2              contextdm2        0.17   0.13   none (dm2,contextdm2 unbreakable)
+control 2  context      delaydm1         contextdelaydm1   0.06   0.22   none
+control 2  context      delaydm2         contextdelaydm2   0.10   0.13   none
+control 2  modality     dm1              dm2               0.27   0.39   none (dm1,dm2 unbreakable)
+control 2  modality     contextdm1       contextdm2        0.26   0.28   none (contextdm1,contextdm2 unbreakable)
+control 2  modality     delaydm1         delaydm2          0.10   0.18   none
+control 2  modality     contextdelaydm1  contextdelaydm2   0.15   0.15   none
+control 2  integrate    contextdm1       multidm           0.18   0.11   none (contextdm1,multidm unbreakable)
+control 2  integrate    contextdm2       multidm           0.19   0.13   none (contextdm2,multidm unbreakable)
+control 2  integrate    contextdelaydm1  multidelaydm      0.20   0.08   none
+control 2  integrate    contextdelaydm2  multidelaydm      0.15   0.07   none
+control 2  match rule   dmsgo            dmcgo             0.56   0.14   dmsgo only
+control 2  match rule   dmsnogo          dmcnogo           0.44   0.25   none
+control 2  go/no-go     dmsgo            dmsnogo           0.56   0.25   dmsgo only
+control 2  go/no-go     dmcgo            dmcnogo           0.35   0.63   dmcnogo only
+control 2  timing       fdgo             reactgo           0.32   0.05   none
+control 2  timing       fdanti           reactanti         0.30   0.26   none
+f60     0  memory       fdgo             delaygo           1.00   0.23   fdgo only
+f60     0  memory       fdanti           delayanti         0.25   0.75   delayanti only
+f60     0  memory       dm1              delaydm1          0.06   0.61   delaydm1 only
+f60     0  memory       dm2              delaydm2          0.04   0.65   delaydm2 only
+f60     0  memory       contextdm1       contextdelaydm1   0.06   0.63   contextdelaydm1 only
+f60     0  memory       contextdm2       contextdelaydm2   0.02   0.60   contextdelaydm2 only
+f60     0  memory       multidm          multidelaydm      0.05   0.57   multidelaydm only
+f60     0  anti         fdgo             fdanti            1.00   1.00   double
+f60     0  anti         reactgo          reactanti         0.42   0.68   reactanti only
+f60     0  anti         delaygo          delayanti         0.12   0.75   delayanti only
+f60     0  context      dm1              contextdm1        0.12   0.17   none (dm1,contextdm1 unbreakable)
+f60     0  context      dm2              contextdm2        0.15   0.15   none (dm2,contextdm2 unbreakable)
+f60     0  context      delaydm1         contextdelaydm1   0.09   0.14   none
+f60     0  context      delaydm2         contextdelaydm2   0.07   0.19   none
+f60     0  modality     dm1              dm2               0.16   0.19   none (dm1,dm2 unbreakable)
+f60     0  modality     contextdm1       contextdm2        0.14   0.14   none (contextdm1,contextdm2 unbreakable)
+f60     0  modality     delaydm1         delaydm2          0.09   0.26   none
+f60     0  modality     contextdelaydm1  contextdelaydm2   0.08   0.20   none
+f60     0  integrate    contextdm1       multidm           0.17   0.11   none (contextdm1,multidm unbreakable)
+f60     0  integrate    contextdm2       multidm           0.15   0.09   none (contextdm2,multidm unbreakable)
+f60     0  integrate    contextdelaydm1  multidelaydm      0.13   0.09   none
+f60     0  integrate    contextdelaydm2  multidelaydm      0.20   0.07   none
+f60     0  match rule   dmsgo            dmcgo             0.61   0.17   dmsgo only
+f60     0  match rule   dmsnogo          dmcnogo           0.61   0.05   dmsnogo only
+f60     0  go/no-go     dmsgo            dmsnogo           0.82   0.61   double
+f60     0  go/no-go     dmcgo            dmcnogo           1.00   0.41   dmcgo only
+f60     0  timing       fdgo             reactgo           0.54   0.01   fdgo only
+f60     0  timing       fdanti           reactanti         0.40   0.30   none
+f46     0  memory       fdgo             delaygo           0.63   0.45   fdgo only
+f46     0  memory       fdanti           delayanti         0.60   0.80   double
+f46     0  memory       dm1              delaydm1          0.01   0.62   delaydm1 only
+f46     0  memory       dm2              delaydm2          0.12   0.60   delaydm2 only
+f46     0  memory       contextdm1       contextdelaydm1   0.04   0.60   contextdelaydm1 only
+f46     0  memory       contextdm2       contextdelaydm2   0.03   0.60   contextdelaydm2 only
+f46     0  memory       multidm          multidelaydm      0.03   0.63   multidelaydm only
+f46     0  anti         fdgo             fdanti            0.63   0.72   double
+f46     0  anti         reactgo          reactanti         0.08   0.81   reactanti only
+f46     0  anti         delaygo          delayanti         0.15   0.80   delayanti only
+f46     0  context      dm1              contextdm1        0.07   0.25   none (dm1,contextdm1 unbreakable)
+f46     0  context      dm2              contextdm2        0.23   0.15   none (dm2 unbreakable)
+f46     0  context      delaydm1         contextdelaydm1   0.07   0.21   none
+f46     0  context      delaydm2         contextdelaydm2   0.05   0.20   none
+f46     0  modality     dm1              dm2               0.09   0.30   none (dm1,dm2 unbreakable)
+f46     0  modality     contextdm1       contextdm2        0.33   0.15   none (contextdm1 unbreakable)
+f46     0  modality     delaydm1         delaydm2          0.10   0.11   none
+f46     0  modality     contextdelaydm1  contextdelaydm2   0.14   0.20   none
+f46     0  integrate    contextdm1       multidm           0.26   0.08   none (contextdm1,multidm unbreakable)
+f46     0  integrate    contextdm2       multidm           0.17   0.14   none (multidm unbreakable)
+f46     0  integrate    contextdelaydm1  multidelaydm      0.15   0.07   none
+f46     0  integrate    contextdelaydm2  multidelaydm      0.20   0.07   none
+f46     0  match rule   dmsgo            dmcgo             0.47   0.38   none
+f46     0  match rule   dmsnogo          dmcnogo           0.67   0.28   dmsnogo only
+f46     0  go/no-go     dmsgo            dmsnogo           0.66   0.46   dmsgo only
+f46     0  go/no-go     dmcgo            dmcnogo           0.61   0.40   dmcgo only
+f46     0  timing       fdgo             reactgo           0.56   0.01   fdgo only
+f46     0  timing       fdanti           reactanti         0.17   0.26   none
+f35     0  memory       fdgo             delaygo           0.24   0.38   none
+f35     0  memory       fdanti           delayanti         1.00   0.70   double
+f35     0  memory       dm1              delaydm1          0.01   0.50   none (dm1 unbreakable)
+f35     0  memory       dm2              delaydm2          0.01   0.52   delaydm2 only
+f35     0  memory       contextdm1       contextdelaydm1   0.02   0.68   contextdelaydm1 only
+f35     0  memory       contextdm2       contextdelaydm2   0.02   0.81   contextdelaydm2 only
+f35     0  memory       multidm          multidelaydm      0.01   0.57   multidelaydm only
+f35     0  anti         fdgo             fdanti            0.65   1.00   double
+f35     0  anti         reactgo          reactanti         0.03   1.00   reactanti only
+f35     0  anti         delaygo          delayanti         0.11   0.49   none
+f35     0  context      dm1              contextdm1        0.09   0.14   none (dm1,contextdm1 unbreakable)
+f35     0  context      dm2              contextdm2        0.13   0.12   none
+f35     0  context      delaydm1         contextdelaydm1   0.05   0.25   none
+f35     0  context      delaydm2         contextdelaydm2   0.06   0.27   none
+f35     0  modality     dm1              dm2               0.15   0.20   none (dm1 unbreakable)
+f35     0  modality     contextdm1       contextdm2        0.21   0.09   none (contextdm1 unbreakable)
+f35     0  modality     delaydm1         delaydm2          0.10   0.11   none
+f35     0  modality     contextdelaydm1  contextdelaydm2   0.19   0.11   none
+f35     0  integrate    contextdm1       multidm           0.14   0.07   none (contextdm1,multidm unbreakable)
+f35     0  integrate    contextdm2       multidm           0.10   0.15   none (multidm unbreakable)
+f35     0  integrate    contextdelaydm1  multidelaydm      0.20   0.05   none
+f35     0  integrate    contextdelaydm2  multidelaydm      0.23   0.11   none
+f35     0  match rule   dmsgo            dmcgo             0.52   0.30   dmsgo only
+f35     0  match rule   dmsnogo          dmcnogo           0.59   0.26   dmsnogo only
+f35     0  go/no-go     dmsgo            dmsnogo           0.35   0.40   none
+f35     0  go/no-go     dmcgo            dmcnogo           0.55   0.60   double
+f35     0  timing       fdgo             reactgo           0.65   0.00   fdgo only
+f35     0  timing       fdanti           reactanti         0.24   0.47   none
+f25     0  memory       fdgo             delaygo           0.53   0.59   double
+f25     0  memory       fdanti           delayanti         0.69   0.74   double
+f25     0  memory       dm1              delaydm1          0.03   0.56   delaydm1 only
+f25     0  memory       dm2              delaydm2          0.01   0.73   delaydm2 only
+f25     0  memory       contextdm1       contextdelaydm1   0.03   0.64   contextdelaydm1 only
+f25     0  memory       contextdm2       contextdelaydm2   0.01   0.67   contextdelaydm2 only
+f25     0  memory       multidm          multidelaydm      0.01   0.70   multidelaydm only
+f25     0  anti         fdgo             fdanti            0.52   1.00   double
+f25     0  anti         reactgo          reactanti         0.28   1.00   reactanti only
+f25     0  anti         delaygo          delayanti         0.12   0.79   delayanti only
+f25     0  context      dm1              contextdm1        0.17   0.12   none (dm1,contextdm1 unbreakable)
+f25     0  context      dm2              contextdm2        0.10   0.22   none (dm2,contextdm2 unbreakable)
+f25     0  context      delaydm1         contextdelaydm1   0.07   0.23   none
+f25     0  context      delaydm2         contextdelaydm2   0.10   0.19   none
+f25     0  modality     dm1              dm2               0.13   0.09   none (dm1,dm2 unbreakable)
+f25     0  modality     contextdm1       contextdm2        0.13   0.22   none (contextdm1,contextdm2 unbreakable)
+f25     0  modality     delaydm1         delaydm2          0.07   0.16   none
+f25     0  modality     contextdelaydm1  contextdelaydm2   0.14   0.11   none
+f25     0  integrate    contextdm1       multidm           0.13   0.13   none (contextdm1,multidm unbreakable)
+f25     0  integrate    contextdm2       multidm           0.20   0.09   none (contextdm2,multidm unbreakable)
+f25     0  integrate    contextdelaydm1  multidelaydm      0.14   0.06   none
+f25     0  integrate    contextdelaydm2  multidelaydm      0.14   0.08   none
+f25     0  match rule   dmsgo            dmcgo             0.68   0.56   double
+f25     0  match rule   dmsnogo          dmcnogo           0.45   0.42   none
+f25     0  go/no-go     dmsgo            dmsnogo           0.43   0.44   none
+f25     0  go/no-go     dmcgo            dmcnogo           0.83   0.60   double
+f25     0  timing       fdgo             reactgo           0.27   0.07   none (reactgo unbreakable)
+f25     0  timing       fdanti           reactanti         0.13   0.14   none
+f19     0  memory       fdgo             delaygo           0.21   0.90   delaygo only
+f19     0  memory       fdanti           delayanti         1.00   0.92   double
+f19     0  memory       dm1              delaydm1          0.04   0.42   none
+f19     0  memory       dm2              delaydm2          0.04   0.46   none
+f19     0  memory       contextdm1       contextdelaydm1   0.05   0.53   contextdelaydm1 only
+f19     0  memory       contextdm2       contextdelaydm2   0.02   0.50   contextdelaydm2 only
+f19     0  memory       multidm          multidelaydm      0.04   0.61   multidelaydm only
+f19     0  anti         fdgo             fdanti            0.39   1.00   fdanti only
+f19     0  anti         reactgo          reactanti         0.48   0.96   reactanti only
+f19     0  anti         delaygo          delayanti         0.30   0.66   delayanti only
+f19     0  context      dm1              contextdm1        0.08   0.22   none
+f19     0  context      dm2              contextdm2        0.08   0.23   none
+f19     0  context      delaydm1         contextdelaydm1   0.08   0.22   none
+f19     0  context      delaydm2         contextdelaydm2   0.04   0.22   none
+f19     0  modality     dm1              dm2               0.14   0.16   none
+f19     0  modality     contextdm1       contextdm2        0.16   0.27   none
+f19     0  modality     delaydm1         delaydm2          0.11   0.15   none
+f19     0  modality     contextdelaydm1  contextdelaydm2   0.12   0.16   none
+f19     0  integrate    contextdm1       multidm           0.16   0.13   none
+f19     0  integrate    contextdm2       multidm           0.21   0.11   none
+f19     0  integrate    contextdelaydm1  multidelaydm      0.13   0.11   none
+f19     0  integrate    contextdelaydm2  multidelaydm      0.20   0.11   none
+f19     0  match rule   dmsgo            dmcgo             0.72   0.66   double
+f19     0  match rule   dmsnogo          dmcnogo           0.43   0.20   none
+f19     0  go/no-go     dmsgo            dmsnogo           0.44   0.61   dmsnogo only
+f19     0  go/no-go     dmcgo            dmcnogo           0.64   0.63   double
+f19     0  timing       fdgo             reactgo           0.39   0.48   none (fdgo,reactgo unbreakable)
+f19     0  timing       fdanti           reactanti         0.40   0.07   none
+f19     1  memory       fdgo             delaygo           0.42   0.31   none (delaygo unbreakable)
+f19     1  memory       fdanti           delayanti         0.84   0.74   double
+f19     1  memory       dm1              delaydm1          0.11   0.50   none (dm1 unbreakable)
+f19     1  memory       dm2              delaydm2          0.04   0.56   delaydm2 only
+f19     1  memory       contextdm1       contextdelaydm1   0.02   0.56   contextdelaydm1 only
+f19     1  memory       contextdm2       contextdelaydm2   0.02   0.56   contextdelaydm2 only
+f19     1  memory       multidm          multidelaydm      0.03   0.61   multidelaydm only
+f19     1  anti         fdgo             fdanti            0.55   0.89   double
+f19     1  anti         reactgo          reactanti         0.33   0.70   reactanti only
+f19     1  anti         delaygo          delayanti         0.31   0.65   delayanti only
+f19     1  context      dm1              contextdm1        0.08   0.13   none (dm1,contextdm1 unbreakable)
+f19     1  context      dm2              contextdm2        0.11   0.16   none (dm2,contextdm2 unbreakable)
+f19     1  context      delaydm1         contextdelaydm1   0.10   0.20   none
+f19     1  context      delaydm2         contextdelaydm2   0.15   0.24   none
+f19     1  modality     dm1              dm2               0.12   0.18   none (dm1,dm2 unbreakable)
+f19     1  modality     contextdm1       contextdm2        0.11   0.19   none (contextdm1,contextdm2 unbreakable)
+f19     1  modality     delaydm1         delaydm2          0.14   0.26   none
+f19     1  modality     contextdelaydm1  contextdelaydm2   0.12   0.12   none
+f19     1  integrate    contextdm1       multidm           0.11   0.13   none (contextdm1,multidm unbreakable)
+f19     1  integrate    contextdm2       multidm           0.19   0.10   none (contextdm2,multidm unbreakable)
+f19     1  integrate    contextdelaydm1  multidelaydm      0.11   0.12   none
+f19     1  integrate    contextdelaydm2  multidelaydm      0.11   0.12   none
+f19     1  match rule   dmsgo            dmcgo             0.35   0.14   none
+f19     1  match rule   dmsnogo          dmcnogo           0.69   0.11   dmsnogo only
+f19     1  go/no-go     dmsgo            dmsnogo           0.58   0.41   dmsgo only
+f19     1  go/no-go     dmcgo            dmcnogo           0.89   0.20   dmcgo only
+f19     1  timing       fdgo             reactgo           0.55   0.34   fdgo only
+f19     1  timing       fdanti           reactanti         0.17   0.09   none
+f19     2  memory       fdgo             delaygo            --     --    undefined (margin < 0.1)
+f19     2  memory       fdanti           delayanti         1.00   0.80   double
+f19     2  memory       dm1              delaydm1          0.28   0.52   delaydm1 only
+f19     2  memory       dm2              delaydm2          0.05   0.61   delaydm2 only
+f19     2  memory       contextdm1       contextdelaydm1   0.04   0.62   contextdelaydm1 only
+f19     2  memory       contextdm2       contextdelaydm2   0.09   0.53   contextdelaydm2 only
+f19     2  memory       multidm          multidelaydm      0.03   0.57   multidelaydm only
+f19     2  anti         fdgo             fdanti             --     --    undefined (margin < 0.1)
+f19     2  anti         reactgo          reactanti          --     --    undefined (margin < 0.1)
+f19     2  anti         delaygo          delayanti         0.16   0.72   delayanti only
+f19     2  context      dm1              contextdm1        0.29   0.13   none (dm1,contextdm1 unbreakable)
+f19     2  context      dm2              contextdm2        0.07   0.18   none
+f19     2  context      delaydm1         contextdelaydm1   0.07   0.19   none
+f19     2  context      delaydm2         contextdelaydm2   0.20   0.20   none
+f19     2  modality     dm1              dm2               0.40   0.14   none (dm1 unbreakable)
+f19     2  modality     contextdm1       contextdm2        0.12   0.17   none (contextdm1 unbreakable)
+f19     2  modality     delaydm1         delaydm2          0.10   0.24   none
+f19     2  modality     contextdelaydm1  contextdelaydm2   0.14   0.16   none
+f19     2  integrate    contextdm1       multidm           0.20   0.10   none (contextdm1 unbreakable)
+f19     2  integrate    contextdm2       multidm           0.16   0.07   none
+f19     2  integrate    contextdelaydm1  multidelaydm      0.17   0.09   none
+f19     2  integrate    contextdelaydm2  multidelaydm      0.12   0.08   none
+f19     2  match rule   dmsgo            dmcgo             0.46   0.42   none
+f19     2  match rule   dmsnogo          dmcnogo           0.56   0.41   dmsnogo only
+f19     2  go/no-go     dmsgo            dmsnogo           0.37   0.47   none
+f19     2  go/no-go     dmcgo            dmcnogo           0.76   0.69   double
+f19     2  timing       fdgo             reactgo            --     --    undefined (margin < 0.1)
+f19     2  timing       fdanti           reactanti         0.20   0.19   none
+f63     0  memory       fdgo             delaygo           0.62   0.94   double
+f63     0  memory       fdanti           delayanti         0.86   1.00   double
+f63     0  memory       dm1              delaydm1          0.32   0.84   delaydm1 only
+f63     0  memory       dm2              delaydm2          0.05   0.68   delaydm2 only
+f63     0  memory       contextdm1       contextdelaydm1   0.10   0.85   contextdelaydm1 only
+f63     0  memory       contextdm2       contextdelaydm2   0.04   0.79   contextdelaydm2 only
+f63     0  memory       multidm          multidelaydm      0.06   0.77   multidelaydm only
+f63     0  anti         fdgo             fdanti            0.62   0.86   double
+f63     0  anti         reactgo          reactanti         0.71   0.86   double
+f63     0  anti         delaygo          delayanti         0.69   0.57   double
+f63     0  context      dm1              contextdm1        0.18   0.19   none
+f63     0  context      dm2              contextdm2        0.39   0.25   none
+f63     0  context      delaydm1         contextdelaydm1   0.07   0.15   none
+f63     0  context      delaydm2         contextdelaydm2   0.09   0.16   none
+f63     0  modality     dm1              dm2               0.36   0.19   none
+f63     0  modality     contextdm1       contextdm2        0.34   0.40   none
+f63     0  modality     delaydm1         delaydm2          0.12   0.11   none
+f63     0  modality     contextdelaydm1  contextdelaydm2   0.16   0.11   none
+f63     0  integrate    contextdm1       multidm           0.23   0.13   none
+f63     0  integrate    contextdm2       multidm           0.25   0.28   none
+f63     0  integrate    contextdelaydm1  multidelaydm      0.16   0.07   none
+f63     0  integrate    contextdelaydm2  multidelaydm      0.14   0.08   none
+f63     0  match rule   dmsgo            dmcgo             0.54   0.63   double
+f63     0  match rule   dmsnogo          dmcnogo           0.60   0.00   dmsnogo only
+f63     0  go/no-go     dmsgo            dmsnogo           0.30   0.38   none
+f63     0  go/no-go     dmcgo            dmcnogo           0.65   0.69   double
+f63     0  timing       fdgo             reactgo           0.08   0.16   none
+f63     0  timing       fdanti           reactanti         0.10   0.06   none
+f63     1  memory       fdgo             delaygo           0.20   1.00   delaygo only
+f63     1  memory       fdanti           delayanti         0.47   0.95   delayanti only
+f63     1  memory       dm1              delaydm1          0.04   0.89   delaydm1 only
+f63     1  memory       dm2              delaydm2          0.07   0.94   delaydm2 only
+f63     1  memory       contextdm1       contextdelaydm1   0.04   0.79   contextdelaydm1 only
+f63     1  memory       contextdm2       contextdelaydm2   0.03   0.81   contextdelaydm2 only
+f63     1  memory       multidm          multidelaydm      0.05   0.93   multidelaydm only
+f63     1  anti         fdgo             fdanti            0.20   0.93   fdanti only
+f63     1  anti         reactgo          reactanti         0.27   0.85   reactanti only
+f63     1  anti         delaygo          delayanti         0.29   0.74   delayanti only
+f63     1  context      dm1              contextdm1        0.13   0.18   none
+f63     1  context      dm2              contextdm2        0.11   0.23   none
+f63     1  context      delaydm1         contextdelaydm1   0.07   0.16   none
+f63     1  context      delaydm2         contextdelaydm2   0.09   0.11   none
+f63     1  modality     dm1              dm2               0.16   0.16   none
+f63     1  modality     contextdm1       contextdm2        0.15   0.21   none
+f63     1  modality     delaydm1         delaydm2          0.09   0.12   none
+f63     1  modality     contextdelaydm1  contextdelaydm2   0.10   0.11   none
+f63     1  integrate    contextdm1       multidm           0.15   0.12   none
+f63     1  integrate    contextdm2       multidm           0.18   0.16   none
+f63     1  integrate    contextdelaydm1  multidelaydm      0.12   0.07   none
+f63     1  integrate    contextdelaydm2  multidelaydm      0.15   0.11   none
+f63     1  match rule   dmsgo            dmcgo             0.48   0.69   dmcgo only
+f63     1  match rule   dmsnogo          dmcnogo           0.52   0.09   dmsnogo only
+f63     1  go/no-go     dmsgo            dmsnogo           0.39   0.61   dmsnogo only
+f63     1  go/no-go     dmcgo            dmcnogo           0.75   0.64   double
+f63     1  timing       fdgo             reactgo           0.08   0.13   none (fdgo,reactgo unbreakable)
+f63     1  timing       fdanti           reactanti         0.18   0.24   none
+f63     2  memory       fdgo             delaygo           0.08   0.85   delaygo only
+f63     2  memory       fdanti           delayanti         0.53   0.98   double
+f63     2  memory       dm1              delaydm1          0.14   0.58   delaydm1 only
+f63     2  memory       dm2              delaydm2          0.08   0.57   delaydm2 only
+f63     2  memory       contextdm1       contextdelaydm1   0.04   0.63   contextdelaydm1 only
+f63     2  memory       contextdm2       contextdelaydm2   0.07   0.61   contextdelaydm2 only
+f63     2  memory       multidm          multidelaydm      0.04   0.50   multidelaydm only
+f63     2  anti         fdgo             fdanti            0.10   1.00   fdanti only
+f63     2  anti         reactgo          reactanti         0.11   1.00   reactanti only
+f63     2  anti         delaygo          delayanti         0.05   0.95   delayanti only
+f63     2  context      dm1              contextdm1        0.21   0.12   none
+f63     2  context      dm2              contextdm2        0.29   0.18   none
+f63     2  context      delaydm1         contextdelaydm1   0.12   0.16   none
+f63     2  context      delaydm2         contextdelaydm2   0.13   0.12   none
+f63     2  modality     dm1              dm2               0.15   0.18   none
+f63     2  modality     contextdm1       contextdm2        0.20   0.29   none
+f63     2  modality     delaydm1         delaydm2          0.15   0.09   none
+f63     2  modality     contextdelaydm1  contextdelaydm2   0.14   0.11   none
+f63     2  integrate    contextdm1       multidm           0.12   0.18   none
+f63     2  integrate    contextdm2       multidm           0.18   0.22   none
+f63     2  integrate    contextdelaydm1  multidelaydm      0.17   0.09   none
+f63     2  integrate    contextdelaydm2  multidelaydm      0.12   0.16   none
+f63     2  match rule   dmsgo            dmcgo             0.47   0.34   none
+f63     2  match rule   dmsnogo          dmcnogo           0.39   0.22   none
+f63     2  go/no-go     dmsgo            dmsnogo           0.20   0.27   none
+f63     2  go/no-go     dmcgo            dmcnogo           0.46   0.68   dmcnogo only
+f63     2  timing       fdgo             reactgo           0.10   0.05   none (fdgo,reactgo unbreakable)
+f63     2  timing       fdanti           reactanti         0.11   0.08   none
+f42     0  memory       fdgo             delaygo           0.48   0.92   delaygo only
+f42     0  memory       fdanti           delayanti         0.46   0.95   delayanti only
+f42     0  memory       dm1              delaydm1          0.15   0.65   delaydm1 only
+f42     0  memory       dm2              delaydm2          0.16   0.70   delaydm2 only
+f42     0  memory       contextdm1       contextdelaydm1   0.08   0.59   contextdelaydm1 only
+f42     0  memory       contextdm2       contextdelaydm2   0.05   0.79   contextdelaydm2 only
+f42     0  memory       multidm          multidelaydm      0.09   0.71   multidelaydm only
+f42     0  anti         fdgo             fdanti            0.48   0.62   fdanti only
+f42     0  anti         reactgo          reactanti         0.50   0.71   double
+f42     0  anti         delaygo          delayanti         0.30   0.37   none
+f42     0  context      dm1              contextdm1        0.15   0.34   none
+f42     0  context      dm2              contextdm2        0.22   0.21   none
+f42     0  context      delaydm1         contextdelaydm1   0.08   0.17   none
+f42     0  context      delaydm2         contextdelaydm2   0.23   0.21   none
+f42     0  modality     dm1              dm2               0.10   0.15   none
+f42     0  modality     contextdm1       contextdm2        0.33   0.15   none
+f42     0  modality     delaydm1         delaydm2          0.14   0.12   none
+f42     0  modality     contextdelaydm1  contextdelaydm2   0.26   0.14   none
+f42     0  integrate    contextdm1       multidm           0.33   0.09   none
+f42     0  integrate    contextdm2       multidm           0.15   0.20   none
+f42     0  integrate    contextdelaydm1  multidelaydm      0.15   0.11   none
+f42     0  integrate    contextdelaydm2  multidelaydm      0.15   0.25   none
+f42     0  match rule   dmsgo            dmcgo             0.63   0.46   dmsgo only
+f42     0  match rule   dmsnogo          dmcnogo           0.56   0.05   dmsnogo only
+f42     0  go/no-go     dmsgo            dmsnogo           0.10   0.41   none
+f42     0  go/no-go     dmcgo            dmcnogo           0.58   0.75   double
+f42     0  timing       fdgo             reactgo           0.10   0.13   none
+f42     0  timing       fdanti           reactanti         0.14   0.10   none
+f10     0  memory       fdgo             delaygo            --     --    undefined (margin < 0.1)
+f10     0  memory       fdanti           delayanti          --     --    undefined (margin < 0.1)
+f10     0  memory       dm1              delaydm1          0.35   0.34   none
+f10     0  memory       dm2              delaydm2          0.24   0.53   delaydm2 only
+f10     0  memory       contextdm1       contextdelaydm1   0.32   0.34   none
+f10     0  memory       contextdm2       contextdelaydm2   0.43   0.55   contextdelaydm2 only
+f10     0  memory       multidm          multidelaydm      0.56   0.45   multidm only
+f10     0  anti         fdgo             fdanti             --     --    undefined (margin < 0.1)
+f10     0  anti         reactgo          reactanti          --     --    undefined (margin < 0.1)
+f10     0  anti         delaygo          delayanti         0.22   0.62   delayanti only
+f10     0  context      dm1              contextdm1        0.12   0.14   none
+f10     0  context      dm2              contextdm2        0.11   0.36   none
+f10     0  context      delaydm1         contextdelaydm1   0.11   0.14   none
+f10     0  context      delaydm2         contextdelaydm2   0.12   0.14   none
+f10     0  modality     dm1              dm2               0.19   0.13   none
+f10     0  modality     contextdm1       contextdm2        0.16   0.21   none
+f10     0  modality     delaydm1         delaydm2          0.27   0.09   none
+f10     0  modality     contextdelaydm1  contextdelaydm2   0.14   0.19   none
+f10     0  integrate    contextdm1       multidm           0.16   0.13   none
+f10     0  integrate    contextdm2       multidm           0.12   0.09   none
+f10     0  integrate    contextdelaydm1  multidelaydm      0.17   0.13   none
+f10     0  integrate    contextdelaydm2  multidelaydm      0.14   0.10   none
+f10     0  match rule   dmsgo            dmcgo             0.30   0.13   none
+f10     0  match rule   dmsnogo          dmcnogo           0.20   0.06   none
+f10     0  go/no-go     dmsgo            dmsnogo           0.52   0.66   double
+f10     0  go/no-go     dmcgo            dmcnogo           0.75   0.79   double
+f10     0  timing       fdgo             reactgo            --     --    undefined (margin < 0.1)
+f10     0  timing       fdanti           reactanti          --     --    undefined (margin < 0.1)
+f10     1  memory       fdgo             delaygo            --     --    undefined (margin < 0.1)
+f10     1  memory       fdanti           delayanti         1.00   1.00   double
+f10     1  memory       dm1              delaydm1          0.08   0.39   none
+f10     1  memory       dm2              delaydm2          0.14   0.26   none
+f10     1  memory       contextdm1       contextdelaydm1   0.08   0.31   none
+f10     1  memory       contextdm2       contextdelaydm2   0.11   0.30   none
+f10     1  memory       multidm          multidelaydm      0.07   0.34   none
+f10     1  anti         fdgo             fdanti             --     --    undefined (margin < 0.1)
+f10     1  anti         reactgo          reactanti          --     --    undefined (margin < 0.1)
+f10     1  anti         delaygo          delayanti         0.61   0.92   double
+f10     1  context      dm1              contextdm1        0.14   0.13   none
+f10     1  context      dm2              contextdm2        0.17   0.14   none
+f10     1  context      delaydm1         contextdelaydm1   0.11   0.19   none
+f10     1  context      delaydm2         contextdelaydm2   0.14   0.21   none
+f10     1  modality     dm1              dm2               0.19   0.32   none
+f10     1  modality     contextdm1       contextdm2        0.23   0.30   none
+f10     1  modality     delaydm1         delaydm2          0.41   0.21   none
+f10     1  modality     contextdelaydm1  contextdelaydm2   0.46   0.22   none
+f10     1  integrate    contextdm1       multidm           0.28   0.24   none
+f10     1  integrate    contextdm2       multidm           0.30   0.14   none
+f10     1  integrate    contextdelaydm1  multidelaydm      0.28   0.22   none
+f10     1  integrate    contextdelaydm2  multidelaydm      0.25   0.29   none
+f10     1  match rule   dmsgo            dmcgo             0.42   0.48   none
+f10     1  match rule   dmsnogo          dmcnogo           0.26   0.11   none
+f10     1  go/no-go     dmsgo            dmsnogo           0.65   0.75   double
+f10     1  go/no-go     dmcgo            dmcnogo           1.00   0.99   double
+f10     1  timing       fdgo             reactgo            --     --    undefined (margin < 0.1)
+f10     1  timing       fdanti           reactanti         0.00   0.00   none
+f10     2  memory       fdgo             delaygo            --     --    undefined (margin < 0.1)
+f10     2  memory       fdanti           delayanti         0.60   1.00   double
+f10     2  memory       dm1              delaydm1          0.18   0.32   none
+f10     2  memory       dm2              delaydm2          0.15   0.30   none
+f10     2  memory       contextdm1       contextdelaydm1   0.19   0.25   none
+f10     2  memory       contextdm2       contextdelaydm2   0.08   0.35   none
+f10     2  memory       multidm          multidelaydm      0.13   0.32   none
+f10     2  anti         fdgo             fdanti             --     --    undefined (margin < 0.1)
+f10     2  anti         reactgo          reactanti         0.44   1.00   reactanti only
+f10     2  anti         delaygo          delayanti         0.16   1.00   delayanti only
+f10     2  context      dm1              contextdm1        0.08   0.19   none
+f10     2  context      dm2              contextdm2        0.11   0.15   none
+f10     2  context      delaydm1         contextdelaydm1   0.14   0.24   none
+f10     2  context      delaydm2         contextdelaydm2   0.10   0.16   none
+f10     2  modality     dm1              dm2               0.20   0.19   none
+f10     2  modality     contextdm1       contextdm2        0.19   0.23   none
+f10     2  modality     delaydm1         delaydm2          0.18   0.15   none
+f10     2  modality     contextdelaydm1  contextdelaydm2   0.16   0.15   none
+f10     2  integrate    contextdm1       multidm           0.20   0.20   none
+f10     2  integrate    contextdm2       multidm           0.15   0.10   none
+f10     2  integrate    contextdelaydm1  multidelaydm      0.13   0.12   none
+f10     2  integrate    contextdelaydm2  multidelaydm      0.13   0.16   none
+f10     2  match rule   dmsgo            dmcgo             0.38   0.43   none
+f10     2  match rule   dmsnogo          dmcnogo           0.43   0.26   none
+f10     2  go/no-go     dmsgo            dmsnogo           0.44   0.91   dmsnogo only
+f10     2  go/no-go     dmcgo            dmcnogo           0.72   0.93   double
+f10     2  timing       fdgo             reactgo            --     --    undefined (margin < 0.1)
+f10     2  timing       fdanti           reactanti         0.19   0.12   none

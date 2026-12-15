@@ -4,9 +4,11 @@
   _auc.qmd                like-to-like AUC table, 4 connection types x 4 points (mean over 5 seeds), colour-coded
   assets/plotly.min.js    plotly.js, loaded once by the deck (inlined by Quarto: works offline)
   assets/nsga_data.js     data for the NSGA-III animation (nsga_anim.js): every generation of NSGA_RUN (since
-                          2026-12-07 the first L1 search, 4 x 24; before: Filippo's p48g6 L2 search, 6 x 48)
-  assets/front_data.js    data for the rotating front (front_anim.js): FRONT = "l1": the 3 L1 searches pooled and the
-                          surface, no stars (no four points on the L1 front); "l2": the 5 searches, the 4 points
+                          2026-12-15 Filippo's L1 search, 6 x 48; 2026-12-07 to 12-14 the first LRZ L1 search, 4 x 24;
+                          before: Filippo's p48g6 L2 search, 6 x 48)
+  assets/front_data.js    data for the rotating front (front_anim.js): FRONT = "l1": Filippo's L1 search (since
+                          2026-12-15; before: the 3 LRZ L1 searches pooled) and the surface, no stars (no four points
+                          on the L1 front); "l2": the 5 searches, the 4 points
   assets/l2l_data.js      data for the like-to-like animation (l2l_anim.js): the slide-15 example network
   assets/tv_data.js       data for the task-variance explainer (tv_anim.js): two neurons of the same network
   assets/lesion_data.js   data for the lesion explainer (lesion_anim.js): rate-constraint network, seed 0
@@ -109,7 +111,7 @@ def auc_table():
 
 
 FRONT = "l1"                                    # rate cost of the deck's front slides; "l2" = the deck before 2026-12-07
-NSGA_RUN = {"l1": "runs/moo/dale_all_nsga3_budget_p24g4_fanin_150k_yang_l1_ms1",
+NSGA_RUN = {"l1": "runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang_ratel1",   # before 12-15: ..._p24g4_..._l1_ms1
             "l2": "runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang"}[FRONT]
 # example network of the task-variance and like-to-like explainers (tv_data, l2l_data): (run, point, seed, tv units).
 # L1: front point f26 (median rate cost, synaptic cost below the median, 1.9% of synapses kept, E->E AUC 0.64, min
@@ -185,7 +187,7 @@ def front_data(n=44):
     import json
     from fig_front_l1 import load_l1
     from front_yang import surface
-    d, z = (load_l1(), None) if FRONT == "l1" else (load_front(), load_points())
+    d, z = (load_l1("fil"), None) if FRONT == "l1" else (load_front(), load_points())
     kind = np.where(d.pareto, 2, np.where(d.feasible, 1, 0))
     nets = [[round(a, 4), round(b, 4), round(c, 4), int(k)] for a, b, c, k in zip(d.x, d.y, d.z, kind)]
     pts = []

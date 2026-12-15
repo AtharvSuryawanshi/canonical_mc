@@ -1,5 +1,5 @@
-// NSGA-III on one real search, every generation (slide "Mapping the front: NSGA-III"; since 2026-12-07 the first L1
-// search, 4 x 24 networks; size and generations from window.NSGA_META). Canvas 2D via
+// NSGA-III on one real search, every generation (slide "Mapping the front: NSGA-III"; since 2026-12-15 Filippo's L1
+// search, 6 x 48 networks; 2026-12-07 to 12-14 the first LRZ L1 search, 4 x 24; size and generations from window.NSGA_META). Canvas 2D via
 // plot3d.js; data in assets/nsga_data.js (build_figs.py nsga): per network its generation g, budgets bx, by (log, before
 // training), reached costs rx, ry (log), worst-task accuracy a, k (bit G: picked as a parent after generation G, from a
 // pymoo replay of the search) and f (bit G: on the front of generations 0..G).
@@ -11,9 +11,14 @@
   const TH = { get INK() { return TC("ink", "#1d1d1f"); }, get RED() { return TC("I", "#E0393E"); },
                get BLUE() { return TC("E", "#1F8AD0"); } };
   const tick = v => ({ v, label: String(v) });
+  // box = data range + PAD (log10) on each side, so the empty margin is the same on every side; ticks inside the box
+  const PAD = 0.1, span = v => [Math.min(...v) - PAD, Math.max(...v) + PAD];
+  const ticks = (r, list) => list.filter(v => v >= r[0] && v <= r[1]).map(tick);
+  const ND = window.NSGA_DATA && window.NSGA_DATA.length ? window.NSGA_DATA : [{ bx: -2, rx: -2, by: -2, ry: -2 }];
+  const BX = span(ND.flatMap(d => [d.bx, d.rx])), BY = span(ND.flatMap(d => [d.by, d.ry]));   // budgets and reached costs
   const CFG = {
-    X: [-3.1, -0.3], Y: [-2.85, -1.2], Z: [0.15, 1.0],
-    XT: [-3, -2.5, -2, -1.5, -1, -0.5].map(tick), YT: [-2.8, -2.4, -2, -1.6].map(tick),
+    X: BX, Y: BY, Z: [0.15, 1.0],
+    XT: ticks(BX, [-3, -2.5, -2, -1.5, -1, -0.5]), YT: ticks(BY, [-2.8, -2.4, -2, -1.6, -1.2]),
     ZT: [0.2, 0.4, 0.6, 0.8, 1.0].map(v => ({ v, label: v.toFixed(1) })),
     xTitle: "rate cost (log₁₀)", yTitle: "synaptic cost (log₁₀)", zTitle: "worst-task accuracy",
     aspect: [1, 1, 0.66], margin: { l: 122, r: 108, t: 22, b: 64 },

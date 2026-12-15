@@ -1,0 +1,20 @@
+tuwzc1n-amygdala
+Mon Dec 14 02:19:42 PM CET 2026
+I fraction: active | chosen groups | single-lesion top-k (same sizes) | optimised top-16 (all lams) ; group_members/units index check
+control 0  0.20 | 0.05 | 0.43 | 0.03 ; in-units True N_gate 256 n_units 256
+control 1  0.20 | 0.03 | 0.42 | 0.01 ; in-units True N_gate 256 n_units 254
+control 2  0.20 | 0.04 | 0.40 | 0.01 ; in-units True N_gate 256 n_units 255
+f60     0  0.20 | 0.06 | 0.41 | 0.02 ; in-units True N_gate 256 n_units 256
+f46     0  0.20 | 0.06 | 0.42 | 0.02 ; in-units True N_gate 256 n_units 254
+f35     0  0.20 | 0.03 | 0.41 | 0.00 ; in-units True N_gate 256 n_units 256
+f25     0  0.22 | 0.09 | 0.39 | 0.02 ; in-units True N_gate 256 n_units 236
+f19     0  0.24 | 0.11 | 0.31 | 0.03 ; in-units True N_gate 256 n_units 199
+f19     1  0.22 | 0.06 | 0.34 | 0.00 ; in-units True N_gate 256 n_units 227
+f19     2  0.25 | 0.10 | 0.36 | 0.02 ; in-units True N_gate 256 n_units 198
+f63     0  0.25 | 0.09 | 0.38 | 0.01 ; in-units True N_gate 256 n_units 198
+f63     1  0.25 | 0.12 | 0.40 | 0.06 ; in-units True N_gate 256 n_units 205
+f63     2  0.24 | 0.15 | 0.35 | 0.05 ; in-units True N_gate 256 n_units 214
+f42     0  0.24 | 0.11 | 0.37 | 0.03 ; in-units True N_gate 256 n_units 211
+f10     0  0.16 | 0.08 | 0.17 | 0.04 ; in-units True N_gate 256 n_units 128
+f10     1  0.14 | 0.08 | 0.20 | 0.01 ; in-units True N_gate 256 n_units 104
+f10     2  0.16 | 0.13 | 0.18 | 0.05 ; in-units True N_gate 256 n_units 116

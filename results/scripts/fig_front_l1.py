@@ -12,6 +12,9 @@ between the panels; the synaptic axes are the same quantity.
                                from above"); CMC_THEME=dark: the _dark twin
 
 `python fig_front_l1.py single` -> assets/front_l1_top.svg (slide "The front from above", L1 only, since 2026-12-11).
+Since 2026-12-15 `single` shows Filippo's L1 search (`L1_FIL`: one NSGA-III search, pop 48 x 6 generations, 288
+networks, lab cluster, training seed 0, metrics only; its 66 front points retrained with 5 seeds are
+`runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4`). `main` and `zoom` still use the 3 LRZ searches.
 
 `python fig_front_l1.py zoom` -> assets/front_l1_seeds.svg (slide "The L1 front, 3 seeds per point"): the 69 pooled-front points retrained with 3 seeds
 (`runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed`, batched, like the searches), each at its 3-seed mean cost,
@@ -29,10 +32,13 @@ from talk_style import REPO, save
 
 L1_ZOOM = REPO / "runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed"
 L1_RUNS = sorted(glob.glob(str(REPO / "runs/moo/dale_all_nsga3_budget_p24g4_fanin_150k_yang_l1_ms*")))
+L1_FIL = REPO / "runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang_ratel1"
 
 
-def load_l1():
-    d = pd.concat([pd.read_csv(f"{r}/runs.csv").assign(run=r[-3:]) for r in L1_RUNS], ignore_index=True)
+def load_l1(which="lrz"):
+    """which = "lrz": the 3 LRZ searches pooled (pop 24 x 4 each); "fil": Filippo's search (pop 48 x 6)."""
+    runs = [str(L1_FIL)] if which == "fil" else L1_RUNS
+    d = pd.concat([pd.read_csv(f"{r}/runs.csv").assign(run=r[-3:]) for r in runs], ignore_index=True)
     d["x"], d["y"], d["z"] = np.log10(d.metabolic_cost), np.log10(d.wiring_cost), d.min_task_acc
     d["feasible"] = d.z >= FEASIBLE_MIN_TASK_ACC
     d["pareto"] = False
@@ -42,7 +48,7 @@ def load_l1():
 
 
 def panel(ax, d, title, xlabel):
-    xl, yl = (d.x.min() - 0.2, d.x.max() + 0.2), (d.y.min() - 0.1, d.y.max() + 0.12)
+    xl, yl = (d.x.min() - 0.1, d.x.max() + 0.1), (d.y.min() - 0.1, d.y.max() + 0.1)   # same margin on every side
     xx, yy, zz = surface(d, box=(xl, yl))
     ax.set_box_aspect(1)
     cf = ax.contourf(xx, yy, zz, levels=np.arange(0.0, 1.0001, 0.05), cmap="RdYlGn", vmin=0, vmax=1, zorder=0)
@@ -55,6 +61,7 @@ def panel(ax, d, title, xlabel):
     ax.scatter(par.x, par.y, s=10, facecolors="none", edgecolors="0.1", linewidths=0.5, alpha=0.75, zorder=3)
     ax.set_xlim(*xl)
     ax.set_ylim(*yl)
+    ax.set_xticks([t for t in (-3.0, -2.5, -2.0, -1.5, -1.0, -0.5) if xl[0] <= t <= xl[1]])
     ax.set_yticks([-2.5, -2.0, -1.5])
     ax.set_xlabel(xlabel, fontsize=9)
     ax.set_ylabel("synaptic cost (log$_{10}$)", fontsize=9)
@@ -83,8 +90,8 @@ def main():
 
 
 def single():
-    """L1 front only, one large panel -> assets/front_l1_top.svg (slide "The front from above")."""
-    l1 = load_l1()
+    """L1 front only, one large panel -> assets/front_l1_top.svg (slide "The front from above"): Filippo's search."""
+    l1 = load_l1("fil")
     fig, ax = plt.subplots(figsize=(5.6, 4.6))
     cf = panel(ax, l1, "L1 rate cost", "rate cost: mean rate (log$_{10}$)")
     ax.set_title(f"{len(l1)} networks: {int(l1.feasible.sum())} feasible, {int(l1.pareto.sum())} on the front",

@@ -1851,3 +1851,70 @@ once in the slide-44 title.
 - **After the lesions:** the rate side, IDEAS.md §D R1-R7, plus second-order rate effects.
 - **Big L1 front:** Filippo's run is due Monday 2026-12-14. Rerun the lesion scripts on it (`CMC_FRONT=l1`, after
   `front_all.py` part lesion on LRZ). Final talk Thursday 2026-12-17.
+
+### 18.24 Optimised lesion masks: a minimal necessary group per task (amygdala, run 2026-12-11; scp'd 2026-12-14)
+
+Full write-up: `results/cache/front_all_l1/lesion_masks_REPORT.md` (method, the 5 pilots, numbers, limits). Script
+`results/scripts/lesion_masks.py`. Per network: `results/cache/front_all_l1/l1front/<point>_s<seed>_masks.npz` (17).
+Also `lesion_masks_summary.txt` and `lesion_masks_log/` (logs, `analysis/` family re-scoring + E/I scripts,
+`cluster_extras/` with the brief, pilots and driver).
+
+- **What it is.** Per task: learned mean-clamp gates on the active neurons (network frozen) find the smallest group
+  that breaks the task (loses ≥ half of its intact-minus-chance margin) and keeps the other 19 within 5 points.
+  Binarised and re-tested with hard clamps on the held-out `eval_seeds` trials; controls = random sets (same size and
+  E/I mix) and the top-k single-lesion neurons. 17 networks: seed 0 of control, f19, f63, f10, f60, f46, f35, f25,
+  f42; seeds 1-2 of control, f19, f63, f10. CPU only, 3 h.
+- **Method change against the brief:** gates start half-clamped (keep 0.5), objective = smooth accuracy. From keep
+  0.95 the optimiser finds nothing: in the intact network no single neuron matters (redundancy), so no gradient.
+- **Results (supported):**
+  - Task-private groups are rare: 6 of 340 network-tasks (1.8%); 8-13% if own-family damage is allowed.
+  - Damage is organised by task family, but weakly: own / other family ≈ 1.4-2.9 at 16 neurons, in all 17 networks;
+    mostly Dly DM and Matching.
+  - Specific damage needs large groups (median 26-62 neurons, many at the 64 cap); single-lesion top-k sets do more
+    on-target but much more off-target damage.
+  - Single-lesion rankings are I-enriched (31-43% I vs 20-25% active) and hurt all tasks; task-specific groups are
+    almost all E (0-15% I). Not in f10.
+  - f10 (both tight) differs: 16 neurons cost 52% of the margin (13-23% elsewhere), unspecific; fits "wiring removes
+    redundancy" (slide 42).
+- **Suggestive only:** f63 (tight rate) more family-specific than f19 (tight wiring), 2.5 vs 1.6, 3 seeds, one size.
+- **Not supported:** that private groups don't exist (one optimiser, 64 cap); trends along the loose-rate wiring
+  axis (1 seed); the overlap / "shared hub" numbers (no size-matched null); f60 being most modular (retracted).
+- **Open:** a rerun with family targets (break family F, protect the other 4; ~1.5-2 h CPU) is the proper test of
+  family modules.
+- The scp bundle (`lesion_masks_bundle.tar.gz`) was checked against the unpacked files and deleted 2026-12-15.
+
+### 18.25 Filippo's L1 front (lab cluster, pulled 2026-12-15); slides 13, 15, 16 now show his search
+
+- **What came.** Share `/scratch/ga48kuh/canonical_mc_share_2026-12-14` (code unchanged since `0f62e1f`), rsync'd into
+  `runs/` (untracked, never `git add runs/`; all 374 checksums OK, share files then deleted). His notes, with the new
+  section 7 on the L1 runs: `reports/LAB_CLUSTER_RUNS_filippo.md`. Same settings as the LRZ L1 front (`--rate-kind l1`,
+  rate = mean |r|, L1 wiring with projection, 150k steps, fanin, g = 1, batched).
+  - `runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang_ratel1`: the search, pop 48 x 6 generations, 288 networks,
+    metrics only. 229 feasible, 66 on the front, best worst-task accuracy 0.995. Rate box 0.004-0.5 (from the pilot),
+    wiring box 0.0015-0.06.
+  - `runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4`: the 66 front points x seeds 0-4, 330 networks
+    (3.3 GB), all 66 points of a seed in one batch (`--batch-pop 66`). 275/330 feasible. Ignore `runs.csv.appended`.
+  - `runs/moo_zoom/pilot_l1_rate_150k_yang`: 24 networks, seed 0; 12 rate budgets 0.001-0.5 x wiring 0.03 / 0.004. Set
+    the search's rate box: nothing feasible below a budget of ~0.01 (loose wiring) / 0.03 (tight).
+  - `runs/moo_zoom/probe_l1_lowwiring_150k_yang`: 12 networks, seed 0, wiring budgets 0.0008-0.0015 x rate 0.04 /
+    0.08 / 0.16. Only 2 feasible (wiring 0.00125 at rate 0.04: 0.65; 0.0015 at 0.08: 0.73); none at 0.001 or below. The
+    front ends at the box's lower edge. Not part of the front.
+- **Comparison with the LRZ L1 front** (`dale_all_l1front_fanin_150k_yang_3seed`, 69 points + control x 3 seeds):
+  - Same front. Same region of the rate x synaptic plane (median distance to the nearest point of the other front
+    0.08 log10); accuracy at matched cost differs by +0.005 (median). Same L shape from above: rate wall at a mean rate
+    of ~0.014, synaptic floor at ~0.0018. Among feasible networks synaptic cost matters more than rate (standardised
+    +0.66 vs +0.41; LRZ +0.71 vs +0.33). DMS No-Go is the worst task in ~60% of networks in both.
+  - Differences: Filippo's seeds disagree ~2.5x more (median seed sd of worst-task accuracy 0.068 vs 0.026; 42 points
+    feasible in every seed, 20 mixed, 4 in none vs LRZ 57 / 13 / 0). His points sit more on the edges (rate wall at
+    dense synapses, the floor), which is most of it; one batch of 66 sharing one trial stream (LRZ: 15) may add to it
+    (not tested). Median worst-task accuracy 0.916 vs 0.941; feasible 83% vs 91%. Seed-mean hypervolume 0.49 vs 0.55
+    (pooled: 47 of the 79 non-dominated points are LRZ's). His points correlate rate vs synaptic cost (rho -0.43;
+    LRZ ~0). Verdict: a replication with 5 seeds, not a better front.
+  - Figure (workstation only): `results/front/front_l1_fil_vs_lrz.png` (top: the two searches; bottom: retrained points,
+    colour = seed-mean accuracy, size = seed sd).
+- **Deck (2026-12-15).** Slides 13 (NSGA-III animation), 15 (rotating front) and 16 (top view) now show Filippo's search:
+  `fig_front_l1.load_l1("fil")` (default `"lrz"` unchanged, so `main` / `zoom` and everything else still use the LRZ
+  searches); `build_figs.py`: `NSGA_RUN["l1"]` = his search (pymoo replay exact with PYTHONHASHSEED=0; front per
+  generation 25, 39, 50, 62, 66, 66), `front_data` uses `load_l1("fil")`. `front_l1_top.svg` + `_dark` rebuilt. Text:
+  48 parents, "6 generations of 48 networks (288)", 229 / 66, wall at ~0.014 (6 of 28 networks below it feasible;
+  LRZ 0.016). Every later front slide (maps, lesions, motifs, like-to-like, seeds slide) still uses the LRZ networks.

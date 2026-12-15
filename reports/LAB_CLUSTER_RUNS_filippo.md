@@ -248,3 +248,98 @@ Not committed, present only in `~/canonical_mc` on the lab cluster:
 
 **Careful with `git add`:** `.gitignore` does not exclude `*.pt`, so `git add -A` or `git add runs/` in this
 checkout would stage the 4.5 GB of networks. Add files by name. The `cmc_*.out/.err` logs are gitignored.
+
+## 7. L1 rate cost (2026-12-05 onward)
+
+Same pipeline as sections 3 and 4, with the rate cost changed from mean(r^2) to mean(|r|) = mean rate:
+`--rate-kind l1` on every command. No code was changed; the wiring cost was already L1. Everything in this
+section is uncommitted, and section 6 does not cover it.
+
+**Rate budgets are in different units than in sections 3-4** (mean rate, not mean squared rate). Do not
+compare `rate_budget` or `metabolic_cost` across the L2 and the L1 runs.
+
+### 7.1 L1 scale of the L2 networks (read-only check)
+
+All 450 networks of section 4 were re-evaluated with both rate costs (jobs 39895, 39896; table in
+`/scratch/ga48kuh/cmc_bench/l1_scale_merged.csv`, script `l1_scale.py` there). The L2 re-evaluation
+reproduces the stored `metabolic_cost` exactly. Mean rate of the 408 feasible networks: 0.0057-0.10, median
+0.023; rank correlation between L1 and L2 cost 0.995.
+
+### 7.2 Pilot: `runs/moo_zoom/pilot_l1_rate_150k_yang`
+
+Job 39897, one A40, 9.8 h, 2026-12-05/06. 24 networks, seed 0, saved: 12 rate budgets log-spaced
+0.001-0.5 (`r00`..`r11`) x wiring budget 0.03 (`wloose`) and 0.004 (`wtight`). Submission:
+`/scratch/ga48kuh/cmc_bench/submit_pilot_l1.sh run`.
+
+- The budget mechanism works with L1: where the budget binds, the training cost sits at the budget (within
+  0.3%); the evaluated mean rate ends 1.1-1.7 times above the budget.
+- Nothing is feasible at a rate budget of 0.0054 or below. First feasible budget: 0.0096 (loose wiring),
+  0.030 (tight wiring).
+- At 0.5 the budget no longer binds (mean rate 0.35 loose, 0.47 tight).
+- With tight wiring the worst-task accuracy keeps rising with the rate budget (0.80 at 0.030, 0.95 at 0.5).
+
+### 7.3 Search: `runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang_ratel1`
+
+Job 40027, 2 x A40, 59.3 h, finished 2026-12-09. The command of section 3 with `--rate-kind l1`,
+`--rate-budget-min 0.004 --rate-budget-max 0.5` (from the pilot) and this output directory; wiring range
+unchanged (0.0015-0.06). Submission: `/scratch/ga48kuh/cmc_bench/submit_search_l1.sh`. Metrics only.
+
+Result: 229 of 288 feasible, 66 on the front, best worst-task accuracy 0.995, no diverged network. Front:
+mean rate 0.011-0.20, wiring cost 0.0017-0.040.
+
+| generation | feasible | best worst-task acc | front points from it |
+|---|---|---|---|
+| 0 | 37/48 | 0.995 | 10 |
+| 1 | 42/48 | 0.989 | 10 |
+| 2 | 39/48 | 0.991 | 4 |
+| 3 | 39/48 | 0.986 | 11 |
+| 4 | 37/48 | 0.988 | 18 |
+| 5 | 35/48 | 0.980 | 13 |
+
+Does the box bracket the front?
+
+- Rate: yes at both ends (front budgets 0.0066-0.16; 1 of 14 networks with a rate budget below 0.008 is
+  feasible).
+- Wiring, top: yes. Eight front points have budgets above 0.041, but their wiring cost stays at 0.035-0.040.
+- **Wiring, bottom: not clearly.** Four front points have wiring budgets of 0.0017-0.0019, the lowest
+  feasible one (0.00167) is 10% above the box minimum, and 6 of 24 networks below 0.002 are feasible (none
+  were under L2). The front may continue below 0.0015. The probe of 7.5 tests this.
+
+### 7.4 Seeds at the front: `runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4`
+
+The 66 front points with training seeds 0-4 (330 networks, about 3.5 GB), every network saved. Submitted
+2026-12-10 with `/scratch/ga48kuh/cmc_bench/submit_seeds_l1.sh`; points in `front66_l1_points.txt` there
+(made with `make_points.py`). One job per seed, all 66 points of a seed in **one batch**
+(`--batch-pop 66`; the L2 seed runs used two batches of 45), about 24 h per seed expected.
+
+| lane | Slurm job name | jobs |
+|---|---|---|
+| A | `cmc_l1_seedsA` | 40526 (seed 1) -> 40528 (seed 3) -> 40530 (seed 0) |
+| B | `cmc_l1_seedsB` | 40527 (probe, 7.5) -> 40529 (seed 2) -> 40531 (seed 4) |
+| final | `cmc_l1_final` | 40532, after all five seed jobs: `finalize_seeds_l1.sh` |
+
+Per seed k:
+
+```
+sbatch -J cmc_l1_seedsA --dependency=singleton --time=1-12:00:00 slurm/moo_zoom_cluster.sjob \
+  --task-battery all --steps 150000 --w-out-init fanin --g 1.0 --rate-kind l1 --batched --workers 1 \
+  --points "$POINTS" --batch-pop 66 \
+  --output-dir runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4 --n-seeds 1 --seed k
+```
+
+Layout, point names, loading, the meaning of a seed and the recovery procedure are as in section 4, with
+330 instead of 450 networks, `finalize_seeds_l1.sh` instead of `finalize_seeds.sh`, and `--rate-kind l1`
+and `--batch-pop 66` in every resubmitted command. Until job 40532 has succeeded, `runs.csv` is provisional
+and `summary.json` describes one seed only. This directory name states its seeds correctly.
+
+### 7.5 Probe below the wiring range: `runs/moo_zoom/probe_l1_lowwiring_150k_yang`
+
+Job 40527. 12 networks, seed 0, saved: wiring budgets 0.0008, 0.001, 0.00125, 0.0015 x rate budgets 0.04,
+0.08, 0.16 (names `w080_r04` = wiring 0.0008, rate 0.04). It shows whether networks remain feasible below
+the wiring minimum of the search. It is not part of the front.
+
+### 7.6 Open points
+
+- Results of the seed runs and the probe are not in this document yet.
+- If the probe finds feasible networks below wiring 0.0015, the L1 front is truncated at that end.
+- `.gitignore` has no rule for the networks of 7.2, 7.4 and 7.5: add files by name.

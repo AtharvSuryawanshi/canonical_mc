@@ -1,0 +1,67 @@
+lesion_masks: optimised mean-clamp lesion groups per task, CMC_FRONT=l1 (runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed)
+Agent start 2026-12-11 16:36 (tuwzc1n-amygdala); full run 18:11 -> 21:18; done 21:20. Total wall 4 h 44 min.
+No git commit / push. New, untracked files: results/scripts/lesion_masks.py, l1front/*_masks.npz (17), lesion_masks_summary.txt, lesion_masks_log/.
+
+HOSTS USED
+  tuwzc1n-amygdala (login node, nice 10, 5 workers x 8 threads; pilots 6 x 8 threads)
+  tuwzc1n-habenula (Slurm cpu-parallel, 6 jobs x 16 cpus, 4800M; jobs 40782-40787)
+  No GPU: srun --test-only on partition gpu gave a start on 2026-12-19. cpu-big blocked until Dec 15.
+
+PILOTS (control:0 and f10:0, targets fdgo + dmsgo; logs in ~/masks/pilot*/ on amygdala; details in the main log)
+  Null check: a hard clamp with keep = 1 on held-out trials reproduces the intact run exactly in every pilot and in every
+    full-run evaluation chunk: 0 flipped trials, loss max diff <= 2e-9 (float noise). An explicit empty-set row gives an
+    accuracy diff of 0. null_flips_max = 0 in all 17 *_masks.npz.
+  1 plain sigmoid gates, keep0 0.95, loss objective: gates did NOT binarise (5% quantile of keep 0.7-0.97). The soft
+    optimum spreads partial clamps over many neurons, so hard top-k does not reproduce it. 0 targets separable.
+    Straight-through gates (from step 100) broke the off-target constraint.
+  2 hard-concrete (L0) gates: all gates die within ~40 steps (the off-target hinge + L0 push every clamp prob to 0).
+  3 sigmoid gates annealed, keep = sigmoid(theta * s) with s 1 -> 50/200 (continuous sparsification): binarise (100% of
+    gates < 0.1 or > 0.9). But loss damage does not translate into accuracy damage (e.g. f10 dmsgo: 2 clamped, loss dn
+    0.25, no accuracy damage).
+  4 soft-accuracy objective (a differentiable version of trial_scores' rule) from keep0 0.95: stalls near 0 damage.
+    At the intact point single neurons are redundant, so the gradient cannot see groups.
+  5 same objective, gates initialised mostly clamped (keep0 0.5): works. On control:0, lam 0.002/0.005/0.01/0.02/0.05
+    -> 65/28/14/5/0 neurons clamped, all binarised. fdgo and dmsgo still not separable in either pilot net.
+  Timing: opt 3.3-4.8 s/step for 10 gate rows (8 threads, shared node); held-out eval 1.1-1.25 s per lesion set
+    (20 tasks x 10 seeds x 64 trials). Full run, per network: 60 gate rows -> opt 28-46 min; stage A 11-50 min;
+    stage B 8-47 min; controls 8-13 min. Total 63-155 min (habenula slower than amygdala).
+
+LAM VALUES: 0.002, 0.005, 0.02 (per-neuron price, in units of the target's normalised accuracy drop, cap 1).
+  Why: on the control:0 pilot they clamp ~60 / ~28 / ~5-9 neurons, which spans K_max = 64. 0.05 clamps nothing.
+
+LAUNCH CONFIG (= lesion_masks.py defaults; the command was lesion_masks.py --only <p:s> --threads 8|16)
+  obj acc: maximise min(drop of soft accuracy on a / (intact - all-clamp margin), 1) + 0.2 x min(loss dn_a, 1);
+    off-target hinge 2 x relu(soft-acc drop_b - 0.02); + lam x sum(1 - keep); tau_ang 0.2, tau_fix 0.05.
+  Sigmoid gates over the active neurons (front_all._base), keep0 0.5, annealed s 1 -> 100, 200 Adam steps, lr 0.1.
+    60 rows (20 targets x 3 lams) per batch.
+  Opt trials: 32 per task, noise-free, easy_task, seed 20000 (eval seeds are 10000-10009).
+  Binarise: rank by -theta. Hard clamp top k on held-out trials (eval_seeds[:10] x 64).
+    Stage A: k = 1..16 for all (lam, target).
+    Stage B: k = 18..32 step 2, then 36..64 step 4, for targets with no group yet.
+  Chance = all active neurons clamped.
+  Group = smallest k (over the 3 lams) with on-target drop >= 0.5 x (acc0 - chance) and every other task <= 5 pp.
+    Otherwise: the brief's fallback (best on - mean off), flagged not separable.
+  Controls: 20 random sets with the same size and E/I mix; top-k by single-lesion accuracy damage from *_fingerprint.npz.
+  Driver: tmux 'masks' -> ~/masks/driver.sh + worker.sh (mkdir claims, restartable, summary after every network).
+
+NETWORKS FINISHED: 17/17. Seed 0: control f19 f63 f10 f60 f46 f35 f25 f42. Seeds 1, 2: control f19 f63 f10.
+
+HEADLINE (details in lesion_masks_summary.txt)
+  Separable groups are rare. Only 6 of 340 network-tasks meet the criterion:
+    f60:0 delayanti k=9, dmsgo k=7, dmsnogo k=16; f63:0 dmcgo k=6; f63:1 dmcgo k=4; control:2 dmsgo k=12.
+  Relaxing the off-target tolerance to 10 / 20 pp adds only a few more per network (0-2 / 1-4).
+  Typically breaking a task breaks its task family as well: the group's co-broken list in the summary.
+  Optimised groups vs controls of equal size: more task-specific than single-lesion top-k (mean off-target damage
+    0.07-0.25 vs 0.28-0.42), weaker on target (0.31-0.54 vs 0.45-0.67), clearly above random on target
+    (random 0.12-0.37).
+  Group members are E-dominated: I fraction 0.03-0.15 vs 0.14-0.25 among the active neurons.
+  Task groups overlap: mean Jaccard 0.10-0.33. 70-108 neurons sit in >= 3 groups (shared hubs); f60:0 has the lowest
+    overlap (0.099).
+  Caveat: for non-separable tasks the fallback group is often a k=1 set with zero damage. Identical k=1 fallbacks give
+    the Jaccard 1.00 pairs, so the summary also reports E/I, Jaccard and hubs over separable groups only.
+
+SCP (Windows PowerShell, in C:\Users\athar\Documents\Github\canonical_mc)
+scp go23tan@172.25.3.237:canonical_mc/results/scripts/lesion_masks.py results/scripts/
+scp "go23tan@172.25.3.237:canonical_mc/results/cache/front_all_l1/l1front/*_masks.npz" results/cache/front_all_l1/l1front/
+scp go23tan@172.25.3.237:canonical_mc/results/cache/front_all_l1/lesion_masks_summary.txt results/cache/front_all_l1/
+scp -r go23tan@172.25.3.237:canonical_mc/results/cache/front_all_l1/lesion_masks_log results/cache/front_all_l1/
