@@ -361,3 +361,221 @@ Results:
 **Next step, if wanted:** a component-targeted rerun. Targets would be columns of the design table (break every task
 needing the delay memory, spare every task that doesn't, and so on), with the cap raised above 64 for the loose-rate
 networks. Also: lesion the input / rule weights to locate modality and context gating.
+
+---
+
+## 10. One lesion measurement across the whole L1 front (2026-12-14 evening, tuwzc1n-amygdala + 2 A40s)
+
+**Headline (pre-registered outcome B, with A's size effect for memory).** The budgets mostly change *how many* neurons
+carry a computation, but the **wiring** budget also changes *which* computations get their own neurons: delay memory has
+a separable group at 64 of 69 budgeted points, and loses it only at the tightest wiring budgets; anti mapping (26/69) and
+matching (10/69) are separable at some points, with opposite wiring dependence; decision, context, modality and
+integration are separable **nowhere** on the front. Where memory is separable, its group grows about 3× per decade of
+rate budget and about 1.8× per decade of wiring budget.
+
+### 10.1 Question and measurement
+
+**Question.** Across the L1 front, do the metabolic (rate) and wiring budgets change *which* computations get their own
+neurons, or only *how many* neurons carry each computation?
+
+**Measurement, per network and computation C.** k50(C) is the smallest number of active neurons whose joint mean-clamp
+meets both conditions:
+- it removes at least 50% of the margin (intact accuracy minus chance), averaged over the tasks that need C;
+- every task that does not need C stays within 5 accuracy points of intact.
+
+If no group up to all active neurons meets this, C is **not separable** (k50 = ∞).
+- **Computations** come from `DESIGN` in `lesion_masks_log/analysis/nmf_components.py`: memory, anti, decision, nogo and
+  match ("with" = the tasks needing C, "without" = every other defined task), plus context, modality (mod1 tasks against
+  their mod2 twins and the rest) and integrate.
+- Tasks with a margin below 0.1 are undefined and left out of both lists. A C with no defined "with" task would be undefined
+  (–); this never happened (every C is defined in all 88 networks).
+- **Groups.** Gates over the active neurons start at keep 0.5, with the sigmoid annealed from s = 1 to 100, 200 Adam
+  steps, lr 0.1, and 32 noise-free optimisation trials per task (seed 20000). All 8 C × 3 λ rows are optimised in one
+  batch.
+- **Objective.** The mean over "with" tasks of the capped normalised soft-accuracy drop, plus 0.2 × the capped loss
+  damage; a hinge of weight 2 on each "without" task's drop above 0.02; and λ × the number of clamped neurons.
+- **Sweep.** Neurons are ranked by gate, and the top k are hard-clamped on the held-out eval trials (10 eval seeds × 64)
+  for k = 1–16, then step 2 to 32, step 4 to 64, step 8 to 128, step 16 up to all active neurons. k50 is the minimum
+  over λ.
+- **Controls at k50:** 20 random sets with the same E/I mix, and the top-k neurons by summed single-lesion damage on the
+  "with" tasks.
+
+**Pre-registered outcomes** are exactly as in the brief: A (redundancy only), B (separability changes with budget),
+C (as A, but carried by wiring), D (none). The fits use seed 0 of the 69 budgeted points:
+- a logistic fit of separable ~ log10 rate budget + log10 wiring budget;
+- OLS of log10 k50 on the same two predictors, for every C separable in ≥ 20 networks, with bootstrap CIs over points.
+
+### 10.2 What was run
+
+- **Script:** `results/scripts/lesion_components_k50.py`. It imports `task_batch`, `sim_grad`, `soft_acc`, `mse`,
+  `evaluate` and `_scatter` from `lesion_masks.py`, which is unmodified.
+  - The brief named the script `lesion_components.py`, but that file already exists in git (commit c1d56ed, the cached
+    shared-unit scoring, imported by other scripts), so I left it untouched and used the `_k50` name.
+  - Fits and tables: `lesion_components_k50_summary.py`. Exploratory tables: `lesion_components_k50_explore.py`.
+- **Production command, per network:**
+  ```
+  CMC_FRONT=l1 python results/scripts/lesion_components_k50.py --only <point>:<seed> --device cuda --threads 4 --chunk 256
+  ```
+  - Defaults: λ = 0.0005, 0.008, 0.03; the other settings as in 10.1.
+  - Work queue: `~/masks2/driver.sh` / `worker.sh`, copied into `lesion_components_log/masks2/`. Two `gpu` jobs (40995,
+    40996), each running 2 workers on one A40 of tuwzc1n-hypothalamus.
+- **Summaries:**
+  ```
+  CMC_FRONT=l1 python results/scripts/lesion_components_k50_summary.py
+  CMC_FRONT=l1 python results/scripts/lesion_components_k50_explore.py
+  ```
+- **Networks: all 88 requested, all done.**
+  - All 70 points at seed 0, the control included.
+  - Seeds 1 and 2 of the 9 core points: control, f19, f63, f10, f60, f46, f35, f25, f42.
+  - Timeline: 15:02–17:30, 281–447 s per network, 9.3 GPU-worker-hours in total.
+  - Every network: exit 0, null check 0 flipped trials, gates binarised (fraction at < 0.1 or > 0.9 at least 0.971 in
+    every row).
+- **Pilot (control:0, f63:0, 5 λ, GPU and CPU).**
+  - λ choice: λ = 0.0002 duplicated 0.0005. The 3 chosen λ give clamped groups from about 100+ neurons down to 0–12.
+  - Timing: GPU 7 min per network, CPU (16 threads) 25–27 min.
+  - **cuda vs cpu:**
+    - The held-out evaluation is bit-identical (acc0 and chance differ by 0).
+    - The optimised gates differ at the float-order level: 95–96% of gates fall on the same side, and the Spearman
+      correlation of gate scores has a median of 0.97.
+    - k50: 40 vs 40 (control memory) and 5 vs 7 (f63 memory); separability agrees in 16/16 (network, C).
+    - The same GPU code with a different row count gives the same spread (40 vs 36, 5 vs 7), while an identical GPU rerun
+      reproduces exactly (36 and 7). The check passed; the spread is optimiser noise of about one to two k-grid steps.
+
+### 10.3 Results (`lesion_components_summary.txt`)
+
+**Separability map** (seed 0, 69 budgeted points):
+
+| C | Separable | Firth logistic, c_rate [95% profile CI] | c_wire [95% CI] | Size fit (OLS), b_rate [95% bootstrap CI] | b_wire | Outcome for this C |
+|---|---|---|---|---|---|---|
+| memory | **64/69 (93%)** | +0.95 [−3.60, +7.13] | **+4.83 [+1.59, +11.85]** | **+0.48 [+0.34, +0.64]** | **+0.27 [+0.10, +0.45]** | **B** (wiring); size grows with both budgets (A-type) |
+| anti | 26/69 (38%) | −1.45 [−3.13, +0.04] | **+1.57 [+0.32, +2.96]** | +0.14 [−0.16, +0.40] | **+0.47 [+0.10, +0.66]** | **B** (wiring); size grows with wiring only (C-type), seed-unstable (below) |
+| match | 10/69 (14%) | −1.88 [−4.97, +0.48] | **−1.80 [−3.67, −0.19]** | not fitted (< 20) | | **B** (separable more often at *tight* wiring) |
+| nogo | 12/69 (17%) | −1.39 [−3.67, +0.49] | +0.35 [−1.10, +1.88] | not fitted | | rare everywhere, no budget dependence |
+| decision | 0/69 | — | — | — | | never separable |
+| context | 0/69 | — | — | — | | never separable |
+| modality | 0/69 | — | — | — | | never separable |
+| integrate | 0/69 | — | — | — | | never separable |
+
+**Overall verdict by the rules:**
+- **A is not met**: the map is not stable. Memory, anti and match depend on the budget, and anti sits at 38%.
+- **B holds** for memory, anti and match, and in all three the **wiring** budget is the one whose CI excludes 0.
+- **C is not met**: A is not met, and memory's b_rate is significant.
+- **D does not apply.**
+- The size half of A holds for both fitted C: positive slopes with CIs excluding 0 (memory: rate and wiring; anti:
+  wiring).
+
+Details:
+1. **Memory.**
+   - Separable at every point except the 5 with the tightest wiring budgets (≤ 0.0029: f00, f04, f06, f09, f11), and also
+     not at f10 (wiring 0.0028) for seeds 1 and 2.
+   - The median k50 is 12. log10 k50 ranges over SD 0.30 across the front, R² = 0.40.
+   - The slope for the rate budget is larger than for wiring: 10× looser rate gives about 3× more neurons, 10× looser
+     wiring about 1.8×.
+   - Example: k50 = 5–9 at the tight-rate points (f63: 7/6/7; f42: 9/22/8), against 24–56 at the loose-rate points
+     (f60: 32/48/48; f46: 28/56/48).
+   - **Caveat:** 3 of the 5 non-separable points are infeasible (min task acc ≈ 0.5, with 4–5 undefined tasks). On the
+     60 feasible points alone (exploratory), c_wire = +3.6 [−0.00, +13.0], which only just touches 0, while the size
+     slopes are unchanged (+0.56 / +0.33). The rarity of the separability loss is the weak point; the size effect is
+     robust.
+2. **Anti.**
+   - Separable more often with looser wiring and, marginally, tighter rate.
+   - **Separability is not reproducible across seeds:** seed 0 is separable at 0 of the 9 core points, seed 1 at 4/9,
+     seed 2 at 6/9, and the three seeds agree at only 2/9 points.
+   - The seed-to-seed SD of log10 k50 (0.20) is close to its spread across the front (0.24).
+   - So the B result for anti rests on seed 0 alone and should not be taken at face value.
+3. **Match and nogo** are separable rarely, with small groups (median k50 8 and 9), and mostly in tight-rate or
+   tight-wiring networks (f10: nogo k50 = 1–2, match 5–13). Their separability also varies between seeds: agreement at
+   7/9 (match) and 4/9 (nogo) core points.
+4. **Decision, context, modality and integrate are separable in none of the 88 networks**, all seeds and the control included (69 + 1 + 18).
+   Exploratory: these computations *can* be broken, and decision with few neurons (median k at which the "with" tasks
+   lose 50%, ignoring the off-target limit: 15). But at that point some other task already loses a median of 44 points.
+   Context, modality and integrate need about 44–52 neurons and then take the other tasks down too (max off-target drop
+   0.55–0.59).
+5. **Seed variability:**
+
+   | C | Within-point SD of log10 k50 (core points) | Spread across the front | Separability agrees across 3 seeds |
+   |---|---|---|---|
+   | memory | 0.105 | 0.300 | 8/9 points |
+   | anti | 0.20 | 0.24 | 2/9 |
+   | match | — | — | 7/9 |
+   | nogo | — | — | 4/9 |
+   | decision, context, modality, integrate | — | — | 9/9 (never separable) |
+
+   For memory the front spread is 3× the seed noise. **For anti, seed noise is about as large as the front spread.**
+6. **Control point** (no budgets, not in the fits):
+   - memory k50 = 36 / 24 / 32 over seeds 0–2, at the loose end like the loose-rate points;
+   - anti and nogo separable only at seed 1 (13 and 3);
+   - everything else ∞.
+7. **Controls.**
+   - Memory groups at k50 reach on-target 0.52 against 0.25 for random sets of the same E/I mix (max off-target 0.08).
+   - Single-lesion top-k sets do more on-target damage (0.76) but break the "without" tasks too (max off-target 0.49).
+   - The same holds for anti (group 0.56, random 0.03, single 0.31 with max off-target 0.52), match and nogo.
+   - E/I: anti and match groups are almost purely excitatory (I fraction 0.02 and 0.09, against 0.21 active), as in
+     section 5.5.
+   - Memory groups are not I-poor: mean I fraction 0.25 against 0.22 active. Exploratory: in memory groups the I fraction
+     rises with the wiring budget (Spearman +0.53).
+
+**Exploratory** (`lesion_components_log/analysis/explore.out.txt`, not pre-registered):
+- The number of active neurons itself grows with both budgets (Spearman +0.51 with rate, +0.71 with wiring).
+- As a fraction of active neurons, memory k50 still rises with the rate budget (+0.38) but not with wiring (−0.14). So
+  the wiring part of the memory size slope is mostly "more active neurons", and the rate part is real redundancy.
+
+### 10.4 Reformulations and other decisions
+
+- **Reformulations: none.** No technical check failed: binarisation ≥ 0.971, null flips 0, no crash or out-of-memory, no
+  network over 8 min, cuda agreed with cpu, and no λ clamped nothing or everything for every C.
+- Decisions made before the data, all logged with reasons in `lesion_components_log/tuwzc1n-amygdala_2026-12-14.log`:
+  - the on-target score caps each task's normalised drop at 1, as in the objective;
+  - the early stop uses the literal "every without-task > 5 points at two consecutive k";
+  - a C with no defined "with" task is "undefined", not "not separable";
+  - controls are run only for separable C;
+  - one optimisation batch per task;
+  - the 3 λ, and GPU-only production.
+- **Analysis fix after seeing 14 networks:**
+  - The brief did not fix the CI method for the logistic fit.
+  - With rare outcomes, the plain MLE diverges, and the bootstrap that drops single-class resamples gave a spurious
+    "CI excludes 0" (nogo, driven by one point).
+  - So I switched, still at 14 networks, to a Firth logistic with profile penalised-likelihood CIs. The bootstrap CIs
+    are printed next to them, and both agree on the B calls in 10.3.
+- **Bug, mine, fixed at 15:23:** `--suffix` made the CPU pilots overwrite the production files of control:0 and f63:0.
+  Both were rerun and reproduced the lost values exactly (36, 7).
+
+### 10.5 Limits
+
+- **"Not separable" means not found** by this optimiser: 3 λ rankings, nested top-k sets, 200 steps. A different search
+  might find groups for decision or context. The cuda/cpu comparison shows that k50 carries about one to two grid steps
+  of optimiser noise.
+- **The criterion averages over the "with" tasks.** A group can meet it by breaking some "with" tasks fully and others
+  not at all; 10.3 does not check how evenly the damage is spread.
+- **Separability decisions sit close to the threshold** in many networks (e.g. memory at f06: best 0.49 against 0.50).
+  Together with the seed results, the per-network separable/not calls for anti, match and nogo are noisy, so the
+  logistic fits rest on single seeds.
+- **Infeasible networks are included** (9 of 69, as the brief says). Their undefined tasks change the with/without lists,
+  and 3 of the 5 memory failures are among them.
+- **Evaluation noise and the design table.**
+  - 640 held-out trials per task, so the 5-point tolerance is about 2–3 standard errors near 50% accuracy.
+  - The design table is my coding of the tasks (section 9 limits). "Decision" shares all its delayed tasks with
+    "memory", so protecting all non-decision tasks includes protecting the memory-only tasks (delaygo, the dms/dmc
+    tasks), which a group that breaks the delayed DM tasks tends to hit.
+- **The fits use seed 0 only**; seeds 1 and 2 exist only for the 9 core points.
+
+### 10.6 How this changes section 9
+
+1. **9.4 point 4, "redundancy follows the rate budget": confirmed for memory, now with numbers.** Memory k50 grows about
+   3× per decade of rate budget, which is significant and robust to dropping infeasible networks. Wiring adds a smaller
+   slope that is mostly explained by more active neurons.
+2. **9.4 point 4, "tight budgets make a separate decision component appear": not supported** as separability. Even at
+   tight rate, a group that breaks the decision tasks also breaks other tasks: decision is separable in 0 of 88
+   networks. The decision component of 9.2 is therefore lesion-*visible* (breakable with ~15 neurons) but not
+   lesion-*separable* from the memory/matching tasks.
+3. **9.4 point 2 is confirmed and extended:** context, modality and integration are never separable at any front point,
+   including when targeted directly as components. Lesioning the input and rule weights remains the test for where they
+   live.
+4. **New:**
+   - **the wiring budget, not the rate budget, is the one that changes *which* computations are separable**: memory is
+     lost at the tightest wiring, anti appears with looser wiring, match with tighter wiring;
+   - but only memory's pattern is consistent across seeds, so the wiring–architecture claim is suggestive for anti and
+     match.
+5. **Revised one-line reading:** tight rate budgets compress each computation into fewer neurons. The wiring budget
+   decides at the margins which small computations (memory at the extreme, anti, match) get their own group. Perceptual
+   decision, context gating, modality and integration never get their own recurrent neurons anywhere on the front.

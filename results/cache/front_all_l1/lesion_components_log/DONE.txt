@@ -1,0 +1,32 @@
+tuwzc1n-amygdala
+DONE 2026-12-14 17:33 CET (agent start 14:50; all 88 networks finished 17:30; hard end would have been 04:50).
+
+HEADLINE (pre-registered outcome B, with A's size effect for memory): the budgets mostly change how MANY neurons carry a
+computation, but the WIRING budget also changes WHICH computations get their own neurons. Delay memory is separable at
+64/69 budgeted front points (lost only at the tightest wiring budgets); its group grows ~3x per decade of rate budget
+(b_rate +0.48 [0.34, 0.64]) and ~1.8x per decade of wiring budget (b_wire +0.27 [0.10, 0.45]). Anti (26/69, more often
+with looser wiring) and match (10/69, more often with tighter wiring) are separable at some points; anti's separability
+is NOT reproducible across seeds. Decision, context, modality and integration are separable in 0 of 88 networks.
+Not A (map not stable), not C, not D. Details: lesion_masks_REPORT.md section 10; tables: lesion_components_summary.txt.
+
+NETWORKS DONE: 88 of 88 requested (CMC_FRONT=l1, run l1front)
+  - seed 0 of all 70 points (control + f00..f68 minus the 9 core names below, plus the 9 core points)
+  - seeds 1 and 2 of control, f19, f63, f10, f60, f46, f35, f25, f42
+  All on cuda (2 A40s on tuwzc1n-hypothalamus, jobs 40995/40996), 281-447 s each, null check 0 flips everywhere,
+  0 reformulations. Pilot files *_components_pilot1{cuda,cpu}.npz (control:0, f63:0, 5 lams) are the cuda-vs-cpu check.
+
+NAMING NOTE: results/scripts/lesion_components.py already existed in git (commit c1d56ed) and other scripts import it, so
+the new script is results/scripts/lesion_components_k50.py (+ _summary.py, _explore.py). The tracked file is untouched.
+Nothing committed, nothing added to git, no figures.
+
+FILES (in the bundle, paths relative to the repo):
+  results/scripts/lesion_components_k50.py, lesion_components_k50_summary.py, lesion_components_k50_explore.py
+  results/cache/front_all_l1/l1front/*_components*.npz (88 + 4 pilot)
+  results/cache/front_all_l1/lesion_components_summary.txt
+  results/cache/front_all_l1/lesion_masks_REPORT.md (section 10 appended)
+  results/cache/front_all_l1/lesion_components_log/ (main log, per-network logs, worker logs, slurm outputs,
+      analysis/explore.out.txt, masks2/ = driver, worker, config, queue, claims, prompt, launcher, agent log/stream)
+
+GET IT (Windows PowerShell, in C:\Users\athar\Documents\Github\canonical_mc):
+  scp labcluster:lesion_components_bundle.tar.gz .
+  tar -xzf lesion_components_bundle.tar.gz

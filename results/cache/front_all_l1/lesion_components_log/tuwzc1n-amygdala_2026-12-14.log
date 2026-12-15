@@ -1,0 +1,105 @@
+tuwzc1n-amygdala
+2026-12-14 14:50 agent start (comp_agent). Hard end 2026-12-15 04:50; no new submissions after 2026-12-15 02:50.
+Resources at start: habenula idle (112 cpu), thalamus+hypothalamus A40 x2 each idle, amygdala load ~1.6/112.
+14:52 DECISION (naming): results/scripts/lesion_components.py already exists in git (commit c1d56ed, the cached
+      shared-unit lesion scoring; other scripts import it / read its csv). Writing the brief's script under that name
+      would overwrite tracked code, so I restored the original (git checkout HEAD -- that file) and named the new script
+      results/scripts/lesion_components_k50.py. Outputs keep the brief's names (*_components.npz,
+      lesion_components_summary.txt, lesion_components_log/); no *_components.npz existed before.
+14:52 DECISION (criterion details the brief leaves open, fixed before any data):
+      - on-target score = mean over with-tasks of min(drop/margin, 1) (cap at 1 as in the objective, so one task falling
+        below chance cannot carry the average); must be >= 0.5. Off-target: max drop over without-tasks <= 0.05.
+      - early stop rule read literally: a series stops when EVERY without-task loses > 5 pp at two consecutive k (the
+        conservative reading), or when C's criterion has been met by any lam at a k <= the next k (k50 = min over lam).
+      - a C whose with-list is empty after dropping undefined tasks (margin < 0.1) is UNDEFINED (k50 = nan), not
+        "not separable"; undefined C are left out of fits and the separability map counts.
+      - controls only for separable C (at k50); single-lesion ranking by summed fingerprint accuracy damage over the
+        with-tasks, ties by summed loss damage.
+      - optimisation trials: one batch of 32 per task at seed 20000 (as lesion_masks with opt_seeds=1).
+14:53 submitted GPU pilot1 control:0 job 40992 (lams 0.0002 0.0005 0.002 0.008 0.03, cuda, chunk 256)
+14:53 started CPU pilot1 control:0 on amygdala, 16 threads, pid 1581301
+14:53 submitted GPU pilot1 f63:0 job 40993 (lams 0.0002 0.0005 0.002 0.008 0.03, cuda, chunk 256)
+14:53 started CPU pilot1 f63:0 on amygdala, 16 threads, pid 1581306
+14:58 QUEUE ~/masks2/queue.txt (88): 9 core seed 0 (control,f19,f63,f10,f60,f46,f35,f25,f42); then the other 61 seed-0 points sorted by (log10 rate, log10 wiring) and taken in van der Corput (bit-reversal) order over the sorted list so every prefix spans the budget range evenly; then seeds 1 and 2 of the 9 core points.
+15:01 PILOT 1 (control:0, f63:0; lams 0.0002 0.0005 0.002 0.008 0.03; GPU jobs 40992/40993 on hypothalamus, CPU on
+      amygdala 16 threads, still running). GPU: optimisation 250 s, sweep ~150-170 s (1420-1752 sets), total ~7 min/net.
+      Technical checks PASS on GPU: binarised fraction min 0.995 (>= 0.95 required), null flips 0, no lam clamps
+      nothing/everything for all C (lam 0.03 clamps 0 neurons for context/modality/integrate in f63, others clamp 1-12).
+      Groups clamped (keep<0.5) per lam, range over C: 0.0002: 44-130 (control) / 43-99 (f63); 0.0005: 34-122 / 32-91;
+      0.002: 27-79 / 25-60; 0.008: 6-43 / 3-25; 0.03: 0-10 / 0-12. 0.0002 and 0.0005 nearly identical.
+      Pilot k50 (5 lams): control:0 memory=40 (lam 0.03), all other C inf; f63:0 memory=5 (lam 0.03), others inf.
+DECISION lams = 0.0005, 0.008, 0.03 (span ~100+ down to a few clamped neurons; the high-lam rankings gave the pilot k50s;
+      0.0002 dropped as a near-duplicate of 0.0005, 0.002 dropped to stay at 3 rows per C). Pilot outputs are
+      *_components_pilot1{cuda,cpu}.npz; the production rerun of control:0 / f63:0 uses the 3 lams.
+DECISION device: GPU is ~10x faster than CPU per network, so 88 networks fit in ~4-5 h on the 2 A40s. To keep one device
+      for all networks, production runs on the GPUs only; CPU workers are kept as a fallback if the GPUs stall. The
+      cuda-vs-cpu check (pilot 1 CPU) is still running; production of step 2 starts now and is rerun if the check fails.
+2026-12-14 15:02:05 DRIVER start on tuwzc1n-amygdala: local 0 x 16, slurm cpu 0 x 16, gpu 2; ARGS=
+2026-12-14 15:02:05 DRIVER: submitted gpu worker 40995 (-t 807 min)
+2026-12-14 15:02:05 DRIVER: submitted gpu worker 40996 (-t 807 min)
+2026-12-14 15:02:05 PROGRESS: 0 components.npz done, 88 unclaimed; running: ; slurm: comp_g:40996:PENDING: comp_g:40995:PENDING: ; load 33.38
+2026-12-14 15:12:06 PROGRESS: 4 components.npz done, 80 unclaimed; running: f25_s0 f35_s0 f46_s0 f60_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 33.29
+15:23 BUG (mine, fixed): with --suffix, run_network first wrote <net>_components.npz and main() then renamed it, so the
+      CPU pilots (finishing 15:18 / 15:20) overwrote and moved away the GPU production files of control:0 and f63:0.
+      Fixed: run_network now writes <net>_components<suffix>.npz directly. Production control:0 and f63:0 are redone:
+      claims removed and both re-appended to the end of ~/masks2/queue.txt (the workers' read loop sees appended lines).
+      The lost production results were (from the logs): control:0 memory=36, others inf; f63:0 memory=7, others inf.
+15:26 CUDA vs CPU CHECK (pilot 1, same 5 lams; *_pilot1cuda.npz vs *_pilot1cpu.npz):
+      - held-out evaluation is bit-identical: acc0 and chance max |diff| 0.0, null flips 0 on both devices.
+      - optimised gates: same side of 0.5 for 96.1% (control) / 95.2% (f63) of gate entries; Spearman of gate scores per
+        (lam, C) row median 0.976 / 0.963 (min 0.82 / 0.70): float-order differences amplified by the thresholding
+        dynamics, so the top-k sets are not identical and the sweep accuracies of "the same k" differ (mean 0.018 / 0.028).
+      - k50: control memory 40 vs 40, f63 memory 5 (cuda) vs 7 (cpu); every other C inf on both. Separability agrees in
+        16/16 (net, C). The GPU production run of f63 (3 lams, 24 rows) also gave 7, so GPU differs from itself by as much.
+      VERDICT: pass. The devices agree to within the optimiser's own run-to-run (float-order) variability; differences are
+      at the level of one or two grid steps in k50 (here log10 0.15). Noted as a limit: k50 carries optimiser noise of
+      roughly this size in addition to evaluation noise. Production continues on GPU only.
+      Timing: CPU (16 threads, amygdala) 1611 s f63 / ~1500 s control vs GPU ~420 s.
+2026-12-14 15:22:06 PROGRESS: 6 components.npz done, 80 unclaimed; running: f11_s0 f17_s0 f36_s0 f42_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 5.66
+2026-12-14 15:32:07 PROGRESS: 14 components.npz done, 72 unclaimed; running: f01_s0 f15_s0 f31_s0 f59_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.23
+15:40 ANALYSIS DECISION (statistics, not the measurement or the outcome rules): the brief fixes OLS + bootstrap CIs for
+      the size fit but not the CI method for the separability logistic. A first summary on the first 14 networks showed
+      the plain logistic MLE diverging (quasi-separation: e.g. nogo separable in 1 of 14), with a percentile bootstrap
+      that drops single-class resamples giving spurious "CI excludes 0" (nogo c_wire [-92, -17] from ONE positive point).
+      Fixed, before the full data: logistic = Firth bias-reduced regression (finite under separation), primary 95% CI =
+      profile penalised likelihood (the standard CI for Firth fits); the bootstrap CI is printed alongside but not used
+      for the rule. I had seen 14 networks' partial output when choosing this; the choice is the textbook remedy and was
+      made because the bootstrap is invalid for rare outcomes, not to move any C across the rule.
+      Summary script: results/scripts/lesion_components_k50_summary.py (also bundled).
+15:45 CHECKPOINT 1 (step 2, core seed 0): 7 of 9 done in production (f19, f10, f60, f46, f35, f25, f42); control:0 and
+      f63:0 are being redone at the end of the queue (bug at 15:23; lost results were control memory=36, f63 memory=7).
+      Throughput: GPU ~4-7 min per network per worker, 2 workers per A40 (GPU utilisation 97%, so no third worker),
+      ~28 networks/h in total -> all 88 expected by ~18:30, far inside the 12 h limit, so CPU workers are not needed.
+      Core seed-0 k50: memory separable in all 7 (k50 8-48); f10 also nogo=1, match=13; all other C inf.
+      Summary regenerated: results/cache/front_all_l1/lesion_components_summary.txt.
+2026-12-14 15:42:08 PROGRESS: 21 components.npz done, 65 unclaimed; running: f02_s0 f07_s0 f16_s0 f37_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.11
+15:43 exploratory script results/scripts/lesion_components_k50_explore.py written (labelled EXPLORATORY; k_on50 ignoring off-target, best feasible on-target score, Spearman vs budgets, E/I and controls).
+2026-12-14 15:52:09 PROGRESS: 26 components.npz done, 60 unclaimed; running: f13_s0 f21_s0 f61_s0 f66_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.00
+2026-12-14 16:02:09 PROGRESS: 34 components.npz done, 52 unclaimed; running: f03_s0 f05_s0 f45_s0 f65_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.10
+2026-12-14 16:12:10 PROGRESS: 41 components.npz done, 45 unclaimed; running: f34_s0 f47_s0 f48_s0 f57_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.00
+2026-12-14 16:22:11 PROGRESS: 46 components.npz done, 40 unclaimed; running: f20_s0 f23_s0 f44_s0 f51_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.16
+2026-12-14 16:32:12 PROGRESS: 53 components.npz done, 33 unclaimed; running: f08_s0 f32_s0 f41_s0 f52_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.00
+2026-12-14 16:42:13 PROGRESS: 58 components.npz done, 28 unclaimed; running: f26_s0 f38_s0 f39_s0 f64_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.01
+2026-12-14 16:52:14 PROGRESS: 66 components.npz done, 20 unclaimed; running: control_s1 f19_s1 f43_s0 f62_s0 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.01
+17:03 CHECKPOINT 2 (step 3): 68 of 70 seed-0 points done (all but control:0 and f63:0, which are re-queued last). All
+      exits 0, null flips 0 everywhere, binarised fraction >= 0.979 in every network, max wall ~450 s. No technical check
+      failed, so there were 0 reformulations. Provisional fits (68 points): memory separable 63/68, OLS b_rate +0.47
+      [0.33, 0.63], b_wire +0.28 [0.12, 0.46]; anti separable 26/68 (Firth: c_rate < 0, c_wire > 0, CIs exclude 0), size
+      b_wire +0.47 [0.10, 0.66]; match 10/68 (c_wire < 0); nogo 12/68 (ns); decision, context, modality, integrate
+      separable nowhere. Remaining: seeds 1-2 of the 9 core points, then control:0 and f63:0 (~40 min).
+2026-12-14 17:02:15 PROGRESS: 70 components.npz done, 16 unclaimed; running: f10_s1 f46_s1 f60_s1 f63_s1 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.13
+2026-12-14 17:12:16 PROGRESS: 78 components.npz done, 8 unclaimed; running: f10_s2 f19_s2 f60_s2 f63_s2 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.07
+2026-12-14 17:22:17 PROGRESS: 82 components.npz done, 4 unclaimed; running: f25_s2 f35_s2 f42_s2 f46_s2 ; slurm: comp_g:40996:RUNNING:tuwzc1n-hypothalamus comp_g:40995:RUNNING:tuwzc1n-hypothalamus ; load 1.02
+2026-12-14 17:24:17 DRIVER: nothing left to claim
+2026-12-14 17:24:17 DRIVER: loop ended; workers finish their current network
+17:30 ALL 88 NETWORKS DONE (driver ended 17:24, last worker 17:30; GPU jobs 40995/40996 exited). Every exit 0, null
+      flips 0, binarised >= 0.971, wall 281-447 s, all on cuda (tuwzc1n-hypothalamus). Reruns of control:0 / f63:0
+      reproduce the lost production values exactly (36, 7): identical GPU config is deterministic here.
+      GPU pilot vs GPU production (same lams, different row count): gate agreement 0.96-0.97, k50 40 vs 36 and 5 vs 7.
+17:45 FINAL summary (lesion_components_k50_summary.py) and exploratory tables (analysis/explore.out.txt) written.
+      Outcome by the pre-registered rules: B (memory, anti, match; wiring budget), not A (map not stable), not C, not D;
+      size slopes positive for memory (rate +0.48, wire +0.27) and anti (wire +0.47). Anti separability is
+      seed-unstable (seed 0: 0/9 core points, seed 1: 4/9, seed 2: 6/9). Decision/context/modality/integrate separable in
+      0/88 networks. REPORT section 10 appended (sections 1-9 byte-identical; pre-append copy in this folder).
+      ~/masks2 scripts, queue and claim owners copied to lesion_components_log/masks2/.
+17:33 DELIVERABLE complete: summary, REPORT section 10, DONE.txt, ~/lesion_components_bundle.tar.gz. Agent ends (no further jobs; nothing running).
