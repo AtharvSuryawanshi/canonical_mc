@@ -1,0 +1,24 @@
+#!/bin/bash
+# Stages 1b + 2 on one A40: front_all parts lesion,lesionw for shard SHARD of NSHARDS, then 2 work-stealing workers
+# (fingerprint + k50 per network) on the shared queue. Also used as the retry round (CLAIMS = a fresh directory).
+#SBATCH -J f66_gpu
+#SBATCH -o /home/go23tan/f66/logs/%x.%j.%N.out
+#SBATCH -e /home/go23tan/f66/logs/%x.%j.%N.err
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=12
+#SBATCH --mem=48G
+#SBATCH --time=2-00:00:00
+set -uo pipefail
+SHARD=$1; NSHARDS=$2; export CLAIMS=$3
+source /home/go23tan/canonical_mc/slurm/f66/env.sh
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+echo "Host $(hostname) $(date) $(nvidia-smi -L) shard ${SHARD}/${NSHARDS} claims ${CLAIMS}"
+mkdir -p "$CLAIMS"
+python -u results/scripts/front_all.py --parts lesion,lesionw --device cuda --jobs 2 --threads 4 \
+    --shard "${SHARD}" --n-shards "${NSHARDS}" || echo "front_all lesion,lesionw exit $?"
+bash slurm/f66/gpu_worker.sh a & sleep 20
+bash slurm/f66/gpu_worker.sh b &
+wait
+echo "Finished $(date)"

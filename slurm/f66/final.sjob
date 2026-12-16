@@ -1,0 +1,32 @@
+#!/bin/bash
+# Stage 3: fill any gap (front_all skips finished networks), tables, histograms, k50 summary, checks, DONE.txt.
+#SBATCH -J f66_final
+#SBATCH -o /home/go23tan/f66/logs/%x.%j.%N.out
+#SBATCH -e /home/go23tan/f66/logs/%x.%j.%N.err
+#SBATCH --partition=cpu-big
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=48G
+#SBATCH --time=1-00:00:00
+set -uo pipefail
+source /home/go23tan/canonical_mc/slurm/f66/env.sh
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+C=results/cache/front_all_f66
+echo "Host $(hostname) $(date)"
+python -u results/scripts/front_all.py --parts "$CPU_PARTS,lesion,lesionw" --device cpu --jobs 4 --threads 4
+python -u results/scripts/front_all.py --aggregate --no-figs
+python -u results/scripts/dist_hist_front.py --jobs 8
+python -u results/scripts/l2l_hist_front.py
+python -u results/scripts/hebb_hist_front.py
+python -u results/scripts/lesion_components_f66_summary.py
+python -u results/scripts/front66_check.py; rc=$?
+{
+  echo "f66 analysis finished $(date '+%F %T') on $(hostname). Checks: $([ $rc -eq 0 ] && echo 'ALL OK' || echo 'FAILED, see CHECK.txt')"
+  echo "Jobs: $(cat $F66_STATE/jobs.txt 2>/dev/null)"
+  echo
+  cat $C/CHECK.txt
+  echo
+  echo "k50 outcomes (lesion_components_f66_summary.txt, section 8):"
+  sed -n '/^== 8/,$p' $C/lesion_components_f66_summary.txt
+} > $C/DONE.txt
+echo "Finished $(date) check rc $rc"

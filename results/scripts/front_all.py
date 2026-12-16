@@ -104,6 +104,13 @@ mean rate (L1), not the mean squared rate, so metrics.csv gets a column rate_kin
 results) is refused. The Slurm scripts take it as an argument --front=l1 (--export=NONE drops environment variables):
     CMC_FRONT=l1 python results/scripts/front_all.py --parts l2l --jobs 4
     sbatch --array=0-3 slurm/front_all_lrz_cpu.sjob --front=l1 --n-shards 4 --parts weights
+"f66" = Filippo's L1 rate-cost front (`front66`, runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4: the
+66 front points of his NSGA-III search dale_all_nsga3_budget_p48g6_150k_fanin_yang_ratel1, seeds 0-4, 330 networks,
+cmc.moo_zoom --rate-kind l1 --batched --batch-pop 66, 150k steps, fanin; copied from his share of 2026-12-14 and
+checked against its SHA256SUMS) plus the control of l1front (3 seeds; no budgets, so the rate kind does not matter),
+333 networks, cache results/cache/front_all_f66 (rate_kind = "l1" as for l1). The l1front control caches computed here
+use the same run name, so they must equal those in results/cache/front_all_l1/l1front/.
+    CMC_FRONT=f66 python results/scripts/front_all.py --parts l2l --jobs 4
 """
 import argparse
 import contextlib
@@ -134,8 +141,14 @@ elif FRONT == "l1":
     FIGS = REPO / "results/front_all_l1"
     RUNS_ALL = {"l1front": "runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed"}
     SKIP = set()
+elif FRONT == "f66":
+    CACHE = REPO / "results/cache/front_all_f66"
+    FIGS = REPO / "results/front_all_f66"
+    RUNS_ALL = {"front66": "runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4",
+                "l1front": "runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed"}
+    SKIP = {("l1front", f"f{i:02d}") for i in range(69)}          # of l1front only its control (3 seeds) is used
 else:
-    raise ValueError(f"CMC_FRONT must be 'l2' or 'l1', not {FRONT!r}")
+    raise ValueError(f"CMC_FRONT must be 'l2', 'l1' or 'f66', not {FRONT!r}")
 PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse", "l2ltop",
          "lesionw", "hebb", "motifs9d")  # append only: index seeds rng_for
 SPARSE_THR = (0.01, 0.05, 0.10)
@@ -901,15 +914,18 @@ def part_lesion(model, ck, rng, cfg, device):
     tv, active, _ = _base(model, ck)
     tasks = list(ck["active_tasks"])
     ne = model.n_e
-    sets = {}
+    sets, sizes = {}, []
     for pop, m in SIZES:
         lo, hi = (0, ne) if pop == "E" else (ne, model.n_rnn)
-        sets[f"{pop}{m}"] = [lo + np.argsort(-tv[a, lo:hi])[:m] for a in range(len(tasks))]
         act = lo + np.flatnonzero(active[lo:hi])
+        if len(act) < m:                         # fewer active neurons than the group size: no random groups, size
+            continue                             # left out (keys absent = NaN), as part lesionw (f66 front only)
+        sets[f"{pop}{m}"] = [lo + np.argsort(-tv[a, lo:hi])[:m] for a in range(len(tasks))]
         sets[f"{pop}{m}_rand"] = [rng.choice(act, m, replace=False) for _ in range(N_RAND)]
+        sizes.append((pop, m))
     base, D = lesion_changes(model, cfg, ck, sets, device=device)
     out = dict(intact=base.tolist())
-    for pop, m in SIZES:
+    for pop, m in sizes:
         v = dict(tasks=tasks, d_mean=D[f"{pop}{m}"], r_mean=D[f"{pop}{m}_rand"])
         f, s = family_scores(v, "mean"), summary(v, "mean")
         k = f"les_{pop}{m}"
@@ -1099,7 +1115,7 @@ def aggregate(figs=True):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     d = table()
-    if FRONT == "l1":
+    if FRONT in ("l1", "f66"):
         d["rate_kind"] = "l1"                           # metabolic_cost = mean rate here, not mean squared rate
     CACHE.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
@@ -1114,7 +1130,7 @@ def aggregate(figs=True):
                                                                                               # hebb); same set for l2
     cnt = d.groupby(["run", "point"])[counted].count().add_suffix("_n").reset_index()   # valid networks per point
     pts = pts.merge(cnt, on=["run", "point"], how="left")
-    if FRONT == "l1":
+    if FRONT in ("l1", "f66"):
         pts["rate_kind"] = "l1"
     pts.to_csv(CACHE / "metrics_points.csv", index=False)
     print("->", CACHE / "metrics.csv", "and metrics_points.csv:", len(d), "networks,", len(pts), "points")

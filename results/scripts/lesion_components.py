@@ -110,6 +110,8 @@ def main():
         L, W = json.loads(f("lesion").read_text()), json.loads(f("lesionw").read_text())
         row = dict(run=r["run"], point=r["point"], seed=r["seed"])
         for size in SIZES:
+            if f"les_{size}_D" not in L:     # size skipped by front_all (fewer active neurons than m): NaN columns
+                continue
             D = np.clip(-np.array(L[f"les_{size}_D"]), 0, None)
             R = np.clip(-np.array(L[f"les_{size}_R"]), 0, None).mean(0)      # 20 random groups x tasks -> per task
             row.update({f"{size}_{k}": v for k, v in scores(D - R[None, :], S, only, tasks, fam).items()})

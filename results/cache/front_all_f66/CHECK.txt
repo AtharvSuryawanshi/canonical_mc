@@ -1,0 +1,22 @@
+f66 cache checks, 333 networks
+
+ok   part l2l       333/333
+ok   part tv        333/333
+ok   part lesion    333/333
+ok   part sparse    333/333
+ok   part motifs9   333/333
+ok   part weights   333/333
+ok   part popsparse 333/333
+ok   part l2ltop    333/333
+ok   part lesionw   333/333
+ok   part hebb      333/333
+ok   part motifs9d  333/333
+ok   fingerprint 333/333, null flips max 0.0, devices ['cpu', 'cuda']
+ok   components  333/333, null flips max 0.0, devices ['cuda'], binarised min 0.940
+ok   metrics.csv rows 333/333
+ok   dist_hist.npz
+ok   l2l_hist.npz
+ok   hebb_hist.npz
+ok   lesion_components_f66_summary.txt
+
+ALL OK

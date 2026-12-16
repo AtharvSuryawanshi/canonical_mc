@@ -1,0 +1,17 @@
+#!/bin/bash
+# front_all parts lesion,lesionw on CPU for one shard (args: SHARD NSHARDS). Used on 2026-12-15 for shard 1 of 2, after
+# GPU job 41074's lesion run stopped at g4_28:0 (14 active E < group size 20; fixed in part_lesion, size left out).
+#SBATCH -J f66_lesion_cpu
+#SBATCH -o /home/go23tan/f66/logs/%x.%j.%N.out
+#SBATCH -e /home/go23tan/f66/logs/%x.%j.%N.err
+#SBATCH --partition=cpu-big
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=32
+#SBATCH --mem=64G
+#SBATCH --time=12:00:00
+set -euo pipefail
+source /home/go23tan/canonical_mc/slurm/f66/env.sh
+export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8
+echo "Host $(hostname) $(date) shard $1/$2"
+python -u results/scripts/front_all.py --parts lesion,lesionw --device cpu --jobs 4 --threads 8 --shard "$1" --n-shards "$2"
+echo "Finished $(date)"

@@ -1,0 +1,41 @@
+f66 analysis finished 2026-12-15 21:09:24 on tuwzc1n-cortex. Checks: ALL OK
+Jobs: cpu 41072 gpu 41073 41074 retry 41075 final 41076
+lesion_cpu 41092
+
+f66 cache checks, 333 networks
+
+ok   part l2l       333/333
+ok   part tv        333/333
+ok   part lesion    333/333
+ok   part sparse    333/333
+ok   part motifs9   333/333
+ok   part weights   333/333
+ok   part popsparse 333/333
+ok   part l2ltop    333/333
+ok   part lesionw   333/333
+ok   part hebb      333/333
+ok   part motifs9d  333/333
+ok   fingerprint 333/333, null flips max 0.0, devices ['cpu', 'cuda']
+ok   components  333/333, null flips max 0.0, devices ['cuda'], binarised min 0.940
+ok   metrics.csv rows 333/333
+ok   dist_hist.npz
+ok   l2l_hist.npz
+ok   hebb_hist.npz
+ok   lesion_components_f66_summary.txt
+
+ALL OK
+
+k50 outcomes (lesion_components_f66_summary.txt, section 8):
+== 8. outcomes by the rules of PLAN.md
+memory   : separability BUDGET-DEPENDENT (counted); size: b_rate >0 CI excl 0, seed-noisy, b_wire >0 CI excl 0, seed-noisy (seed SD < 0.5 front SD: False)
+anti     : separability BUDGET-DEPENDENT (counted); size: b_rate >0 CI excl 0, seed-noisy, b_wire >0 CI excl 0, seed-noisy (seed SD < 0.5 front SD: False)
+decision : separability BUDGET-DEPENDENT (counted); size: not fitted
+nogo     : separability intermediate, no budget dependence; size: b_rate >0 ns, b_wire >0 CI excl 0, seed-noisy (seed SD < 0.5 front SD: False)
+match    : separability intermediate, no budget dependence; size: b_rate >0 ns, b_wire >0 CI excl 0, seed-noisy (seed SD < 0.5 front SD: False)
+context  : separability STABLE; size: not fitted
+modality : separability STABLE; size: not fitted
+integrate: separability STABLE; size: not fitted
+A (stable map, counted positive size slope for most fitted C): False  [stable for all C: False; 0/4]
+B (some C changes separability with budget, cluster-bootstrap CI): True ['memory', 'anti', 'decision']
+C (as A, wiring-only, for most fitted C): False  [0/4]
+D (none of A, B, C): False
