@@ -121,6 +121,40 @@ def ei_drive():
     save(fig, "basics_ei_drive", run=RUN)
 
 
+def ei_row():
+    """Slide 20 build-up: I/E weights onto E x I/E rate = I/E drive onto E, three equal panels as separate SVGs plus a
+    separate colour bar; same colour norm as ei_drive (98th percentile of |log10| over all five ratios)."""
+    from matplotlib.colors import TwoSlopeNorm
+    p = pd.read_csv(CACHE / "metrics_points.csv")
+    x, y = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
+    allc = ["w_ratio_IE_med_E", "w_ratio_IE_med_I", "rate_ratio_IE", "drive_ratio_med_E", "drive_ratio_med_I"]
+    m = np.nanpercentile(np.abs(np.r_[[np.log10(p[c]) for c in allc]].ravel()), 98)
+    norm = TwoSlopeNorm(vmin=-m, vcenter=0, vmax=m)
+    for col, title, name in [("w_ratio_IE_med_E", "I/E weights", "basics_ei_w"),
+                             ("rate_ratio_IE", "I/E rate", "basics_ei_rate"),
+                             ("drive_ratio_med_E", "I/E drive", "basics_ei_drive_e")]:
+        fig, ax = plt.subplots(figsize=(2.6, 2.6))
+        sc = front_panel(ax, x, y, np.log10(p[col]), "PuOr_r", norm, s=18, lw=0.3, xlim=XLIM, ylim=YLIM,
+                         levels=np.linspace(-m, m, 21))
+        ax.set_xlim(*XLIM)
+        ax.set_ylim(*YLIM)
+        ax.set_title(title, fontsize=14, pad=5)
+        cost_arrows(ax, scale=0.75, short=True)
+        save(fig, name, run=RUN)
+    fig = plt.figure(figsize=(1.3, 2.6))
+    cax = fig.add_axes([0.25, 0.08, 0.14, 0.84])
+    cb = fig.colorbar(plt.cm.ScalarMappable(norm, "PuOr_r"), cax=cax)
+    t = [tv for tv in (-1, -0.5, 0, 0.5, 1) if -m <= tv <= m]
+    cb.set_ticks(t)
+    cb.set_ticklabels([f"{10 ** tv:.2g}×" for tv in t])
+    cb.ax.tick_params(labelsize=10)
+    cb.outline.set_visible(False)
+    cax.text(0.5, 1.02, "inhibition\ndominates", transform=cax.transAxes, ha="center", va="bottom", fontsize=9)
+    cax.text(0.5, -0.02, "excitation\ndominates", transform=cax.transAxes, ha="center", va="top", fontsize=9)
+    cax.set_title("I / E", fontsize=12, pad=36)
+    save(fig, "basics_ei_cbar", run=RUN)
+
+
 def _axes(ax, first, title, xlabel=False):
     ax.set_xlim(*XLIM)
     ax.set_ylim(*YLIM)
@@ -129,6 +163,10 @@ def _axes(ax, first, title, xlabel=False):
 
 
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["ei_row"]:
+        ei_row()
+        sys.exit()
     main()
     structure_activity()
     ei_drive()

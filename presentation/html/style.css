@@ -11,6 +11,10 @@
   /* functional units of the Yang tasks (lesion_anim.js; lesion_components.py) */
   --u-single: #7A9A01; --u-anti: #D55E00; --u-rt: #E69F00; --u-memory: #7B5EA7; --u-dm: #009E73; --u-mod1: #56B4E9;
   --u-mod2: #0B5F8A; --u-ctx: #CC79A7; --u-multi: #1B9E9E; --u-match: #8C6D31; --u-category: #B8860B; --u-nonmatch: #555555;
+  /* the three groups of the silhouette sketch (sil_explain.js); aliases, so html.dark needs no partner */
+  --grp1: var(--u-dm); --grp2: var(--u-memory); --grp3: var(--u-rt);
+  /* its a (own group, solid) and b (nearest other group, dashed) lines and formula symbols */
+  --sil-a: #C2185B; --sil-b: #2F5DD0;
   --r-background-color: var(--bg);
 }
 /* dark mode: key D (_theme.html), class "dark" on <html>. Every colour of the deck is one of these variables, so
@@ -26,6 +30,7 @@ html.dark {
   --les: #F5A23A; --loss: #ff5a52; --gain: #6BAED6; --front: #3ddc84;
   --u-single: #A8C93A; --u-anti: #FF8A3D; --u-rt: #FFC233; --u-memory: #B49AE0; --u-dm: #3DD6A8; --u-mod1: #8FD3FF;
   --u-mod2: #4A9FD8; --u-ctx: #F0A8D0; --u-multi: #4FD1D1; --u-match: #C9A46A; --u-category: #E8C04A; --u-nonmatch: #B0B0B5;
+  --sil-a: #FF6FA8; --sil-b: #7C9CFF;
 }
 /* hover maps (l2l_front_anim.js): diverging colour carried as --cl (light) / --cd (dark) on each element */
 .mapcol { fill: var(--cl); }
@@ -81,6 +86,7 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 /* the one-sentence message of a slide */
 .reveal .take { position: absolute; left: 18px; right: 18px; bottom: 14px; padding: 12px 18px 12px 20px;
                 border-left: 5px solid var(--accent); background: var(--take-bg); border-radius: 0 12px 12px 0;
+                border-image: linear-gradient(180deg, var(--E), var(--I)) 1;
                 font-size: 21px; line-height: 1.35; color: var(--ink); }
 
 /* figure captions and compact text (main.tex's details, kept on the slide) */
@@ -181,7 +187,7 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 /* like-to-like slide (l2l_anim.js) */
 .reveal .l2l-defs { display: grid; grid-template-columns: 1fr 1.1fr 1fr 1fr; gap: 10px; margin: -6px 16px 0 0; }
 .reveal .l2l-def { background: var(--card); border-radius: 12px; padding: 8px 12px 6px 12px; min-width: 0; overflow: hidden; }
-.reveal .l2l-def .kicker { font-size: 12px; margin-bottom: 0; }
+.reveal .l2l-def .kicker { font-size: 18px; text-transform: none; letter-spacing: 0.02em; margin-bottom: 0; }   /* same subtitle style as the budget slides */
 .reveal .l2l-def mjx-container[display="true"] { margin: 0.1em 0 0.2em 0 !important; font-size: 84% !important; }
 .reveal .l2l-def p { font-size: 13.5px; line-height: 1.3; color: var(--card-ink); margin: 0; }
 .reveal .l2l-def p > .math.display { font-size: 26px; }   /* display math sits in the kicker paragraph: undo the 13.5px */
@@ -190,7 +196,7 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .anim-tv { margin-top: 10px; }
 .reveal .anim-tv .anim-cap { min-height: 52px; margin-top: 4px; font-size: 19px; }
 .reveal .anim-les { margin-top: 4px; }
-.reveal .anim-k50 { margin-top: 4px; }
+.reveal .anim-k50 { margin-top: 44px; }        /* centred in the slide (no cite-line under it) */
 .reveal .anim-k50 .anim-cap { min-height: 52px; margin-top: 2px; font-size: 19px; }
 /* k50 clamp in state space (slide after k50; fig_k50_pca.py): GIF left (Dly Anti -> DM 1 on a fragment), 20-task strip right */
 .reveal .k50pca { gap: 18px; margin-top: 2px; }
@@ -206,11 +212,14 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 
 /* section divider / title */
 .reveal .divider { display: flex; flex-direction: column; justify-content: center; height: 600px; }
+.reveal .divider h1::after { content: ""; display: block; width: 140px; height: 4px; border-radius: 2px; margin-top: 26px;
+                             background: var(--ei-grad); }
 .reveal .tag { display: inline-block; font-size: 13px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase;
                color: var(--tag-ink); background: var(--tag-bg); padding: 3px 10px; border-radius: 999px; vertical-align: middle;
                margin-left: 10px; }
 .reveal .slide-number { font-size: 13px; color: var(--muted); background: none; right: 16px; bottom: 10px; }
 .reveal .progress { color: var(--accent); height: 3px; }
+.reveal .progress span { background: var(--ei-grad); }
 .reveal .controls { color: var(--ctl); }
 .reveal mjx-container[display="true"] { margin: 0.4em 0 !important; }
 .reveal .eq { font-size: 24px; }
@@ -234,17 +243,77 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .sim-clock { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 160px; }
 .reveal .sim-svg { display: block; user-select: none; }
 
-/* connectivity motifs (slide 23) */
-.reveal .motif-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 6px; }
-.reveal .motif-card { flex: 0 0 calc(20% - 10px); box-sizing: border-box; background: var(--card); border-radius: 12px;
-                      padding: 6px 8px 2px 8px; text-align: center; min-width: 0; }
-.reveal .motif-card img { height: 104px; margin: 0 auto 2px auto !important; display: block; }
-.reveal .motif-card .kicker { font-size: 15px; margin: 0; color: var(--ink); text-transform: none; letter-spacing: 0; }
-.reveal .motif-card mjx-container[display="true"] { margin: 0.15em 0 0.1em 0 !important; font-size: 88% !important; }
-.reveal .motif-null { display: grid; grid-template-columns: 1.25fr 0.7fr 1.25fr; gap: 18px; align-items: center;
-                      background: var(--card); border-radius: 12px; padding: 8px 18px; margin: 12px 6px 0 6px; }
-.reveal .motif-null p { font-size: 15px; line-height: 1.35; color: var(--card-ink); margin: 0; }
-.reveal .motif-null mjx-container[display="true"] { margin: 0 !important; font-size: 135% !important; }
+/* connectivity motifs: three rows (2 neurons / 3 with inhibition / E triads), glyphs from motif_glyphs.js */
+.reveal .mrows { width: 1244px; height: 596px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.reveal .mrow { display: flex; align-items: center; background: var(--card); border-radius: 12px; padding: 8px 16px; }
+.reveal .mrow-lab { flex: 0 0 140px; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+.reveal .mrow-c { flex: 1; display: flex; justify-content: space-evenly; align-items: flex-end; }
+.reveal .mcell { text-align: center; }
+.reveal .mglyph { --gh: 96px; }
+.reveal .mglyph svg { display: block; width: auto; margin: 0 auto 2px auto; }
+.reveal .mname { font-size: 19px; line-height: 1.2; color: var(--ink); }
+.reveal .mrow-tri .mrow-c { justify-content: space-between; align-items: flex-start; }
+.reveal .mgroup { display: flex; flex-direction: column; align-items: stretch; }
+.reveal .mgroup-h { font-size: 15px; color: var(--muted); text-align: center; border-bottom: 1px solid var(--line2);
+                    padding-bottom: 2px; margin: 0 4px 6px 4px; }
+.reveal .mgroup-c { display: flex; gap: 4px; }
+.reveal .mrow-tri .mcell { width: 94px; }
+.reveal .mrow-tri .mglyph { --gh: 72px; }
+.reveal .mcode { font-size: 16px; line-height: 1.2; color: var(--ink); }
+.reveal .mtname { font-size: 14px; line-height: 1.15; color: var(--muted); }
+.reveal .mlegend { margin-top: 4px; text-align: center; }
+.reveal .mlegend p { font-size: 16px; line-height: 1.4; color: var(--muted); margin: 0; }
+.reveal .mrows .cost-q { margin-top: 4px; }
+
+/* E triads across the front (triads_front_map.py): one map per MAN class, glyph headers from motif_glyphs.js;
+   rows = 3 / 4 synapses, right column = 5 and 6; --th = image height (axes + cost arrow), _y images carry the C_syn arrow */
+.reveal .trimap { --th: 184px; display: flex; flex-direction: column; justify-content: center; height: 600px; }
+.reveal .trimap-grid { display: flex; justify-content: center; align-items: center; gap: 26px; }
+.reveal .trimap-rows, .reveal .trimap-col5 { display: flex; flex-direction: column; gap: 8px; }
+.reveal .trimap-row { display: flex; align-items: flex-end; gap: 14px; }
+.reveal .trimap-lab { width: 86px; align-self: center; font-size: 16px; line-height: 1.25; color: var(--muted);
+                      text-align: right; padding-right: 6px; }
+.reveal .tcell p { margin: 0; }
+.reveal .tcell img.fig { height: var(--th); width: auto; max-width: none; margin: 0; }
+.reveal .thead { display: flex; align-items: center; justify-content: center; gap: 6px; height: 46px;
+                 width: calc(var(--th) * 0.8736); margin-left: auto; }
+.reveal .thead .mglyph { --gh: 42px; }
+.reveal .thead .mglyph svg { margin: 0; }
+.reveal .tcode { font-size: 17px; line-height: 1.1; color: var(--ink); text-align: left; }
+.reveal .tcode span { display: block; font-size: 14px; color: var(--muted); }
+.reveal .trimap-cbar { align-self: flex-start; }
+.reveal .trimap-cbar img.fig { height: calc(var(--th) * 0.939); width: auto; max-width: none; margin: 46px 0 0 0; }
+.reveal .trimap-legend { margin-top: 10px; text-align: center; font-size: 16px; line-height: 1.4; color: var(--muted); }
+.reveal .trimap .cost-q { margin-top: 10px; }
+/* motifs across the front, pairs and inhibition (motif9_front_map.py --degree --panels): the .trimap panels in two rows
+   (2 neurons / 3 with inhibition), colour bar and legend in the free end of row 1 */
+.reveal .pairmap { --th: 200px; }
+.reveal .pairmap .trimap-rows { gap: 16px; width: fit-content; margin: 0 auto; }
+.reveal .pairmap .trimap-lab { width: 112px; }
+.reveal .pairmap .tcode { font-size: 16px; line-height: 1.15; }
+.reveal .pairmap .tcode span.E, .reveal .pairmap .tcode span.I { display: inline; font-size: inherit; }
+.reveal .pairmap .tcode span.E { color: var(--E); }
+.reveal .pairmap .tcode span.I { color: var(--I); }
+.reveal .pairmap .pm-pairs .thead .mglyph { --gh: 64px; }
+.reveal .pairmap .trimap-cbar { margin-left: 18px; }
+.reveal .pairmap-legend { align-self: center; margin-left: 4px; font-size: 16px; line-height: 1.5; color: var(--muted);
+                          text-align: left; white-space: nowrap; }
+.reveal .pairmap .cost-q { margin-top: 14px; }
+/* like-to-like across the front (l2l_front_map.py --panels): one row of four .trimap panels (E->E first, the other three
+   one fragment), glyph header = the synapse type, shared AUC colour bar (its image: axes at the top, so 0.914 th) */
+.reveal .l2lmap { --th: 252px; }
+.reveal .l2lmap .trimap-row { justify-content: center; }
+.reveal .l2lmap .l2l-rest { display: flex; align-items: flex-end; gap: 14px; }
+.reveal .l2lmap .thead .mglyph { --gh: 64px; }
+.reveal .l2lmap .tcode { font-size: 19px; }
+.reveal .l2lmap .tcode span.E, .reveal .l2lmap .tcode span.I { display: inline; font-size: inherit; }
+.reveal .l2lmap .tcode span.E { color: var(--E); }
+.reveal .l2lmap .tcode span.I { color: var(--I); }
+.reveal .l2lmap .trimap-cbar { margin-left: 18px; }
+.reveal .l2lmap .cbar-head { height: 46px; display: flex; align-items: center; font-size: 17px; color: var(--ink); }
+.reveal .l2lmap .trimap-cbar img.fig { height: calc(var(--th) * 0.9142); margin: 0; }
+.reveal .l2lmap .trimap-legend { margin-top: 16px; }
+.reveal .l2lmap .cost-q { margin-top: 18px; }
 .reveal .anim-lesfront, .reveal .anim-l2lfront, .reveal .anim-distfront { margin-top: 0; }
 
 /* memory-unit lesions, step by step (lesion_ring_anim.js) */
@@ -253,24 +322,58 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .ring-slider { width: 320px; accent-color: var(--accent); cursor: pointer; }
 .reveal .ring-lab { min-width: 340px; font-size: 15px; color: var(--ink); }
 
-/* title slide: text block left, decorative E/I network (assets/title_net.svg) right */
-.reveal .ts-wrap { display: flex; align-items: center; gap: 30px; height: 640px; padding-left: 30px; }
-.reveal .ts-text { flex: 1 1 auto; min-width: 0; }
-.reveal .ts-title { font-size: 56px; white-space: nowrap; line-height: 1.08; margin: 0; }
-.reveal .ts-rule { width: 96px; height: 5px; border-radius: 3px; background: var(--accent); margin: 34px 0 28px 0; }
+/* E -> I gradient: the deck's accent line (title / Thank-you rule, divider rule, progress bar, takeaway bar, roadmap
+   "you are here" segment) */
+:root { --ei-grad: linear-gradient(90deg, var(--E), var(--I)); }   /* follows dark mode through --E / --I */
+
+/* title slide: text block left (shrink-wrapped to the title, so the rule spans it), animated E/I network right
+   (title_anim.js; the network of assets/title_net.svg). The Thank-you slide (.ty-wrap) uses the same parts. */
+/* the section is 1280 px + 2 x 18 px padding wide, so the wrap is set to the visible 1244 px; padding-right keeps the
+   network clear of the next-slide arrow. Title size: Quarto's ".reveal[data-navigation-mode] .title-slide h1" (2.5em =
+   65 px) outranks a plain ".reveal .ts-title", hence the longer selector. */
+.reveal .ts-wrap { display: flex; align-items: center; gap: 40px; height: 530px; padding: 0 40px 0 30px;
+                   width: 1244px; box-sizing: border-box; }
+.reveal .ts-text { flex: 0 0 auto; min-width: 0; }
+.reveal .slides section h1.ts-title { font-size: 56px; white-space: nowrap; line-height: 1.1; margin: 0; }
+.reveal .ts-rule { width: 100%; height: 4px; border-radius: 2px; background: var(--ei-grad); margin: 30px 0 26px 0;
+                   transform-origin: left center; }
+.reveal section.present .ts-rule { animation: ts-rule-grow 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) 0.15s both; }
+@keyframes ts-rule-grow { from { transform: scaleX(0); opacity: 0.2; } to { transform: scaleX(1); opacity: 1; } }
 .reveal .ts-text p { margin: 0; }
 .reveal .ts-name { font-size: 30px; font-weight: 650; color: var(--ink); }
 .reveal .ts-aff { font-size: 20px; color: var(--muted); margin-top: 8px !important; }
 .reveal .ts-small { font-size: 17px; color: var(--muted); margin-top: 6px !important; }
-.reveal .ts-wrap img.ts-fig { flex: 0 0 330px; width: 330px; height: 330px; margin: 0; opacity: 0.9; }
-/* logo row, bottom left under the text (LMU, GSN, TUM; assets/logo_*.svg + _dark twins); heights set per logo
-   so they look equally big (a solid square reads larger than an outline or a wide wordmark) */
-.reveal .ts-logos { position: absolute; left: 30px; bottom: 36px; }
-.reveal .ts-logos p { display: flex; align-items: center; gap: 36px; margin: 0; }
+.reveal .ts-net { flex: 0 0 300px; width: 300px; height: 300px; margin-left: auto; position: relative; }
+.reveal .ts-net::before { content: ""; position: absolute; inset: -12%; border-radius: 50%; z-index: -1;
+                          background: radial-gradient(closest-side, color-mix(in srgb, var(--E) 7%, transparent),
+                                                      color-mix(in srgb, var(--I) 3%, transparent) 70%, transparent); }
+.reveal .ty-wrap { justify-content: center; gap: 140px; padding: 0; height: 640px; }
+.reveal .slides section.ty-slide h1.ts-title { font-size: 72px; }
+.reveal .ty-wrap .ts-net { flex-basis: 360px; width: 360px; height: 360px; margin-left: 0; }
+/* the network (title_anim.js): neurons pop in left to right, connections fade in; a spike lights up its connection
+   and flashes its target */
+.reveal .ei-net-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.reveal .ein-edge { opacity: 0.45; transition: opacity 0.6s ease-out; }
+.reveal .ein-edge.lit { opacity: 0.95; transition-duration: 0.15s; }
+.reveal .ein-node, .reveal .ein-body { transform-box: fill-box; transform-origin: center; }
+.reveal .ei-net-svg.play .ein-node { animation: ein-pop 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.3) var(--d) both; }
+.reveal .ei-net-svg.play .ein-edge { animation: ein-fade 0.9s ease-out var(--d) backwards; }
+.reveal .ein-body.hit { animation: ein-hit 0.65s ease-out; }
+@keyframes ein-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ein-fade { from { opacity: 0; } to { opacity: 0.45; } }
+@keyframes ein-hit { 0% { transform: scale(1); } 25% { transform: scale(1.7); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal .ei-net-svg.play .ein-node, .reveal .ei-net-svg.play .ein-edge, .reveal section.present .ts-rule { animation: none; }
+}
+/* logo row, bottom left, spread under the text block (LMU, GSN, TUM; assets/logo_*.svg + _dark twins); heights set
+   per logo so they look equally big (a solid square reads larger than an outline or a wide wordmark) */
+.reveal .ts-logos { position: absolute; left: 48px; top: 574px; width: 720px; height: 92px; display: flex; align-items: center; }
+.reveal .ts-logos > p { flex: 1; }
+.reveal .ts-logos p { display: flex; align-items: center; justify-content: space-between; margin: 0; }
 .reveal .ts-logos img.ts-logo { width: auto; max-width: none; max-height: none; margin: 0; }
-.reveal .ts-logos img.ts-lmu { height: 54px; }
-.reveal .ts-logos img.ts-gsn { height: 64px; }
-.reveal .ts-logos img.ts-tum { height: 32px; }
+.reveal .ts-logos img.ts-lmu { height: 76px; }
+.reveal .ts-logos img.ts-gsn { height: 92px; }
+.reveal .ts-logos img.ts-tum { height: 46px; }
 /* one font family everywhere (Cambria; equations stay MathJax) */
 .reveal h1, .reveal h2, .reveal h3, .reveal h4, .reveal h5, .reveal h6 { font-family: Cambria, "Cambria Math", Georgia, serif; letter-spacing: 0; }
 .reveal h2 { font-size: 36px; }
@@ -395,35 +498,51 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .front-retrain .f66-stack { position: relative; top: 40px; }
 .reveal .front-retrain .front-pair .f66-stack img.fig { top: 0; max-height: none; }
 
-/* roadmap (section index) slides "## {.roadmap-slide .rm-N}", built by roadmap.js: four columns, column N current;
-   columns after N behind a veil, the veil over N fades out when the slide is shown; progress line underneath */
+/* roadmap (section index) slides "## {.roadmap-slide .rm-N}", built by roadmap.js: four columns of tiles, column N
+   current; columns after N behind a veil, the veil over N fades out when the slide is shown; progress line underneath.
+   Layers (inside the isolated grid): column backgrounds < curves into done / current columns (.rm-links) < tiles < veils
+   < curves into veiled columns (.rm-links-todo, faded like the veil). Each veil also covers the gap to its left, so the
+   current column's incoming curves fade in with it. */
 .reveal .roadmap-slide h2 { display: none; }
-.reveal .roadmap { height: 700px; padding: 0 26px 0 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+.reveal .roadmap { height: 700px; padding: 0 22px 0 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
 .reveal .rm-kicker { font-size: 15px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
                      margin: 0 0 18px 6px; }
-.reveal .rm-grid { display: grid; grid-template-columns: 1fr 32px 1fr 32px 1fr 32px 1fr; grid-template-rows: auto auto;
-                   row-gap: 22px; }
-.reveal .rm-col { grid-row: 1; position: relative; border-radius: 16px; padding: 20px 16px 14px 18px; height: 560px; box-sizing: border-box;
+.reveal .rm-grid { --rm-gap: 50px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: auto auto;
+                   column-gap: var(--rm-gap); row-gap: 22px; position: relative; isolation: isolate; }
+.reveal .rm-links { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; pointer-events: none; }
+.reveal .rm-links-todo { z-index: 4; opacity: 0.2; }
+.reveal .rm-links .rm-link { fill: none; stroke: color-mix(in srgb, var(--muted) 55%, var(--bg)); stroke-width: 1.5;
+                             stroke-linecap: round; }
+.reveal .rm-links .rm-head-ar { fill: color-mix(in srgb, var(--muted) 55%, var(--bg)); }
+.reveal .rm-links .hi .rm-link { stroke: var(--accent); stroke-width: 2; }
+.reveal .rm-links .hi .rm-head-ar { fill: var(--accent); }
+.reveal .rm-col { grid-row: 1; position: relative; border-radius: 16px; padding: 20px 14px 14px 14px; height: 566px; box-sizing: border-box;
                   display: flex; flex-direction: column; }
+.reveal .rm-col.dense { padding-right: 38px; }
 .reveal .rm-col.cur { background: var(--card); }
-.reveal .rm-col::after { content: ""; position: absolute; inset: 0; border-radius: 16px; pointer-events: none; }
-.reveal .rm-col.todo::after { background: color-mix(in srgb, var(--bg) 78%, transparent); }
-.reveal section.present .rm-col.cur::after { animation: rm-unveil 1s ease-out 0.25s both; }
-@keyframes rm-unveil { from { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.reveal .rm-col::after { content: ""; position: absolute; inset: 0 0 0 calc(-1 * var(--rm-gap)); border-radius: 16px;
+                         pointer-events: none; z-index: 3; }
+.reveal .rm-col.todo::after { background: color-mix(in srgb, var(--bg) 80%, transparent); }
+.reveal section.present .rm-col.cur::after { animation: rm-unveil 0.32s cubic-bezier(0.2, 0.7, 0.3, 1) 0.05s both; }
+@keyframes rm-unveil { from { background: color-mix(in srgb, var(--bg) 80%, transparent); }
                        to { background: color-mix(in srgb, var(--bg) 0%, transparent); } }
 .reveal .rm-head { font-size: 18px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink);
                    line-height: 1.25; min-height: 46px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .reveal .rm-col.cur .rm-head { color: var(--accent); border-bottom-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.reveal .rm-items { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; }
-.reveal .rm-item { display: flex; align-items: center; gap: 14px; }
-.reveal .rm-ic { flex: none; width: 68px; height: 68px; display: block; overflow: visible; }
-.reveal .rm-lab { font-size: 18px; line-height: 1.25; color: var(--ink); }
+.reveal .rm-items { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 24px; }
+.reveal .rm-item { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; height: 90px; box-sizing: border-box;
+                   padding: 0 10px 0 11px; border: 1px solid var(--line2); border-radius: 12px;
+                   background: color-mix(in srgb, var(--card) 55%, var(--bg)); }
+.reveal .rm-col.cur .rm-item { background: var(--bg); }
+.reveal .rm-col.dense .rm-item { height: 60px; padding-left: 10px; gap: 10px; }
+.reveal .rm-ic { flex: none; width: 60px; height: 60px; display: block; overflow: visible; }
+.reveal .rm-col.dense .rm-ic { width: 46px; height: 46px; }
+.reveal .rm-lab { font-size: 18px; line-height: 1.22; color: var(--ink); }
 .reveal .rm-sub { display: block; font-size: 15px; color: var(--muted); margin-top: 2px; }
-.reveal .rm-arrow { grid-row: 1; display: flex; align-items: center; justify-content: center; }
-.reveal .rm-seg { grid-row: 2; display: flex; align-items: center; gap: 8px; height: 18px; padding: 0 16px 0 18px; }
+.reveal .rm-seg { grid-row: 2; display: flex; align-items: center; gap: 8px; height: 18px; padding: 0 14px; }
 .reveal .rm-seg .rm-line { flex: 1; display: block; }
 .reveal .rm-seg.done .rm-line { border-top: 2px solid var(--ink); }
-.reveal .rm-seg.cur .rm-line { height: 6px; border-radius: 3px; background: var(--accent); }
+.reveal .rm-seg.cur .rm-line { height: 6px; border-radius: 3px; background: var(--ei-grad); }
 .reveal .rm-seg.todo .rm-line { border-top: 2px dotted var(--faint); }
 .reveal .rm-check { flex: none; }
 
@@ -450,3 +569,96 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .sk-covwrap .sk-cover { position: absolute; left: 0; right: 0; background: var(--bg); margin: 0; }
 .reveal .sk-covwrap .sk-cov1 { top: 0; height: 50%; }
 .reveal .sk-covwrap .sk-cov2 { top: 50%; bottom: 0; }
+
+/* roadmap: "Outline" in the slide-title style (h2), column heads in the subtitle (kicker) style of the budget slide */
+.reveal .rm-kicker { font-family: inherit; font-size: 36px; font-weight: 650; letter-spacing: 0; line-height: 1.12;
+                     text-transform: none; color: var(--ink); margin: 0 0 18px 0; position: relative; top: -31px; }
+.reveal .rm-head { font-size: 18px; font-weight: 650; letter-spacing: 0.02em; text-transform: capitalize; min-height: 0; }
+.reveal .rm-col { height: 540px; }
+
+/* inhibition vs excitation build-up: x / = glyphs, legend line */
+.reveal .ei-op { font-size: 40px; color: var(--ink); line-height: 1; }
+.reveal .ei-legend, .reveal div.sk-legend.ei-legend { font-size: 16px; font-weight: 400; color: var(--muted); }
+
+/* lesion section: "Tasks are mixtures of computations", "Same computation, more neurons", "Memory groups across the front" */
+.reveal .mix-wrap { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 600px; }
+.reveal .mix-line { font-size: 19px; color: var(--ink); text-align: center; margin: 0 0 18px 0; }
+.reveal .mix-grid { display: grid; grid-template-columns: auto auto; gap: 14px 26px; align-items: center; margin: 18px auto 0 auto; width: max-content; }
+.reveal .mix-task { font-size: 19px; font-weight: 600; color: var(--ink); text-align: right; }
+.reveal .mix-chips { display: flex; align-items: center; gap: 10px; }
+.reveal .mix-chip { font-size: 19px; font-weight: 600; padding: 3px 14px; border-radius: 14px; border: 2px solid currentColor;
+  background: color-mix(in srgb, currentColor 12%, var(--bg)); }
+.reveal .mix-plus { font-size: 20px; color: var(--muted); }
+.reveal .mix-mem { color: var(--u-memory); }
+.reveal .mix-anti { color: var(--u-anti); }
+.reveal .mix-dm { color: var(--u-dm); }
+.reveal .mix-ctx { color: var(--u-ctx); }
+.reveal .k50same { margin-top: 54px; }
+.reveal .k50same-row { display: flex; justify-content: center; gap: 70px; }
+.reveal .k50same-col { width: 340px; }
+.reveal .k50same-col img.fig { width: 340px; }
+.reveal .k50same-lab { font-size: 19px; color: var(--ink); text-align: center; margin: 0 0 6px 0; }
+.reveal .k50same-lab b { color: var(--u-memory); }
+.reveal .k50same-gif-lab { text-align: center; margin: 0 0 4px 0; }
+.reveal .k50same-gif img.fig { width: 720px; }
+.reveal .k50front { display: flex; flex-direction: column; justify-content: center; height: 600px; }
+.reveal .k50front-row { display: flex; justify-content: center; align-items: flex-end; gap: 22px; }
+.reveal .k50front-row img.fig { height: 320px; width: auto; max-width: none; margin: 0; }
+.reveal div.sk-legend.k50front-legend { font-size: 16px; color: var(--muted); text-align: center; margin-top: 14px; }
+
+/* wired E neurons co-fire (l2l_front_anim.js, data-plain): map + legend + takeaway centred */
+.reveal .hebbfront { display: flex; flex-direction: column; justify-content: center; height: 600px; }
+.reveal .hebbfront .anim-svg svg { display: block; max-height: 490px; }
+.reveal div.sk-legend.hebbfront-legend { font-size: 16px; color: var(--muted); text-align: center; line-height: 1.35; margin-top: 4px; }
+.reveal .hebbfront .cost-q { margin-top: 10px; }
+/* "Wired E neurons co-fire" split view (l2l_front_anim.js data-split): two maps + two histogram rows */
+.reveal .hebbsplit .anim-svg svg { max-height: 470px; margin: 0 auto; }
+.reveal .hebbsplit .cost-q { margin-top: 8px; }
+
+/* groups of neurons (slide "Groups of neurons"): silhouette sketch (sil_explain.js) left, the maps right, takeaway */
+.reveal .silgrp { display: flex; flex-direction: column; justify-content: center; height: 600px; }
+.reveal .silgrp-row { display: flex; justify-content: center; align-items: center; gap: 36px; }
+.reveal .anim-sil { flex: none; width: 440px; }
+.reveal .anim-sil svg { display: block; }
+.reveal .silgrp-maps { flex: none; width: 680px; }
+.reveal .silgrp-maps p { margin: 0; }
+.reveal .silgrp-maps img.fig { width: 680px; height: auto; max-width: none; margin: 0; }
+.reveal div.sk-legend.silgrp-legend { font-size: 16px; color: var(--muted); text-align: center; line-height: 1.4; margin-top: 8px; }
+.reveal .silgrp .cost-q { margin-top: 14px; }
+.reveal .sil-inset { position: absolute; top: 2px; right: 42px; width: 236px; }
+.reveal .sil-inset p { margin: 0; }
+.reveal .sil-inset img.fig { width: 236px; height: auto; max-width: none; margin: 0; }
+.reveal .sil-eq { margin: 4px 0 0 6px; color: var(--ink); font-size: 16px; line-height: 1.45; }
+.reveal .sil-eq .sil-f { font-size: 20px; margin-bottom: 4px; }
+.reveal .anim-sil .sil-eq .sil-k svg { display: inline-block; margin-right: 8px; vertical-align: middle; }
+.reveal .sil-eq .sil-ka, .reveal .sil-eq .sil-a { color: var(--sil-a); }
+.reveal .sil-eq .sil-kb, .reveal .sil-eq .sil-b { color: var(--sil-b); }
+/* lesion damage by family across the front (lesion_family_front_map.py): the .pairmap rows, text headers */
+.reveal .lesfam .thead { justify-content: flex-start; padding-left: 14%; }
+.reveal .lesfam .tcode { font-size: 17px; }
+.reveal .lesfam .trimap-lab span.E { color: var(--E); }
+.reveal .lesfam .trimap-lab span.I { color: var(--I); }
+.reveal .lesfam .pairmap-legend { line-height: 1.4; }
+
+/* the optimised lesion behind k50 (k50_explain.js): gates sketch, three goals, the readout */
+.reveal .k50x { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 600px; }
+.reveal .k50x-gates { width: 1000px; }
+.reveal .k50x-gates svg, .reveal .k50x-ico svg { display: block; }
+.reveal .k50x-goals { display: flex; justify-content: center; gap: 24px; margin-top: 22px; }
+.reveal .k50x-goal { width: 300px; background: var(--card); border-radius: 14px; padding: 12px 16px 10px 16px; text-align: center; }
+.reveal .k50x-goal .k50x-ico { width: 230px; margin: 0 auto; }
+.reveal .k50x-goal p, .reveal .k50x-read p { font-size: 19px; line-height: 1.3; color: var(--ink); margin: 6px 0 0 0; }
+.reveal .k50x-goal b.k50x-with { color: var(--les); }
+.reveal .k50x-read { display: flex; align-items: center; gap: 22px; width: 948px; margin-top: 18px; background: var(--card);
+                     border-radius: 14px; padding: 12px 20px; }
+.reveal .k50x-read .k50x-ico { flex: none; width: 210px; }
+.reveal .k50x-read p { margin: 0; text-align: left; }
+.reveal div.sk-legend.k50x-legend { font-size: 16px; color: var(--muted); text-align: center; line-height: 1.4; margin-top: 14px; }
+
+/* task-variance maps across the front (tv_front_anim.js): appendix hover slide; on "Groups of neurons" the line under
+   the inset, empty until a point of the maps is hovered */
+.reveal .anim-tvfront { margin-top: 0; }
+.reveal .sil-inset-cap { position: absolute; right: 0; top: 100%; font-size: 13px; line-height: 1.25; color: var(--muted);
+                         white-space: nowrap; margin-top: 1px; }
+/* its silhouette-vs-k plot, left of the inset (tv_front_anim.js curvePlot) */
+.reveal .sil-curve { position: absolute; top: 4px; right: calc(100% + 12px); width: 132px; }

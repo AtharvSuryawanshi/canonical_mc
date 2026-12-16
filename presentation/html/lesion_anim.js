@@ -3,16 +3,16 @@
 // SVG + requestAnimationFrame, no libraries. The step is the number of visible fragments ".les-frag" (three spans):
 //   0  pick: every E neuron sized by its task variance on the demo task; the top 5% of E get orange rings
 //   1  clamp: three of them, trial-by-trial rates collapse onto their trial average
-//   2  test all 20 tasks: accuracy drop on each, own task / shares a functional unit / shares none (unit dots)
-//   3  every task: the rows stack into the 20 x 20 damage matrix, task names and unit dots on rows and columns,
-//      frame width = number of shared units (1, 2, 3+; off the diagonal), small grey cross = no shared unit;
-//      unit legend and frame key on the right
+//   2  test all 20 tasks: accuracy drop on each, tasks ordered by Yang's five families (brackets below, separators
+//      between the blocks): own task / rest of its family / other families, random groups as a dashed line
+//   3  every task: the rows stack into the 20 x 20 damage matrix, family blocks framed on the diagonal and separated by
+//      lines; right: the mean loss of all 20 groups on their own task / own family / other families / random groups
 // Every plot has both axes drawn and titled; the rule of the pick (task, top 5%, task variance) stays on screen.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const E = "var(--E)", I = "var(--I)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", AX = "var(--ax)";
   const LES = "var(--les)";                                      // the picked (clamped) group
-  const LOSS = "var(--loss)", LOSS2 = "var(--loss2)";                  // accuracy loss: own task / tasks sharing a unit
+  const LOSS = "var(--loss)", LOSS2 = "var(--loss2)";                  // accuracy loss: own task / rest of its family
   const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   const STEPS = ["1: pick top 5% by task variance", "2: clamp to trial average", "3: test all 20 tasks",
                  "4: repeat for every task"];
@@ -127,19 +127,13 @@
     const bState = txt(B, BX + BW / 2, 432, "", { "text-anchor": "middle", "font-size": 14, fill: INK });
     const pathOf = (vals, py) => vals.map((v, s) => `${s ? "L" : "M"} ${px(s).toFixed(1)} ${py(v).toFixed(1)}`).join(" ");
 
-    // ------------------------------------------------------------ units: colour per functional unit (steps 2, 3)
-    const UNAME = { single: "one stimulus", anti: "anti", rt: "RT (no go cue)", memory: "memory", dm: "DM", mod1: "ring 1",
-                    mod2: "ring 2", ctx: "context", multi: "multisensory", match: "match", category: "category",
-                    nonmatch: "non-match" };
-    const ucol = u => `var(--u-${u})`, S = D.S;
-    const UL = el(svg, "g", { opacity: 0 });
-    txt(UL, 40, 552, "functional units:", { "font-size": 13, fill: INK, "font-weight": 600 });
-    let ux = 160;
-    D.unit_names.forEach(u => {
-      el(UL, "circle", { cx: ux + 5, cy: 547.5, r: 4.5, fill: ucol(u) });
-      txt(UL, ux + 14, 552, UNAME[u], { "font-size": 13, fill: INK });
-      ux += 30 + 6.6 * UNAME[u].length;
+    // ------------------------------------------------------------ Yang's task families (steps 2, 3)
+    const famOf = D.family, famA = famOf[a];
+    const famSpan = D.families.map((name, f) => {
+      const idx = famOf.map((x, i) => (x === f ? i : -1)).filter(i => i >= 0);
+      return { name, f, b0: Math.min(...idx), b1: Math.max(...idx) + 1 };
     });
+    const mean = v => v.reduce((s, x) => s + x, 0) / v.length;
 
     // ------------------------------------------------------------ C: test every task
     const C = el(svg, "g", { opacity: 0 });
@@ -148,29 +142,36 @@
     txt(C, CX + CW / 2, 62, `${task} group clamped: every task`, { "text-anchor": "middle", "font-size": 15, fill: INK,
                                                                         "font-weight": 600 });
     const yBot = C0 + top * CH;
+    famSpan.slice(1).forEach(({ b0 }) => line(C, CX + b0 * cw, C0 - 8, CX + b0 * cw, yBot + 4,
+                                              { stroke: "var(--line2)", "stroke-dasharray": "3 3" }));
     const cticks = [];
     for (let v = 0; v <= top + 1e-9; v += tick) cticks.push([C0 + v * CH, v < 1e-9 ? "0" : `−${Math.round(100 * v)}`]);
     yAxis(C, CX - 6, yBot, C0, cticks);
     line(C, CX - 6, C0, CX + CW, C0);
     vtitle(C, CX - 50, (C0 + yBot) / 2, "accuracy change (% points)");
-    const relCol = b => (b === a ? LOSS : S[a][b] > 0 ? LOSS2 : GREY);
+    const relCol = b => (b === a ? LOSS : famOf[b] === famA ? LOSS2 : GREY);
     const bars = D.D[a].map((v, b) => el(C, "rect", { x: CX + b * cw + 2, width: cw - 4, y: C0, height: 0, rx: 2, fill: relCol(b) }));
-    const mean = v => v.reduce((s, x) => s + x, 0) / v.length;
     const randA = mean(D.R.map(row => mean(row)));                      // random groups, all tasks
     const ry = C0 + randA * CH;
     line(C, CX - 6, ry, CX + CW, ry, { stroke: INK, "stroke-dasharray": "4 3", "stroke-width": 1.2 });
-    D.units.forEach((us, b) => {                                // unit dots and the task name under each bar
+    D.tasks.forEach((name, b) => {                              // task names under the bars
       const xc = CX + b * cw + cw / 2;
-      us.forEach((u, k) => el(C, "circle", { cx: xc, cy: yBot + 10 + k * 8, r: 3.2, fill: ucol(u) }));
-      txt(C, xc + 4, yBot + 52, D.tasks[b], { "text-anchor": "end", "font-size": 11.5, transform: `rotate(-90 ${xc + 4} ${yBot + 52})`,
-                                             fill: b === a ? LOSS : S[a][b] > 0 ? INK : MUTED, "font-weight": b === a ? 600 : 400 });
+      txt(C, xc + 4, yBot + 8, name, { "text-anchor": "end", "font-size": 11.5, transform: `rotate(-90 ${xc + 4} ${yBot + 8})`,
+                                       fill: b === a ? LOSS : famOf[b] === famA ? INK : MUTED, "font-weight": b === a ? 600 : 400 });
     });
-    const onV = D.D[a].filter((_, b) => b !== a && S[a][b] > 0), offV = D.D[a].filter((_, b) => S[a][b] === 0);
+    const FB = yBot + 100;                                      // family brackets under the names
+    famSpan.forEach(({ name, f, b0, b1 }) => {
+      const x0 = CX + b0 * cw + 3, x1 = CX + b1 * cw - 3;
+      el(C, "path", { d: `M ${x0} ${FB} v 4 H ${x1} v -4`, fill: "none", stroke: f === famA ? LOSS : GREY, "stroke-width": 1.2 });
+      txt(C, (x0 + x1) / 2, FB + 18, name, { "text-anchor": "middle", "font-size": 12.5, fill: f === famA ? LOSS : MUTED,
+                                             "font-weight": f === famA ? 600 : 400 });
+    });
+    const sameV = D.D[a].filter((_, b) => famOf[b] === famA && b !== a), othV = D.D[a].filter((_, b) => famOf[b] !== famA);
     const notes = [];
     const key = el(C, "g", {});                                 // colour key with the numbers
-    [[LOSS, "own task (expected)", pts(D.D[a][a])], [LOSS2, `shares a unit with ${task} (mean)`, pts(mean(onV))],
-     [GREY, "shares no unit (mean)", pts(mean(offV))], [null, "random groups (mean)", pts(randA)]].forEach(([c, k, v], i) => {
-      const y = yBot + 140 + i * 19;
+    [[LOSS, "own task", pts(D.D[a][a])], [LOSS2, `rest of the ${D.families[famA]} family (mean)`, pts(mean(sameV))],
+     [GREY, "other families (mean)", pts(mean(othV))], [null, "random groups of 10 E (mean)", pts(randA)]].forEach(([c, k, v], i) => {
+      const y = FB + 52 + i * 19;
       if (c) el(key, "rect", { x: CX + 20, y: y - 10, width: 12, height: 12, rx: 2, fill: c });
       else line(key, CX + 18, y - 4, CX + 34, y - 4, { stroke: INK, "stroke-dasharray": "4 3", "stroke-width": 1.2 });
       txt(key, CX + 40, y, k, { "font-size": 13, fill: INK });
@@ -179,46 +180,38 @@
     notes.push(key);
     notes.forEach(n => set(n, { opacity: 0 }));
 
-    // ------------------------------------------------------------ D: the 20 x 20 matrix
+    // ------------------------------------------------------------ D: the 20 x 20 matrix, family blocks
     const M = el(svg, "g", { opacity: 0 });
-    const MX = 545, MY = 105, cs = 16.6, MW = nT * cs;
+    const MX = 545, MY = 96, cs = 15.5, MW = nT * cs;
     txt(M, MX + MW / 2, 62, "accuracy change: one row per task's group", { "text-anchor": "middle", "font-size": 15, fill: INK,
                                                                           "font-weight": 600 });
     const cells = D.D.map((row, r) => row.map((v, c) => el(M, "rect", { x: MX + c * cs, y: MY + r * cs, width: cs - 1, height: cs - 1,
                                                                          fill: heat(v), opacity: 0 })));
-    // shared units of the two tasks (off the diagonal): 0 = small grey cross; 1, 2, 3+ = frame of width 1, 2, 3
-    const FRAME_W = [0, 1, 2, 3];
-    const cross = (g, cx, cy, h, attrs = {}) => {
-      const p = el(g, "path", { d: `M${cx - h},${cy - h}L${cx + h},${cy + h}M${cx - h},${cy + h}L${cx + h},${cy - h}`,
-                                stroke: MUTED, "stroke-width": 1.2, fill: "none", ...attrs });
-      return p;
-    };
-    const dots = [];
-    S.forEach((row, r) => row.forEach((s, c) => {
-      if (r === c) return;
-      const x = MX + c * cs, y = MY + r * cs;
-      if (s === 0) dots.push(cross(M, x + cs / 2 - 0.5, y + cs / 2 - 0.5, 2, { opacity: 0 }));
-      else {
-        const w = FRAME_W[Math.min(s, 3)];
-        dots.push(el(M, "rect", { x: x + w / 2, y: y + w / 2, width: cs - 1 - w, height: cs - 1 - w, fill: "none",
-                                  stroke: INK, "stroke-width": w, opacity: 0 }));
-      }
-    }));
-    D.units.forEach((us, r) => {             // row: name + unit dots on the left; column: unit dots on top, name below
-      const yc = MY + r * cs + cs / 2 - 0.5, xc = MX + r * cs + cs / 2 - 0.5;
-      us.forEach((u, k) => {
-        el(M, "circle", { cx: MX - 7 - k * 6.5, cy: yc, r: 2.5, fill: ucol(u) });
-        el(M, "circle", { cx: xc, cy: MY - 7 - k * 6.5, r: 2.5, fill: ucol(u) });
-      });
-      const sty = { "text-anchor": "end", "font-size": 12, fill: r === a ? LES : MUTED, "font-weight": r === a ? 600 : 400 };
-      txt(M, MX - 42, yc + 4, D.tasks[r], sty);
-      txt(M, xc + 4, MY + MW + 6, D.tasks[r], Object.assign({ transform: `rotate(-90 ${xc + 4} ${MY + MW + 6})` }, sty));
+    const blocks = el(M, "g", { opacity: 0 });                  // family separators and diagonal blocks
+    famSpan.slice(1).forEach(({ b0 }) => {
+      line(blocks, MX + b0 * cs - 0.5, MY - 2, MX + b0 * cs - 0.5, MY + MW + 1, { stroke: MUTED, "stroke-width": 0.8 });
+      line(blocks, MX - 2, MY + b0 * cs - 0.5, MX + MW + 1, MY + b0 * cs - 0.5, { stroke: MUTED, "stroke-width": 0.8 });
     });
-    vtitle(M, MX - 140, MY + MW / 2, "neurons picked on task (row)");
-    txt(M, MX + MW / 2, MY + MW + 118, "tested task (column)", { "text-anchor": "middle", "font-size": 13 });
+    famSpan.forEach(({ b0, b1 }) => el(blocks, "rect", { x: MX + b0 * cs - 1, y: MY + b0 * cs - 1, width: (b1 - b0) * cs + 1,
+                                                         height: (b1 - b0) * cs + 1, fill: "none", stroke: INK, "stroke-width": 1.8 }));
+    D.tasks.forEach((name, r) => {                              // row names left, column names below
+      const yc = MY + r * cs + cs / 2 - 0.5, xc = MX + r * cs + cs / 2 - 0.5;
+      const sty = { "text-anchor": "end", "font-size": 11.5, fill: r === a ? LES : MUTED, "font-weight": r === a ? 600 : 400 };
+      txt(M, MX - 6, yc + 4, name, sty);
+      txt(M, xc + 4, MY + MW + 6, name, Object.assign({ transform: `rotate(-90 ${xc + 4} ${MY + MW + 6})` }, sty));
+    });
+    famSpan.forEach(({ name, b0, b1 }) => {                     // family brackets outside the names
+      const y0 = MY + b0 * cs + 1, y1 = MY + b1 * cs - 2, x0 = MX + b0 * cs + 1, x1 = MX + b1 * cs - 2;
+      el(M, "path", { d: `M ${MX - 98} ${y0} h -4 V ${y1} h 4`, fill: "none", stroke: GREY, "stroke-width": 1.2 });
+      txt(M, MX - 108, (y0 + y1) / 2 + 4, name, { "text-anchor": "end", "font-size": 12.5, fill: INK });
+      el(M, "path", { d: `M ${x0} ${MY + MW + 96} v 4 H ${x1} v -4`, fill: "none", stroke: GREY, "stroke-width": 1.2 });
+      txt(M, (x0 + x1) / 2, MY + MW + 116, name, { "text-anchor": "middle", "font-size": 12.5, fill: INK });
+    });
+    vtitle(M, MX - 190, MY + MW / 2, "neurons picked on task (row)");
+    txt(M, MX + MW / 2, MY + MW + 138, "tested task (column)", { "text-anchor": "middle", "font-size": 13 });
     const rowMark = el(M, "rect", { x: MX - 2, y: MY + a * cs - 2, width: MW + 3, height: cs + 3, fill: "none",
                                     stroke: LES, "stroke-width": 2, rx: 2 });
-    const CBX = MX + MW + 14;                                   // colour bar, shared by both matrices
+    const CBX = MX + MW + 14;                                   // colour bar
     const cbar = el(M, "g", { opacity: 0 });
     for (let k = 0; k < 40; k++) el(cbar, "rect", { x: CBX, y: MY + k * MW / 40, width: 10, height: MW / 40 + 0.5,
                                                     fill: heat(0.2 * k / 39) });
@@ -228,35 +221,22 @@
       txt(cbar, CBX + 17, y + 4, s, { "font-size": 12 });
     });
     vtitle(cbar, CBX + 62, MY + MW / 2, "accuracy change (% points)");
-    const KX = 1010;                                            // right of the matrix: unit legend, then the frame key
-    const UR = el(M, "g", { opacity: 0 });
-    txt(UR, KX, MY - 2, "functional units", { "font-size": 13, fill: INK, "font-weight": 600 });
-    D.unit_names.forEach((u, i) => {
-      el(UR, "circle", { cx: KX + 5, cy: MY + 17 + i * 19, r: 4.5, fill: ucol(u) });
-      txt(UR, KX + 16, MY + 21.5 + i * 19, UNAME[u], { "font-size": 13, fill: INK });
-    });
-    const dkey = el(M, "g", { opacity: 0 });
-    const KY = MY + 17 + 12 * 19 + 30;
-    txt(dkey, KX, KY, "units the two tasks share", { "font-size": 13, fill: INK, "font-weight": 600 });
-    cross(dkey, KX + 6.5, KY + 18, 3);
-    txt(dkey, KX + 22, KY + 22.5, "none", { "font-size": 13, fill: INK });
-    [[1, "1"], [2, "2"], [3, "3 or more"]].forEach(([w, s], i) => {
-      const y = KY + 37 + i * 20;
-      el(dkey, "rect", { x: KX + w / 2, y: y - 6.5 + w / 2, width: 13 - w, height: 13 - w, fill: "none",
-                         stroke: INK, "stroke-width": w });
-      txt(dkey, KX + 22, y + 4.5, s, { "font-size": 13, fill: INK });
+    const sum = el(M, "g", { opacity: 0 });                     // right: mean of all 20 groups
+    const SX = 1000;
+    txt(sum, SX, MY + 8, "all 20 groups, mean loss", { "font-size": 13.5, fill: INK, "font-weight": 600 });
+    [["own task", D.own, LOSS], ["rest of its family", D.same, LOSS], ["other families", D.other, INK],
+     ["random groups", D.rand, MUTED]].forEach(([k, v, c], i) => {
+      txt(sum, SX, MY + 42 + i * 46, k, { "font-size": 13 });
+      txt(sum, SX, MY + 62 + i * 46, `${pts(v)} pts`, { "font-size": 17, fill: c, "font-weight": 600 });
     });
 
     const CAP = [
-      `Pick: on one task (${task}), the 5% of E neurons with the highest task variance (top ${D.m} of ${D.n_e}). ` +
-      "No clustering.",
-      "Clamp: each picked neuron is held at its trial-averaged rate at every moment. The rest of the network still " +
-      "receives their average output, but no trial-to-trial information.",
-      `Test all 20 tasks with the group clamped. Each task is a mix of functional units (dots; ${task} = ` +
-      `${D.units[a].map(u => UNAME[u]).join(" + ")}). Accuracy on the own task drops (expected). Compare the ` +
-      "tasks that share a unit with those that share none.",
-      "Repeat for every task: a 20 × 20 matrix of accuracy changes. Frames: how many functional units the two tasks " +
-      "share; ×: none."];
+      `Pick: on one task (${task}), the 5% of E neurons with the highest task variance (top ${D.m} of ${D.n_e}).`,
+      "Clamp: each picked neuron is held at its trial-averaged rate. The network still receives its average output, " +
+      "but no trial-to-trial information.",
+      `Test all 20 tasks with the group clamped. ${task} drops; so does the rest of its family, and tasks of other ` +
+      "families lose too.",
+      "Repeat for every task: a 20 × 20 matrix. Damage is largest inside the family blocks, but not confined to them."];
 
     function draw(step, t) {
       cap.textContent = CAP[step];
@@ -308,10 +288,8 @@
       const markOn = step >= 3 ? (t < 3.2 ? 1 : 1 - ease((t - 3.2) / 0.6)) : 0;
       set(rowMark, { opacity: markOn });
       set(cbar, { opacity: step >= 3 ? ease((t - 1.0) / 0.5) : 0 });
-      set(UL, { opacity: step === 2 ? ease((t - 1.2) / 0.5) : step >= 3 ? 1 - ease(t / 0.5) : 0 });   // bottom legend: step 2
-      set(UR, { opacity: step >= 3 ? ease((t - 0.3) / 0.5) : 0 });                                     // right legend: step 3
-      dots.forEach(d => set(d, { opacity: step >= 3 ? ease((t - 3.0) / 0.5) : 0 }));
-      set(dkey, { opacity: step >= 3 ? ease((t - 3.0) / 0.5) : 0 });
+      set(blocks, { opacity: step >= 3 ? ease((t - 3.0) / 0.5) : 0 });
+      set(sum, { opacity: step >= 3 ? ease((t - 3.6) / 0.6) : 0 });
     }
 
     const section = root.closest("section");

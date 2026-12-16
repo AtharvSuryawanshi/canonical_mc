@@ -1,11 +1,11 @@
-// The k50 explainer (slide "The smallest group that breaks one computation"), on one real network: L1 front f63 seed 0
-// (assets/k50_data.js, build_figs.py k50, from results/scripts/lesion_components_k50.py). SVG + requestAnimationFrame,
+// The k50 explainer (slide "The smallest group that breaks one computation"), on one real network: front66 g3_35 seed 0
+// (assets/k50_data_f66.js; before 2026-12-16 L1 front f63 seed 0, assets/k50_data.js; build_figs.py k50, from results/scripts/lesion_components_k50.py). SVG + requestAnimationFrame,
 // no libraries. The step is the number of visible fragments ".k50-frag" (three spans):
 //   0  one computation (memory): the tasks that need it (orange) and the others (grey); network intact
 //   1  clamp the optimiser's neurons one more at a time: bars = share of each task's margin lost; two gauges = the two
-//      conditions; stops at k50 = 7
+//      conditions; stops at k50
 //   2  the same for decision: another task breaks first; not separable
-//   3  across the front: per computation, at how many of the 69 points it is separable, and the median k50
+//   3  across the front: per computation, at how many of the budgeted points (seed 0) it is separable, and the median k50
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const E = "var(--E)", I = "var(--I)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", AX = "var(--ax)";
@@ -137,13 +137,17 @@
       return { bar, t, f: s.sep / s.n };
     });
 
+    // decision (D.comps[1]): first k at which a task without decision loses > TOL, and that loss at the end of the sweep
+    const dc = D.comps[1], offLoss = a => Math.max(...a.map((v, b) => dc.with_.includes(b) ? -1 : D.acc0[b] - v));
+    const decFirst = dc.ks[Math.max(0, dc.acc.findIndex(a => offLoss(a) > TOL))];
+    const decEnd = Math.round(100 * offLoss(dc.acc[dc.acc.length - 1]));
     const CAP = [
       `A computation, e.g. memory, is needed by ${D.comps[0].n_with} of the 20 tasks (orange), not by the other ` +
       `${nT - D.comps[0].n_with} (grey). Lesion = clamp a neuron's rate to its trial average.`,
       "Clamp neurons in the order an optimiser ranks them, one more each time, until the memory tasks lose half their " +
       `margin while no other task loses more than 5 points: here after ${D.comps[0].k50} of ${nA} neurons.`,
-      "Decision: after 3 neurons another task already loses more than 5 points. When the decision tasks have lost half, " +
-      "the others have lost 40 points. No group passes: decision has no neurons of its own.",
+      `Decision: after ${decFirst} neurons another task already loses more than 5 points. When the decision tasks have ` +
+      `lost half, the others have lost ${decEnd} points. No group passes: decision has no neurons of its own.`,
       "Memory has its own small group at almost every front point (anti's count does not repeat across seeds); " +
       "decision, context, modality and integration at none."];
 

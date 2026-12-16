@@ -1,4 +1,4 @@
-// Like-to-like connectivity, one click per step (slide "Like-to-like connectivity"), on one real network
+// Task-profile similarity of connected pairs, one click per step (slide "Do connected neurons share task profiles?"), on one real network
 // (assets/l2l_data.js, build_figs.py l2l). SVG + requestAnimationFrame, no libraries. The step is the number of
 // visible reveal.js fragments ".l2l-frag" on the slide (three empty spans in slides.qmd), so arrow keys / clicks
 // step forward and back.
@@ -10,7 +10,7 @@
   const NS = "http://www.w3.org/2000/svg";
   const E = "var(--E)", NEUTRAL = "var(--caption)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", LINE = "var(--line2)";
   const FONT = 'Cambria, "Cambria Math", Georgia, serif';
-  const SWEEP = 8.5, AREA = 9;   // step 4: sweep duration, start of the AUC area (s)
+  const SWEEP = 3, AREA = 3.3;  // step 4: sweep duration, start of the AUC area (s)
 
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const ease = t => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
@@ -172,7 +172,7 @@
       if (step === 4) {
         const n = Math.round(clamp(t / SWEEP, 0, 1) * (D.th.length - 1)), x = X(D.th[n]);
         const sweeping = t < AREA;
-        thr.setAttribute("opacity", sweeping ? 1 : 1 - ease(t - AREA));
+        thr.setAttribute("opacity", sweeping ? 1 : 1 - ease((t - AREA) / 0.5));
         thrLine.setAttribute("x1", x); thrLine.setAttribute("x2", x);
         shade.setAttribute("x", x); shade.setAttribute("width", bx1 - x); shade.setAttribute("opacity", sweeping ? 0.07 : 0);
         fracC.textContent = sweeping ? `connected above: ${Math.round(100 * D.tpr[n])}%` : "";
@@ -185,9 +185,9 @@
         let ad = `M ${RX(0)} ${RY(0)}`;
         D.fpr.forEach((f, k) => { ad += ` L ${RX(f).toFixed(1)} ${RY(D.tpr[k]).toFixed(1)}`; });
         area.setAttribute("d", ad + ` L ${RX(1)} ${RY(0)} Z`);
-        area.setAttribute("opacity", 0.2 * ease((t - AREA) / 1.2));
+        area.setAttribute("opacity", 0.2 * ease((t - AREA) / 0.5));
         aucTxt.textContent = `AUC = ${D.auc.toFixed(2)}`;
-        aucTxt.setAttribute("opacity", ease((t - AREA) / 1.2 - 0.3));
+        aucTxt.setAttribute("opacity", ease((t - AREA) / 0.5 - 0.3));
       } else {
         thr.setAttribute("opacity", 0); shade.setAttribute("opacity", 0);
         fracC.textContent = ""; fracU.textContent = "";

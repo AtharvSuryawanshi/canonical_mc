@@ -12,7 +12,16 @@ Second figure (slide 21): the same with connected = the top 1% strongest synapse
                                           l2l_top1_front_map_front.svg
 
 CMC_FRONT=l1 (front_map_style): the L1 front, cache results/cache/front_all_l1, figures NAME_l1.svg instead of NAME_front.svg.
+
+    CMC_FRONT=f66 python l2l_front_map.py --panels
+                                          one small map per connection type, styled as triads_front_map.py's panels
+                                          (main slide "Like-to-like connectivity across the front" since 2026-12-16;
+                                          headers in HTML): l2l_front_<type>[_y]_f66 (_y: with the C_syn arrow) and
+                                          the shared colour bar l2l_front_cbar_f66; reads the cache only.
+                                          CMC_THEME=dark for the _dark twins
 """
+import sys
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -23,7 +32,7 @@ from talk_style import REPO, cost_arrows, save
 
 TYPES = [("EE", "E", "E"), ("EI", "E", "I"), ("IE", "I", "E"), ("II", "I", "I")]
 NORM = TwoSlopeNorm(vmin=0.4, vcenter=0.5, vmax=0.85)     # 0.5 = no relation; purple like-to-like, orange unlike
-MIN_NETS = {"l2": 3, "l1": 2}[FRONT]                     # top-x% maps: valid networks a point needs (majority of 5 / 3)
+MIN_NETS = {"l2": 3, "l1": 2, "f66": 3}[FRONT]           # top-x% maps: valid networks a point needs (majority of 5 / 3)
 
 
 def main(tag=None):
@@ -53,6 +62,36 @@ def main(tag=None):
     save(fig, "l2l_front_map" if tag is None else f"l2l_top{tag}_front_map", run=RUN)
 
 
+def panels():
+    """One small map per connection type (main slide since 2026-12-16), same size and style as triads_front_map.py's
+    panels so the slide reuses the .trimap CSS; E->E also with the C_syn arrow (_y, first panel of the row)."""
+    from matplotlib.cm import ScalarMappable
+    from triads_front_map import PANEL
+    p = pd.read_csv(CACHE / "metrics_points.csv").copy()
+    p["x"], p["y"] = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
+    for i, (t, a, b) in enumerate(TYPES):
+        for ylab in ((False, True) if i == 0 else (False,)):
+            fig = plt.figure(figsize=(PANEL + 0.9, PANEL + 0.7))
+            ax = fig.add_axes([0.6 / (PANEL + 0.9), 0.55 / (PANEL + 0.7), PANEL / (PANEL + 0.9), PANEL / (PANEL + 0.7)])
+            front_panel(ax, p.x, p.y, p[f"auc_{t}"], "PuOr", NORM, s=30, xlim=XLIM, ylim=YLIM,
+                        levels=np.linspace(0.4, 0.85, 19))
+            ax.set_xlim(*XLIM)
+            ax.set_ylim(*YLIM)
+            for sp in ("top", "right"):
+                ax.spines[sp].set_visible(False)
+            cost_arrows(ax, scale=0.85, y=ylab, short=True)
+            save(fig, f"l2l_front_{t}{'_y' if ylab else ''}", run=RUN)
+    fig = plt.figure(figsize=(0.95, PANEL + 0.7))                   # shared colour bar, as triads_front_cbar
+    cax = fig.add_axes([0.1, 0.55 / (PANEL + 0.7), 0.14, PANEL / (PANEL + 0.7)])
+    cb = fig.colorbar(ScalarMappable(norm=NORM, cmap="PuOr"), cax=cax, ticks=[0.4, 0.5, 0.6, 0.7, 0.8])
+    cb.ax.set_yticklabels(["0.4", "0.5 = no relation", "0.6", "0.7", "0.8"], fontsize=11)
+    cb.outline.set_visible(False)
+    save(fig, "l2l_front_cbar", run=RUN)
+
+
 if __name__ == "__main__":
-    main()
-    main("1")
+    if "--panels" in sys.argv:
+        panels()
+    else:
+        main()
+        main("1")

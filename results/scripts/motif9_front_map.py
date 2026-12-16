@@ -20,6 +20,10 @@ CMC_FRONT=l1 (front_map_style): the L1 front, cache results/cache/front_all_l1, 
                                           weighted row only, large: motif9d_front_map_{2n,3n_inh,3n_e}_w (main slides
                                           since 2026-12-11), plus motif9d_front_map_all (every motif, counted and
                                           weighted, appendix)
+    CMC_FRONT=f66 python motif9_front_map.py --degree --panels
+                                          one small weighted map per 2-neuron / inhibitory motif, styled as
+                                          triads_front_map.py: motif9d_front_w_<key>[_y]_f66 (main slide "pairs and
+                                          inhibition" since 2026-12-16); CMC_THEME=dark for the _dark twins
     With --degree and results/cache/front_all_l1/triads_dense.csv (triads_dense.py), the 3n_e figures also show the
     dense E triads 210 (5 synapses) and 300 (fully connected), same null, same MIN_N rule.
 """
@@ -200,8 +204,36 @@ def all_figure(p):
     save(fig, f"{'motif9d' if DEGREE else 'motif9'}_front_map_all", run=RUN)
 
 
+PANEL_ROWS = (("ee_recip", "ii_recip", "ei_recip"),                            # slide row 1: 2 neurons
+              ("lateral", "ffi", "disinh", "loop_inh", "shared_inh"))         # slide row 2: 3 neurons, with inhibition
+
+
+def panels(p):
+    """One small weighted map per motif, same size and style as triads_front_map.py's panels (main slide "Motifs across
+    the front: pairs and inhibition" since 2026-12-16; glyph headers in HTML from motif_glyphs.js, shared colour bar
+    assets/triads_front_cbar_<run>.svg): motif9d_front_w_<key>[_y]; _y: the C_syn arrow (first panel of a row)."""
+    from triads_front_map import PANEL
+    for row in PANEL_ROWS:
+        for i, k in enumerate(row):
+            for ylab in ((False, True) if i == 0 else (False,)):
+                fig = plt.figure(figsize=(PANEL + 0.9, PANEL + 0.7))
+                ax = fig.add_axes([0.6 / (PANEL + 0.9), 0.55 / (PANEL + 0.7), PANEL / (PANEL + 0.9),
+                                   PANEL / (PANEL + 0.7)])
+                front_panel(ax, p.x, p.y, p[f"weighted_{k}"], "PuOr", NORM, ok=p[f"n_{k}"] >= MIN_N, s=30,
+                            xlim=XLIM, ylim=YLIM, levels=np.linspace(-1, 1, 21))
+                ax.set_xlim(*XLIM)
+                ax.set_ylim(*YLIM)
+                for sp in ("top", "right"):
+                    ax.spines[sp].set_visible(False)
+                cost_arrows(ax, scale=0.85, y=ylab, short=True)
+                save(fig, f"motif9d_front_w_{k}{'_y' if ylab else ''}", run=RUN)
+
+
 def main():
     p = points()
+    if "--panels" in sys.argv:                              # with --degree: per-motif panels (main slide)
+        panels(p)
+        return
     if "--weighted" in sys.argv:                            # weighted-only variants (main slides) + the all-motif figure
         for name, keys in GROUPS.items():
             weighted_figure(p, keys, name)

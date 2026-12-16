@@ -6,7 +6,7 @@ Every active neuron was mean-clamped ALONE (rate held at the trial-mean time cou
 lesion_fingerprint_front_map.py):
     d[j, t] = max(0, acc0.mean over eval seeds [t] - acc[j, t])
 A neuron's damage = sum over the 20 tasks. Per network: median over its active E (I) neurons, and the sum over them
-("summed damage"). Per front point: mean over the 3 seeds.
+("summed damage"). Per front point: mean over its seeds (3; front66: 5, the unconstrained network 3).
 
 Left: the fingerprints themselves (tasks x active neurons, sorted by damage), control and f10 (both budgets tight),
 seed 0, one colour scale, one column per neuron in both networks (so width = number of active neurons).
@@ -14,6 +14,7 @@ Right top: per-neuron damage vs synaptic cost, E and I (I hollow where a point h
 Right bottom: share of the summed single-neuron damage carried by I.
 
     CMC_FRONT=l1 python lesion_fingerprint_redundancy.py   (from results/scripts) -> presentation/html/assets/lesion_fp_redundancy.svg
+    CMC_FRONT=f66 python lesion_fingerprint_redundancy.py  -> lesion_fp_redundancy_f66.svg (example g4_06 instead of f10)
 """
 import numpy as np
 import pandas as pd
@@ -21,13 +22,16 @@ import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from scipy.stats import spearmanr
 
-from front_map_style import CACHE
+from front_map_style import CACHE, FRONT
 from talk_style import E_COL, I_COL, save
 from cmc.task import rule_name
 
 CLIP = 10.0                       # % points, top of the heatmap colour scale
 MIN_ACTIVE = 5
-EXAMPLES = (("control", "control"), ("f10", "both budgets tight (f10)"))
+# example networks, seed 0: (run, point, label). front66 (CMC_FRONT=f66, since 2026-12-16): g4_06, the point closest to
+# f10 in both budgets (rate 0.024 vs 0.016, synaptic 0.0028 vs 0.0028; seed 0 does every task, 97 active neurons)
+TIGHT = {"l1": ("l1front", "f10"), "f66": ("front66", "g4_06")}[FRONT]
+EXAMPLES = (("l1front", "control", "control"), (*TIGHT, f"both budgets tight ({TIGHT[1]})"))
 
 
 def load(f):
@@ -66,8 +70,8 @@ def main():
 
     # ---- left: fingerprints, tasks x neurons, one column per neuron in both networks
     nets = []
-    for pt, _ in EXAMPLES:
-        D, isE, tasks = load(CACHE / "l1front" / f"{pt}_s0_fingerprint.npz")
+    for run, pt, _ in EXAMPLES:
+        D, isE, tasks = load(CACHE / run / f"{pt}_s0_fingerprint.npz")
         blocks = []
         for m in (isE, ~isE):
             B = D[m]
@@ -75,7 +79,7 @@ def main():
         nets.append((blocks, tasks))
     width = max(sum(b.shape[1] for b in bl) for bl, _ in nets)
     sub = gs[:, 0].subgridspec(2, 1, hspace=0.32)
-    for k, ((blocks, tasks), (pt, label)) in enumerate(zip(nets, EXAMPLES)):
+    for k, ((blocks, tasks), (_, pt, label)) in enumerate(zip(nets, EXAMPLES)):
         ax = fig.add_subplot(sub[k])
         gap = 3
         x0 = 0
@@ -150,9 +154,9 @@ def main():
     for col in ("med_E", "sum_E", "med_I", "sum_I", "shareI", "n_E"):
         print(f"{col:7s} Spearman log syn {spearmanr(f[col], f.y)[0]:+.2f}, log rate {spearmanr(f[col], f.x)[0]:+.2f}")
     print(f"I hollow (< {MIN_ACTIVE} active I): {(~okI).sum()} points")
-    s10 = q[q.point == "f10"].iloc[0]
-    print(f"f10: n_E {s10.n_E:.0f} med_E {s10.med_E:.2f} n_I {s10.n_I:.0f} med_I {s10.med_I:.2f} share I {100 * s10.shareI:.0f}%")
-    save(fig, "lesion_fp_redundancy")
+    s10 = q[q.point == TIGHT[1]].iloc[0]
+    print(f"{TIGHT[1]}: n_E {s10.n_E:.0f} med_E {s10.med_E:.2f} n_I {s10.n_I:.0f} med_I {s10.med_I:.2f} share I {100 * s10.shareI:.0f}%")
+    save(fig, "lesion_fp_redundancy", run="f66" if FRONT == "f66" else None)
 
 
 if __name__ == "__main__":

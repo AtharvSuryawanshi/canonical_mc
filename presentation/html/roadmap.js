@@ -1,7 +1,8 @@
 // Roadmap (section index) slides and the Driscoll 2024 sketch. Pictorial line-art icons, drawn as inline SVG with
 // theme variables only (style.css), so light and dark mode need no second set of files.
-//   <div class="roadmap"> on a slide "## {.roadmap-slide .rm-N}": four columns, column N is current. Columns before N
-//   are done, after N sit behind a veil (style.css); the veil over column N fades out when the slide is shown.
+//   <div class="roadmap"> on a slide "## {.roadmap-slide .rm-N}": four columns of tiles, column N is current. Columns
+//   before N are done, after N sit behind a veil (style.css); the veil over column N fades out when the slide is shown.
+//   Curves (EDGES) link each tile to the earlier ones it builds on; curves into column N are drawn in the accent.
 //   <div class="rm-sketch" data-sketch="driscoll">: larger PCA sketch for the Driscoll et al. 2024 slide.
 (function () {
   const K = "var(--caption)", MU = "var(--muted)", E = "var(--E)", I = "var(--I)", FR = "var(--front)",
@@ -129,8 +130,8 @@
       path("M32 39 L38 51 L26 51 Z", K, 2, tint("var(--caption)", 20)), line(20, 52, 44, 52, K, 2),
       tri(15, 31.6, 7), dot(49, 31, 6.4, I),
     ],
-    // fire together, wire together: two connected neurons, matching activity
-    hebb: () => {
+    // wired neurons co-fire: two connected neurons, matching activity
+    cofire: () => {
       const tr = y => `M25 ${y} L29 ${y} C32 ${y} 33 ${y - 10} 36 ${y - 10} C39 ${y - 10} 39 ${y} 42 ${y} L46 ${y} C48.5 ${y} 49.5 ${y - 7} 51.5 ${y - 7} C53.5 ${y - 7} 54.5 ${y} 57 ${y} L60 ${y}`;
       return [
         line(36, 10, 36, 52, LN, 1.3, 'stroke-dasharray="2 2.5"'), line(51.5, 15, 51.5, 52, LN, 1.3, 'stroke-dasharray="2 2.5"'),
@@ -152,7 +153,7 @@
       return [...h.map((v, i) => `<rect x="${8 + i * 7}" y="${54 - v}" width="5" height="${v}" rx="1.2" fill="var(${c[i]})"/>`),
               line(5, 54.5, 59, 54.5, K, 1.8)];
     },
-    // like-to-like: neurons with the same preference connect
+    // shared task profiles: connected neurons are engaged by the same tasks
     l2l: () => [
       line(14, 16, 31, 11, DM, 2.4), line(14, 16, 21, 32, DM, 2.4), line(31, 11, 21, 32, DM, 2.4),
       line(44, 33, 52, 51, MEM, 2.4), line(44, 33, 33, 50, MEM, 2.4), line(52, 51, 33, 50, MEM, 2.4),
@@ -193,29 +194,98 @@
       ["rates", "Firing rates"], ["syn", "Synapses"], ["hist", "Histograms"],
       ["ei", "<span class='E'>E</span> vs <span class='I'>I</span>"]] },
     { head: "Complex properties", items: [
-      ["hebb", "Fire together, wire together"], ["motif", "Motifs"], ["tv", "Task variance"], ["l2l", "Like-to-like"],
+      ["cofire", "Wired neurons co&#8209;fire"], ["motif", "Motifs"], ["tv", "Task variance"], ["l2l", "Shared task profiles"],
       ["groups", "Groups"], ["lesion", "Lesions & PCA"]] },
   ];
-  const ARROW = `<svg viewBox="0 0 30 12" width="30" height="12"><path d="M1 6 H28 M23 1.5 L28.5 6 L23 10.5" fill="none" stroke="var(--faint)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const CHECK = `<svg class="rm-check" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  // which earlier item each later item builds on. kind: "x" next column (right edge -> left edge), "v" straight down
+  // to the next tile of the same column, "r" arc on the column's right side (a = port offsets, b = bulge),
+  // "lane" along the bottom of the columns (bottom edge -> bottom edge).
+  const EDGES = [
+    ["yang", "net"], ["song", "net"], ["fakhar", "budgets"], ["fakhar", "nsga"], ["driscoll", "lesion", "lane"],
+    ["net", "rates"], ["net", "syn"], ["nsga", "seeds", "v"],
+    ["rates", "cofire"], ["rates", "tv"], ["syn", "cofire"], ["syn", "motif"], ["syn", "l2l"],
+    ["ei", "motif"],
+    ["tv", "l2l", "r", [7, 0], 20], ["tv", "groups", "r", [-7, -7], 40], ["groups", "lesion", "r", [7, 0], 20],
+  ];
 
   function buildRoadmap(root) {
     const sec = root.closest("section");
     const m = sec && sec.className.match(/\brm-(\d)\b/);
     const cur = m ? +m[1] : 1;
-    let h = `<div class="rm-kicker">Outline</div><div class="rm-grid">`;
+    let h = `<div class="rm-kicker">Outline</div><div class="rm-grid"><svg class="rm-links" aria-hidden="true"></svg><svg class="rm-links rm-links-todo" aria-hidden="true"></svg>`;
     COLS.forEach((c, i) => {
       const st = i + 1 < cur ? "done" : i + 1 === cur ? "cur" : "todo";
-      h += `<div class="rm-col ${st}" style="grid-column:${2 * i + 1}"><div class="rm-head">${c.head}</div><div class="rm-items">`;
+      h += `<div class="rm-col ${st}${c.items.length > 4 ? " dense" : ""}" style="grid-column:${i + 1}"><div class="rm-head">${c.head}</div><div class="rm-items">`;
       c.items.forEach(([ic, lab, sub]) => {
-        h += `<div class="rm-item">${svgIcon(ic)}<div class="rm-lab">${lab}${sub ? `<span class="rm-sub">${sub}</span>` : ""}</div></div>`;
+        h += `<div class="rm-item" data-k="${ic}" data-col="${i}">${svgIcon(ic)}<div class="rm-lab">${lab}${sub ? `<span class="rm-sub">${sub}</span>` : ""}</div></div>`;
       });
       h += `</div></div>`;
-      if (i < 3) h += `<div class="rm-arrow" style="grid-column:${2 * i + 2}">${ARROW}</div>`;
-      h += `<div class="rm-seg ${st}" style="grid-column:${2 * i + 1}"><span class="rm-line"></span>${st === "done" ? CHECK : ""}</div>`;
+      h += `<div class="rm-seg ${st}" style="grid-column:${i + 1}"><span class="rm-line"></span>${st === "done" ? CHECK : ""}</div>`;
     });
     root.innerHTML = h + `</div>`;
+    root.dataset.cur = cur;
   }
+
+  // ---------------------------------------------------------------- dependency curves, from the tiles' layout
+  // Layout offsets (offsetLeft/Top up to the grid) are in slide pixels whatever Reveal's scale or transition does.
+  function box(el, grid) {
+    let x = 0, y = 0, e = el;
+    while (e && e !== grid) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+    return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight, cy: y + el.offsetHeight / 2 };
+  }
+  function arrowHead(x, y, dx, dy, s) {                         // filled head, tip at (x, y), pointing along (dx, dy)
+    const L = 6.5 * s, W = 3.4 * s, px = -dy, py = dx;
+    return `M${f(x)} ${f(y)} L${f(x - dx * L + px * W)} ${f(y - dy * L + py * W)} L${f(x - dx * L - px * W)} ${f(y - dy * L - py * W)} Z`;
+  }
+  function drawLinks(root) {
+    const grid = root.querySelector(".rm-grid"), svgs = root.querySelectorAll(".rm-links"), svg = svgs[0];
+    if (!grid || !svg || !grid.offsetWidth) return;              // slide not laid out (display: none)
+    const W = grid.offsetWidth, H = grid.offsetHeight, cur = +root.dataset.cur - 1;
+    const sig = [W, H, ...[...grid.querySelectorAll(".rm-item")].map(t => t.offsetTop + "," + t.offsetHeight)].join(";");
+    if (svg.dataset.sig === sig) return;
+    svg.dataset.sig = sig;
+    svgs.forEach(v => { v.setAttribute("viewBox", `0 0 ${W} ${H}`); v.setAttribute("width", W); v.setAttribute("height", H); });
+    const T = {}, C = {};
+    grid.querySelectorAll(".rm-item").forEach(t => { T[t.dataset.k] = box(t, grid); C[t.dataset.k] = +t.dataset.col; });
+    const icx = k => T[k].l + (C[k] === 3 ? 33 : 41);           // x of the tile's icon centre (style.css paddings)
+    // ports for "x" edges: spread along the tile edge, ordered by the other end's height so curves don't cross there
+    const ports = {};
+    EDGES.forEach((e, i) => { if (!e[2]) { (ports[e[0] + ">"] ||= []).push([T[e[1]].cy, i]); (ports[e[1] + "<"] ||= []).push([T[e[0]].cy, i]); } });
+    const off = {};
+    Object.entries(ports).forEach(([key, arr]) => {
+      arr.sort((a, b) => a[0] - b[0]);
+      const step = Math.min(10, (T[key.slice(0, -1)].b - T[key.slice(0, -1)].t) * 0.5 / Math.max(1, arr.length - 1));
+      arr.forEach(([, i], j) => { off[key + i] = (j - (arr.length - 1) / 2) * step; });
+    });
+    const out = { lo: [], hi: [], todo: [] };
+    EDGES.forEach(([a, b, kind, pa, bulge], i) => {
+      const A = T[a], B = T[b], hot = C[b] === cur, s = hot ? 1.15 : 1;
+      let d, hd;
+      if (!kind) {
+        const x0 = A.r, y0 = A.cy + off[a + ">" + i], x1 = B.l - 0.5, y1 = B.cy + off[b + "<" + i], ex = x1 - 6 * s, k = (ex - x0) * 0.5;
+        d = `M${f(x0)} ${f(y0)} C${f(x0 + k)} ${f(y0)} ${f(ex - k)} ${f(y1)} ${f(ex)} ${f(y1)}`;
+        hd = arrowHead(x1, y1, 1, 0, s);
+      } else if (kind === "v") {
+        const x = icx(a), y0 = A.b, y1 = B.t - 0.5;
+        d = `M${f(x)} ${f(y0)} L${f(x)} ${f(y1 - 6 * s)}`;
+        hd = arrowHead(x, y1, 0, 1, s);
+      } else if (kind === "r") {
+        const x0 = A.r, y0 = A.cy + pa[0], x1 = B.r + 0.5, y1 = B.cy + pa[1], ex = x1 + 6 * s;
+        d = `M${f(x0)} ${f(y0)} C${f(x0 + bulge)} ${f(y0)} ${f(ex + bulge)} ${f(y1)} ${f(ex)} ${f(y1)}`;
+        hd = arrowHead(x1, y1, -1, 0, s);
+      } else {                                                     // lane under the bottom tiles
+        const x0 = A.r - 30, y0 = A.b, x1 = B.l + 30, y1 = B.b + 0.5, yl = Math.max(A.b, B.b) + 11, r = 9;
+        d = `M${f(x0)} ${f(y0)} L${f(x0)} ${f(yl - r)} Q${f(x0)} ${f(yl)} ${f(x0 + r)} ${f(yl)} L${f(x1 - r)} ${f(yl)} Q${f(x1)} ${f(yl)} ${f(x1)} ${f(yl - r)} L${f(x1)} ${f(y1 + 6 * s)}`;
+        hd = arrowHead(x1, y1, 0, -1, s);
+      }
+      out[C[b] > cur ? "todo" : hot ? "hi" : "lo"].push(`<path class="rm-link" d="${d}"/><path class="rm-head-ar" d="${hd}"/>`);
+    });
+    svg.innerHTML = `<g class="lo">${out.lo.join("")}</g><g class="hi">${out.hi.join("")}</g>`;
+    svgs[1].innerHTML = `<g class="lo">${out.todo.join("")}</g>`;     // curves into veiled columns: above the veils, faded like them
+  }
+  const drawAll = () => document.querySelectorAll(".roadmap").forEach(drawLinks);
 
   // ---------------------------------------------------------------- Driscoll et al. 2024: own PCA sketch
   function driscoll() {
@@ -250,6 +320,17 @@
   function init() {
     document.querySelectorAll(".roadmap").forEach(buildRoadmap);
     document.querySelectorAll(".rm-sketch[data-sketch='driscoll']").forEach(r => { r.innerHTML = driscoll(); });
+    // redraw whenever a roadmap slide may have been laid out anew: every slide change (neighbours are displayed too),
+    // resize, fonts, Reveal ready; drawLinks skips hidden slides and unchanged layouts
+    const hook = () => {
+      if (!window.Reveal || !Reveal.on) return setTimeout(hook, 100);
+      ["ready", "slidechanged", "resize", "slidetransitionend"].forEach(ev => Reveal.on(ev, () => requestAnimationFrame(drawAll)));
+      if (Reveal.isReady && Reveal.isReady()) drawAll();
+    };
+    hook();
+    window.addEventListener("resize", () => requestAnimationFrame(drawAll));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+    window.addEventListener("load", drawAll);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

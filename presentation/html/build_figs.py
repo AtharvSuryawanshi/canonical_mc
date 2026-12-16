@@ -119,7 +119,49 @@ NSGA_RUN = {"l1": "runs/moo/dale_all_nsga3_budget_p48g6_150k_fanin_yang_ratel1",
 # L1: front point f26 (median rate cost, synaptic cost below the median, 1.9% of synapses kept, E->E AUC 0.64, min
 # task accuracy 0.90, 40 of 52 I active), the analogue of the L2 "both constraints" example; units 199 (Ctx DM 1 only,
 # silent in Ctx DM 2) and 136 (8 of 20 tasks, clearly active in both Ctx DM tasks), picked as the L2 ones were.
-EXAMPLE = {"l1": ("l1front", "f26", 0, (199, 136)), "l2": ("front", "both", 0, (74, 47))}[FRONT]
+# front66 (since 2026-12-16): g5_31 seed 0, the closest analogue of f26 (median rate cost, synaptic cost below the median,
+# 2.1% of synapses kept, E->E AUC 0.65, min task accuracy 0.93, 41 of 52 I active); units 192 (Ctx DM 1 only, silent in
+# Ctx DM 2) and 202 (broad: 14 of 20 tasks above 10% of its max, active in both Ctx DM tasks), picked as 199 / 136.
+# front of the analysis slides (hover-a-point data, k50, lesion explainer, examples): "f66" (since 2026-12-16: front66,
+# Filippo's L1 search, its 66 front points x 5 seeds + the unconstrained network; files NAME_f66.js) or "l1" (before: the
+# 3-seed L1 front, 70 points; files NAME.js). Environment variable CMC_FRONT overrides it (CMC_FRONT=l1: the old files).
+import os  # noqa: E402
+ANALYSIS = os.environ.get("CMC_FRONT", "f66")
+EXAMPLE = {"f66": ("front66", "g5_31", 0, (192, 202)), "l1": ("l1front", "f26", 0, (199, 136)),
+           "l2": ("front", "both", 0, (74, 47))}["l2" if FRONT == "l2" else ANALYSIS]
+CACHES = {"l2": "results/cache/front_all", "l1": "results/cache/front_all_l1", "f66": "results/cache/front_all_f66"}
+AXES = {"l2": dict(xl=[-3.25, 0.1], yl=[-2.75, -1.2], xt=[-3, -2, -1, 0]),          # as front_map_style
+        "l1": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5]),
+        "f66": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5])}
+
+
+def front_field(x, y, v):
+    """Interpolated colour field behind a hover map, the same as the static front maps (front_map_style.front_panel):
+    thin-plate RBF (smoothing on the standardized values) through the points with a finite value (5-seed means, the
+    unconstrained point included like any other), on the N_GRID x N_GRID grid over the map axes (AXES[ANALYSIS]), blank
+    (None) outside the points' convex hull. Returns {xs: [lo, hi, n], ys: [lo, hi, n], v: row-major values (rows = ys
+    from lo to hi) in thousandths, None = blank}."""
+    from scipy.interpolate import RBFInterpolator
+    from scipy.spatial import Delaunay, cKDTree
+    from front_map_style import MAX_GAP, N_GRID, SMOOTHING
+    x, y, v = (np.asarray(a, float) for a in (x, y, v))
+    ok = np.isfinite(v)
+    P = np.c_[x[ok], y[ok]]
+    (lo_x, hi_x), (lo_y, hi_y) = AXES[ANALYSIS]["xl"], AXES[ANALYSIS]["yl"]
+    xx, yy = np.meshgrid(np.linspace(lo_x, hi_x, N_GRID), np.linspace(lo_y, hi_y, N_GRID))
+    G = np.c_[xx.ravel(), yy.ravel()]
+    mu, sd = v[ok].mean(), v[ok].std() or 1.0
+    zz = RBFInterpolator(P, (v[ok] - mu) / sd, kernel="thin_plate_spline", smoothing=SMOOTHING)(G) * sd + mu
+    out = Delaunay(P).find_simplex(G) < 0
+    if MAX_GAP is not None:
+        out |= cKDTree(P).query(G)[0] > MAX_GAP
+    return dict(xs=[lo_x, hi_x, N_GRID], ys=[lo_y, hi_y, N_GRID],
+                v=[None if o else int(round(1000 * z)) for z, o in zip(zz, out)])
+
+
+def js_name(name):
+    """Output file of the analysis data: NAME_f66.js for front66, NAME.js otherwise (the old l1 / l2 files)."""
+    return name.replace(".js", "_f66.js") if ANALYSIS == "f66" else name
 
 
 def nsga_data():
@@ -232,9 +274,9 @@ def l2l_data(run=None, point=None, seed=None):
         th=[round(v, 3) for v in th], tpr=[round(float((r[c] >= t).mean()), 4) for t in th],
         fpr=[round(float((r[~c] >= t).mean()), 4) for t in th], auc=round(float(auc(r, c)), 2),
         n_conn=int(c.sum()), n_unconn=int((~c).sum()), n_e=len(E), label=f"{LABEL.get(point, point)}, seed {seed}")
-    (OUT / "l2l_data.js").write_text("window.L2L_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
-                                     encoding="utf-8")
-    print("->", OUT / "l2l_data.js", f"AUC {out['auc']}, {out['n_conn']} connected / {out['n_unconn']} unconnected "
+    (OUT / js_name("l2l_data.js")).write_text("window.L2L_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
+                                              encoding="utf-8")
+    print("->", OUT / js_name("l2l_data.js"), f"AUC {out['auc']}, {out['n_conn']} connected / {out['n_unconn']} unconnected "
           f"E->E pairs, examples r = {out['pairs'][0]['r']}, {out['pairs'][1]['r']}")
 
 
@@ -362,13 +404,13 @@ def tv_data(run=None, point=None, seed=None, units=None, task_a="contextdm1", ta
             trials=[dict(ring1=q(ring(0, b) / rmax), ring2=q(ring(1, b) / rmax), target=round(float(trial.y_loc[-1, b]), 3),
                          rate=[q(r[b, :, j] / max(top[j], 1e-9)) for j in range(2)],
                          resp=[round(float(resp[b, j] / max(top[j], 1e-9)), 4) for j in range(2)]) for b in pick]))
-    (OUT / "tv_data.js").write_text("window.TV_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
-                                    encoding="utf-8")
-    print("->", OUT / "tv_data.js", f"{(OUT / 'tv_data.js').stat().st_size / 1e3:.0f} kB;",
+    (OUT / js_name("tv_data.js")).write_text("window.TV_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
+                                             encoding="utf-8")
+    print("->", OUT / js_name("tv_data.js"), f"{(OUT / js_name('tv_data.js')).stat().st_size / 1e3:.0f} kB;",
           {d["name"]: [t["resp"] for t in d["trials"]] for d in out["demo"]})
 
 
-def lesion_data(front="l1", point="f42", seed=1, task="dmsgo", eval_seed=1, batch=64, n_show=6, n_neur=3):
+def lesion_data(front=None, point=None, seed=None, task="dmsgo", eval_seed=1, batch=64, n_show=6, n_neur=3):
     """Lesion explainer (slide "Lesions: ...", lesion_anim.js), one real network. front "l1": a network of the L1 front
     (default f42 seed 1: median rate and synaptic cost of the front, typical unit AUC), matrices from front_all.py part
     lesion (results/cache/front_all_l1/l1front/<point>_s<seed>_lesion.json, les_E10_D / les_E10_R), groups rebuilt as
@@ -387,16 +429,23 @@ def lesion_data(front="l1", point="f42", seed=1, task="dmsgo", eval_seed=1, batc
     from cmc.train_cog import eval_config_from, load_checkpoint, trial_to_tensors
     from lesion_components import COMPONENTS, UNITS, scores, shared
     from lesion_taskgroups import FAMILY, family_scores, path
-    if front == "l1":
-        ckpt = REPO / "runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed" / point / f"seed_{seed:02d}.pt"
+    # front66 (default since 2026-12-16): g2_21 seed 4, the analogue of f42 seed 1 (the point nearest the median rate
+    # and synaptic cost of the front, every seed feasible; seed 4 has the median unit AUC of the front, 0.70)
+    front = front or ("l2" if FRONT == "l2" else ANALYSIS)
+    point = point or {"l1": "f42", "f66": "g2_21", "l2": "firing"}[front]
+    seed = {"l1": 1, "f66": 4, "l2": 0}[front] if seed is None else seed
+    if front in ("l1", "f66"):
+        run = {"l1": ("l1front", "runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed"),
+               "f66": ("front66", "runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4")}[front]
+        ckpt = REPO / run[1] / point / f"seed_{seed:02d}.pt"
         with contextlib.redirect_stdout(io.StringIO()):
             model, config, ck = load_checkpoint(ckpt)
         tasks = list(ck["active_tasks"])
-        L = json.loads((REPO / f"results/cache/front_all_l1/l1front/{point}_s{seed}_lesion.json").read_text())
+        L = json.loads((REPO / CACHES[front] / run[0] / f"{point}_s{seed}_lesion.json").read_text())
         tv = np.asarray(ck["task_variance"], float)
         v = dict(tasks=tasks, d_mean=np.array(L["les_E10_D"]), r_mean=np.array(L["les_E10_R"]), tv=tv,
                  groups=[np.argsort(-tv[a, :model.n_e])[:10] for a in range(len(tasks))])
-        label = f"L1 front, point {point}, seed {seed}"
+        label = f"{'L1 front' if front == 'l1' else 'front66'}, point {point}, seed {seed}"
     else:
         from fig_tv_ei_fanin import RUNS
         v = dict(np.load(path(point, seed), allow_pickle=True))
@@ -438,9 +487,9 @@ def lesion_data(front="l1", point="f42", seed=1, task="dmsgo", eval_seed=1, batc
                traces=traces, epochs={k: [int(e0 or 0), int(trial.tdim if e1 is None else e1)]
                                       for k, (e0, e1) in trial.epochs.items()},
                label=label, seed=seed, dt=int(config["dt"]))
-    (OUT / "lesion_data.js").write_text("window.LESION_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
-                                        encoding="utf-8")
-    print("->", OUT / "lesion_data.js", f"{(OUT / 'lesion_data.js').stat().st_size / 1e3:.0f} kB; {label}; units: on "
+    name = "lesion_data_f66.js" if front == "f66" else "lesion_data.js"
+    (OUT / name).write_text("window.LESION_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n", encoding="utf-8")
+    print("->", OUT / name, f"{(OUT / name).stat().st_size / 1e3:.0f} kB; {label}; units: on "
           f"{out['on_raw']} (beyond random {out['on']}), off {out['off_raw']} ({out['off']}), auc {out['auc']}, random "
           f"{out['rand']}; family ratio {out['ratio']}; demo row", np.round(D[a], 2).tolist())
 
@@ -455,9 +504,9 @@ def lesion_front_data():
     from cmc.task import rule_name
     from lesion_taskgroups import FAMILY
     tasks = [t for ts in FAMILY.values() for t in ts]
-    cache = REPO / {"l2": "results/cache/front_all", "l1": "results/cache/front_all_l1"}[FRONT]
+    cache = REPO / CACHES[ANALYSIS]
     p = pd.read_csv(cache / "metrics_points.csv")
-    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")} if FRONT == "l2" else {}
+    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")} if ANALYSIS == "l2" else {}
     pts = []
     for r in p.itertuples():
         files = sorted((cache / r.run).glob(f"{r.point}_s*_lesion.json"))
@@ -475,32 +524,33 @@ def lesion_front_data():
                         E=mat["E10"].ravel().tolist(), I=mat["I2"].ravel().tolist(),
                         Es=spec["E10"].ravel().tolist(), Is=spec["I2"].ravel().tolist()))
     fams = [[name, len(ts)] for name, ts in FAMILY.items()]
-    axes = {"l2": dict(xl=[-3.25, 0.1], yl=[-2.75, -1.2], xt=[-3, -2, -1, 0]),          # as front_map_style
-            "l1": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5])}[FRONT]
+    axes = AXES[ANALYSIS]
     from lesion_components import COMPONENTS, UNITS, shared                   # functional units, as slide 42
     S, _ = shared(tasks, COMPONENTS)
     out = dict(tasks=[rule_name[t] for t in tasks], families=fams, points=pts,
                units=[sorted(COMPONENTS[t], key=UNITS.index) for t in tasks], unit_names=UNITS, S=S.tolist(), **axes)
-    (OUT / "lesion_front_data.js").write_text("window.LESION_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n",
-                                              encoding="utf-8")
-    print("->", OUT / "lesion_front_data.js", f"{(OUT / 'lesion_front_data.js').stat().st_size / 1e3:.0f} kB,",
+    name = js_name("lesion_front_data.js")
+    (OUT / name).write_text("window.LESION_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n", encoding="utf-8")
+    print("->", OUT / name, f"{(OUT / name).stat().st_size / 1e3:.0f} kB,",
           len(pts), "points, seeds per point", sorted({q['n'] for q in pts}))
 
 
-def l2l_front_data(npz="l2l_hist.npz", keys=("hist", "n", "auc"), var="L2L_FRONT", name="l2l_front_data.js", extra=None):
+def l2l_front_data(npz="l2l_hist.npz", keys=("hist", "n", "auc"), var="L2L_FRONT", name="l2l_front_data.js", extra=None,
+                   fields=()):
     """Hover-a-point like-to-like histograms (slide "Like-to-like histograms across the front", l2l_front_anim.js): for
     every front point (FRONT: the 98 L2 points or the 70 L1 points), per type E->E, E->I, I->E, I->I the histogram of profile similarity r for
     connected and unconnected pairs (results/cache/front_all/l2l_hist.npz, from l2l_hist_front.py; definitions as
     front_all.py part l2l), each a fraction of its pairs, mean over the point's seeds, in units of 1e-4; mean AUC and
     the mean fraction of pairs connected. Other histograms of the same layout (hebb_front_data) via npz / keys / var /
-    name; `extra` is merged into the output (x label, map colour range)."""
+    name; `extra` is merged into the output (x label, map colour range); `fields`: connection types whose mean-AUC map
+    gets an interpolated colour field (front_field) as field<type>."""
     import json
-    cache = REPO / {"l2": "results/cache/front_all", "l1": "results/cache/front_all_l1"}[FRONT]
+    cache = REPO / CACHES[ANALYSIS]
     z = np.load(cache / npz)
     kh, kn, ka = keys
     key = [f"{r}/{p}" for r, p in zip(z["run"], z["point"])]
     p = pd.read_csv(cache / "metrics_points.csv")
-    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")} if FRONT == "l2" else {}
+    named = {("front4", k): LABEL[k] for k in ("control", "firing", "wiring", "both")} if ANALYSIS == "l2" else {}
     quads = [str(q) for q in z["quads"]]
     pts = []
     for r in p.itertuples():
@@ -514,9 +564,11 @@ def l2l_front_data(npz="l2l_hist.npz", keys=("hist", "n", "auc"), var="L2L_FRONT
                          u=np.rint(1e4 * H[:, k, 1].mean(0)).astype(int).tolist(),
                          auc=round(float(np.nanmean(A[:, k])), 3), p=round(float(100 * frac[:, k].mean()), 1))
         pts.append(pt)
-    axes = {"l2": dict(xl=[-3.25, 0.1], yl=[-2.75, -1.2], xt=[-3, -2, -1, 0]),          # as front_map_style
-            "l1": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5])}[FRONT]
+    axes = AXES[ANALYSIS]
     out = dict(bins=[round(float(v), 3) for v in z["bins"]], quads=quads, points=pts, **axes, **(extra or {}))
+    for q in fields:
+        out[f"field{q}"] = front_field([t["x"] for t in pts], [t["y"] for t in pts], [t[q]["auc"] for t in pts])
+    name = js_name(name)
     (OUT / name).write_text(f"window.{var} = " + json.dumps(out, separators=(",", ":")) + ";\n", encoding="utf-8")
     print("->", OUT / name, f"{(OUT / name).stat().st_size / 1e3:.0f} kB,", len(pts),
           "points, seeds per point", sorted({q['n'] for q in pts}))
@@ -529,7 +581,7 @@ def hebb_front_data():
     <cache>/hebb_hist.npz (results/scripts/hebb_hist_front.py)."""
     l2l_front_data("hebb_hist.npz", ("hist_sig_within", "n_sig_within", "auc_sig_within"), "HEBB_FRONT",
                    "hebb_front_data.js", dict(xlab="activity correlation within a task", amin=0.0, amax=1.0,
-                        aticks=[0, 0.25, 0.5, 0.75, 1]))     # as hebb_front_map.py
+                        aticks=[0, 0.25, 0.5, 0.75, 1]), fields=("EE", "IE"))     # as hebb_front_map.py
 
 
 def dist_front_data():
@@ -537,11 +589,15 @@ def dist_front_data():
     dist_front_anim.js): for every front point (FRONT), from <cache>/dist_hist.npz (results/scripts/dist_hist_front.py),
     the point's seeds pooled: E and I mean-rate histograms (fraction of the population's neurons, bin 0 = below 10^-3)
     and the kept-weight histogram per type (fraction of the kept synapses of that type), in units of 1e-4; mean kept
-    synapses per network and their share of the possible ones; mean Gini of the E and I rates."""
+    synapses per network and their share of the possible ones; mean Gini of the E and I rates; mean Gini of the rates of
+    all neurons (gR) and of the kept |W|/c of all synapses (gW), E/I pooled, from <cache>/dist_gini.npz
+    (dist_hist_front.py --gini, exact per network); fieldR / fieldW: their interpolated colour fields (front_field)."""
     import json
-    cache = REPO / {"l2": "results/cache/front_all", "l1": "results/cache/front_all_l1"}[FRONT]
+    cache = REPO / CACHES[ANALYSIS]
     z = np.load(cache / "dist_hist.npz")
     key = np.array([f"{r}/{p}" for r, p in zip(z["run"], z["point"])])
+    zg = np.load(cache / "dist_gini.npz")
+    gkey = np.array([f"{r}/{p}" for r, p in zip(zg["run"], zg["point"])])
     quads = [str(q) for q in z["quads"]]
     p = pd.read_csv(cache / "metrics_points.csv")
     n_e, n_i = 204, 52
@@ -554,20 +610,23 @@ def dist_front_data():
         pt = dict(x=round(float(np.log10(r.metabolic_cost)), 4), y=round(float(np.log10(r.wiring_cost)), 4),
                   n=int(m.sum()), name="Control" if r.point == "control" else "",
                   rE=frac(R[0]), rI=frac(R[1]), gE=round(float(G[:, 0].mean()), 3), gI=round(float(G[:, 1].mean()), 3))
+        g = gkey == f"{r.run}/{r.point}"
+        pt.update(gR=round(float(np.nanmean(zg["gini_rate"][g])), 3), gW=round(float(np.nanmean(zg["gini_w"][g])), 3))
         for k, q in enumerate(quads):
             pt[q] = dict(h=frac(W[k]), n=round(float(N[:, k].mean()), 1), p=round(float(100 * N[:, k].mean() / possible[q]), 2))
         pts.append(pt)
-    axes = {"l2": dict(xl=[-3.25, 0.1], yl=[-2.75, -1.2], xt=[-3, -2, -1, 0]),          # as front_map_style
-            "l1": dict(xl=[-2.05, -0.38], yl=[-2.88, -1.25], xt=[-2, -1.5, -1, -0.5])}[FRONT]
+    axes = AXES[ANALYSIS]
     out = dict(rate_bins=[float(v) for v in z["rate_bins"]], w_bins=[float(v) for v in z["w_bins"]], quads=quads,
                points=pts, **axes)
-    (OUT / "dist_front_data.js").write_text("window.DIST_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n",
-                                            encoding="utf-8")
-    print("->", OUT / "dist_front_data.js", f"{(OUT / 'dist_front_data.js').stat().st_size / 1e3:.0f} kB,", len(pts),
+    for k in ("gR", "gW"):                       # interpolated colour field behind each map (front_field)
+        out["field" + k[1]] = front_field([t["x"] for t in pts], [t["y"] for t in pts], [t[k] for t in pts])
+    name = js_name("dist_front_data.js")
+    (OUT / name).write_text("window.DIST_FRONT = " + json.dumps(out, separators=(",", ":")) + ";\n", encoding="utf-8")
+    print("->", OUT / name, f"{(OUT / name).stat().st_size / 1e3:.0f} kB,", len(pts),
           "points, seeds per point", sorted({q['n'] for q in pts}))
 
 
-def k50_data(point="f63", seed=0, show=("memory", "decision")):
+def k50_data(point=None, seed=0, show=("memory", "decision")):
     """k50 explainer (k50_anim.js, slide "Smallest group that breaks one computation"), from the k50 run
     (results/scripts/lesion_components_k50.py, results/cache/front_all_l1/l1front/<point>_s<seed>_components.npz;
     lesion_masks_REPORT.md section 10). Demo network L1 front f63 seed 0 (tight rate budget). Per shown computation C:
@@ -577,7 +636,10 @@ def k50_data(point="f63", seed=0, show=("memory", "decision")):
     budgeted points, per C how many are separable and the median k50 of those."""
     import json
     from cmc.task import rule_name
-    D = REPO / "results/cache/front_all_l1/l1front"
+    # front66 (ANALYSIS "f66", since 2026-12-16): g3_35 seed 0, the analogue of f63 (rate budget 0.011, synaptic budget
+    # 0.024, min task accuracy 0.97, 202 active; memory k50 = 9); summary over seed 0 of its 66 budgeted points
+    D = REPO / CACHES[ANALYSIS] / {"l1": "l1front", "f66": "front66"}[ANALYSIS]
+    point = point or {"l1": "f63", "f66": "g3_35"}[ANALYSIS]
     z = np.load(D / f"{point}_s{seed}_components.npz")
     tasks, kg, units, comps = list(z["tasks"]), z["k_grid"], z["units"], list(z["comps"])
     acc0, chance, margin = z["acc0"], z["chance"], z["margin"]
@@ -614,9 +676,9 @@ def k50_data(point="f63", seed=0, show=("memory", "decision")):
     out["summary"] = [dict(name=c, n=len(v), sep=int(np.isfinite(v).sum()),
                            med=(float(np.median([x for x in v if np.isfinite(x)])) if np.isfinite(v).any() else None))
                       for c, v in summ.items()]
-    (OUT / "k50_data.js").write_text("window.K50_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
-                                     encoding="utf-8")
-    print("->", OUT / "k50_data.js", [(c["name"], c["k50"], c["ks"][-1]) for c in out["comps"]],
+    (OUT / js_name("k50_data.js")).write_text("window.K50_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
+                                              encoding="utf-8")
+    print("->", OUT / js_name("k50_data.js"), [(c["name"], c["k50"], c["ks"][-1]) for c in out["comps"]],
           [(s["name"], s["sep"], s["n"], s["med"]) for s in out["summary"]])
 
 

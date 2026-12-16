@@ -13,6 +13,10 @@ Counts, not fractions, so seeds pool by summing. Also per network: the Gini coef
 neurons) and the number of kept synapses per type.
 
     CMC_FRONT=l1 python results/scripts/dist_hist_front.py [--jobs 6]   -> <front_all CACHE>/dist_hist.npz
+
+--gini: only the E/I-agnostic Gini coefficients per network (the two maps of the slide): of the mean rates of ALL neurons
+(E and I pooled, as the rate histograms) and of w = |W| / c of ALL kept synapses (the four types pooled, as the weight
+histograms), exact from the network file -> <front_all CACHE>/dist_gini.npz (dist_hist.npz untouched).
 """
 import argparse
 
@@ -55,12 +59,40 @@ def one(path):
     return R, G, W, N
 
 
+def one_gini(path):
+    """Straight from the state dict (no model build): Wn = relu(softplus(w_raw) - prune_eps), no autapses, divided by
+    the presynaptic E/I row scale = |effective_w_rec()| / ei_row_scale() as front_all._base (checked on one network)."""
+    import torch
+    torch.set_num_threads(1)
+    ck = torch.load(path, map_location="cpu", weights_only=False)
+    sd, kw = ck["state_dict"], ck["model_kwargs"]
+    w = torch.nn.functional.softplus(sd["w_raw"])
+    if kw.get("prune_eps", 0.0) > 0.0:
+        w = torch.relu(w - kw["prune_eps"])
+    Wn = (w * sd["no_autapse"]).numpy()
+    isE = sd["E_mask"].numpy().astype(bool)
+    Wn[~isE] /= isE.sum() / (~isE).sum()
+    np.fill_diagonal(Wn, 0.0)
+    m = np.asarray(ck["mean_rate"], float).mean(0)                           # (N,), E and I together
+    return gini(m), gini(Wn[Wn > THRESH])                                     # all kept synapses, all four types
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--gini", action="store_true", help="only the pooled rate / weight Gini -> dist_gini.npz")
     a = ap.parse_args()
     d = networks()
     from multiprocessing import Pool
+    if a.gini:
+        with Pool(a.jobs) as pool:
+            res = np.array(pool.map(one_gini, list(d.path), chunksize=4))
+        out = CACHE / "dist_gini.npz"
+        np.savez_compressed(out, run=np.array([str(v) for v in d.run]), point=np.array([str(v) for v in d.point]),
+                            seed=d.seed.values, gini_rate=res[:, 0], gini_w=res[:, 1])
+        print(f"-> {out}: {len(d)} networks; Gini rates {np.nanmin(res[:, 0]):.3f}-{np.nanmax(res[:, 0]):.3f}, "
+              f"weights {np.nanmin(res[:, 1]):.3f}-{np.nanmax(res[:, 1]):.3f}")
+        return
     with Pool(a.jobs) as pool:
         res = pool.map(one, list(d.path), chunksize=4)
     R, G, W, N = (np.array([r[k] for r in res]) for k in range(4))

@@ -1,13 +1,16 @@
 """k50 memory group of one network, shown in state space and on all 20 tasks (deck slide after "The smallest group
 that breaks one computation: k50").
 
-Network: L1 front point f63, seed 0 (networks via front_all with CMC_FRONT=l1, set here). k50 group of the memory
+Network: L1 front point f63, seed 0 (networks via front_all with CMC_FRONT=l1, the default here); with CMC_FRONT=f66
+front66 point g3_35, seed 0 (outputs k50_pca_TASK_f66.gif, k50_strip_g3_35.svg). k50 group of the memory
 computation: the first k50 = 7 neurons of members[0] in results/cache/front_all_l1/l1front/f63_s0_components.npz
 (lesion_components_k50.py). "Clamped" = rates held at the intact trial-averaged time course (mean-clamping, as
 lesion_taskgroups.run mode "mean"), not silenced.
 
   python results/scripts/fig_k50_pca.py delayanti dm1 strip          (any task name of the battery also works)
   CMC_THEME=dark python results/scripts/fig_k50_pca.py delayanti dm1 strip      -> the dark-mode twins
+  CMC_FRONT=f66 CMC_K50_POINT=g0_31 CMC_K50_SEED=3 python results/scripts/fig_k50_pca.py delayanti strip
+      -> k50_pca_delayanti_g0_31.gif, k50_strip_g0_31.svg (loose-rate example, slide "Same computation, more neurons")
 
 TASK -> presentation/html/assets/k50_pca_TASK.gif (dark: k50_pca_TASK_dark.gif). 16 noise-free trials of TASK with
 fixed timing (directions evenly spaced, middle coherence / epoch lengths). Left: intact; right: the 7 neurons clamped.
@@ -27,7 +30,8 @@ import os
 import sys
 from pathlib import Path
 
-os.environ["CMC_FRONT"] = "l1"
+os.environ.setdefault("CMC_FRONT", "l1")          # l1: f63 seed 0 (files as before); f66: front66 g3_35 seed 0 (*_f66)
+FRONT = os.environ["CMC_FRONT"]
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
@@ -40,8 +44,17 @@ from mpl_toolkits.mplot3d.art3d import Line3DCollection
 
 from cmc.task import rule_name
 
-POINT, SEED, NDIR = "f63", 0, 16
-NPZ = ts.REPO / f"results/cache/front_all_l1/l1front/{POINT}_s{SEED}_components.npz"
+# f66 (since 2026-12-16): g3_35 seed 0, the front66 analogue of f63 (rate budget 0.011 vs 0.011, synaptic budget 0.024 vs
+# 0.030, min task accuracy 0.97 vs 0.97, 202 vs 198 active neurons; memory k50 = 9: 5 E, 4 I)
+POINT, SEED, NDIR = {"l1": "f63", "f66": "g3_35"}[FRONT], 0, 16
+# other network: CMC_K50_POINT / CMC_K50_SEED (e.g. f66 g0_31 seed 3, the loose-rate example: memory k50 = 36, 30 E / 6 I).
+# Its GIFs are named k50_pca_TASK_<point>[_dark].gif, the strip k50_strip_<point>.svg (the defaults' files are untouched).
+_OVR = "CMC_K50_POINT" in os.environ or "CMC_K50_SEED" in os.environ
+POINT = os.environ.get("CMC_K50_POINT", POINT)
+SEED = int(os.environ.get("CMC_K50_SEED", SEED))
+_RUN = {"l1": "front_all_l1/l1front", "f66": "front_all_f66/front66"}[FRONT]
+NPZ = ts.REPO / f"results/cache/{_RUN}/{POINT}_s{SEED}_components.npz"
+SUF = f"_{POINT}" if _OVR else "_f66" if FRONT == "f66" else ""          # GIF names: k50_pca_TASK[_f66][_dark].gif
 ASSETS = ts.SVG_OUT
 DARK = ts.DARK
 
@@ -248,7 +261,7 @@ def make_gif(task, C):
         cur.set_xdata([t, t])
         return []
 
-    out = ASSETS / f"k50_pca_{task}{'_dark' if DARK else ''}.gif"
+    out = ASSETS / f"k50_pca_{task}{SUF}{'_dark' if DARK else ''}.gif"
     if os.environ.get("STILLS"):                                          # e.g. STILLS=60,150 -> PNG frames to cwd
         for t_ in [int(v) for v in os.environ["STILLS"].split(",")]:
             frame(tsteps.index(min(t_, T - 1)) if t_ < T - 1 else NF - 1)
@@ -273,6 +286,9 @@ def make_strip(C):
     ax.barh(y[is_mem], v[is_mem], height=0.68, color=mem_col, zorder=2)
     ax.scatter(np.zeros((~is_mem).sum()), y[~is_mem], s=22, color="#9a9a9a", zorder=3, linewidths=0)
     for yi, vi in zip(y, v):
+        if vi < -55:                              # bar reaches the task names (g0_31 DMS): value inside the bar
+            ax.text(vi + 1.5, yi, f"{vi:.0f}", ha="left", va="center", fontsize=11, color="white")
+            continue
         ax.text(vi - 1.5 if vi < -1 else 2.0, yi, f"{vi:.0f}" if abs(vi) >= 0.5 else "0", ha="right" if vi < -1 else
                 "left", va="center", fontsize=11, color=muted)
     ax.axvline(0, color="#4a4a4a", lw=0.8, zorder=3)
@@ -288,11 +304,15 @@ def make_strip(C):
     ax.set_xlabel("accuracy change (points)", fontsize=12)
     ax.spines["left"].set_visible(False)
     # group labels in the empty space left of the short Dly Go bar and of the 0-change rows
-    ax.text(-61, 0, "needs memory", ha="left", va="center", fontsize=12, color=mem_col, fontweight="bold")
+    y_mem = 0                                  # beside the Dly Go bar when it is short (f63); above it otherwise (g3_35)
+    if v[0] < -20:
+        ax.set_ylim(len(order) - 0.5, -1.6)
+        y_mem = -1.05
+    ax.text(-61, y_mem, "needs memory", ha="left", va="center", fontsize=12, color=mem_col, fontweight="bold")
     ax.text(-61, is_mem.sum() + (~is_mem).sum() / 2 - 0.5, "no memory needed", ha="left", va="center", fontsize=12,
             color=muted, fontweight="bold")
     ax.set_title("all 20 tasks, same clamp", fontsize=13, color=ink, loc="left", x=-0.45)
-    ts.save(fig, "k50_strip_f63")
+    ts.save(fig, f"k50_strip_{POINT}")
     print({rule_name[t]: round(float(x), 1) for t, x in zip(order, v)})
 
 

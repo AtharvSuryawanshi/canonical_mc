@@ -1,4 +1,4 @@
-// What task variance is (slide "What is task variance?"), on two real E neurons of the like-to-like example network
+// What task variance is (slide "What is task variance?"), on two real E neurons of the task-profile example network
 // (assets/tv_data.js, build_figs.py tv). SVG + requestAnimationFrame, no libraries. Mostly schematic: the input rings,
 // two neurons lighting up with their real rates, the response, one dot per trial and neuron; one small bar profile
 // per neuron. Neuron 1 (blue) and neuron 2 (grey) are treated identically.
