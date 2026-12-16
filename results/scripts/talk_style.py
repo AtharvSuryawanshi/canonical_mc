@@ -146,3 +146,54 @@ def save(fig, name, run=None):
     fig.savefig(OUT / f"{stem}.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
     print("->", SVG_OUT / f"{stem}.svg")
+
+
+# ---------------------------------------------------------------- cost axes as direction arrows (main-deck maps)
+RATE_LAB = r"Rate cost ($C_\mathrm{rate}$)"
+SYN_LAB = r"Synaptic cost ($C_\mathrm{syn}$)"
+
+
+RATE_SYM = r"$C_\mathrm{rate}$"
+SYN_SYM = r"$C_\mathrm{syn}$"
+
+
+def cost_arrows(ax, xlab=RATE_LAB, ylab=SYN_LAB, scale=1.0, x=True, y=True, short=False):
+    """Replace the numeric ticks of a (log rate cost x log synaptic cost) panel by arrows pointing to higher cost,
+    'low' / 'high' at their ends and the axis label in the middle. Offsets in points, so small panels work with
+    scale < 1. short: just the symbols C_rate / C_syn. x / y False: that axis gets no ticks and nothing else (inner panels of a grid)."""
+    from matplotlib.patches import FancyArrowPatch
+    from matplotlib.transforms import offset_copy
+    if short:                                                           # symbols only (small trend panels)
+        xlab, ylab = xlab.replace(RATE_LAB, RATE_SYM), ylab.replace(SYN_LAB, SYN_SYM)
+    fig = ax.figure
+    ax.set_xticks([]); ax.set_yticks([]); ax.set_xlabel(""); ax.set_ylabel("")
+    d, t = 6 * scale, 11 * scale                                      # arrow / text distance from the axes, points
+    akw = dict(arrowstyle="-|>", lw=1.6 * scale, color="0.15", mutation_scale=16 * scale, clip_on=False,
+               shrinkA=0, shrinkB=0)
+    tk = dict(fontsize=12 * scale, color="0.3", clip_on=False)
+    lk = dict(fontsize=14 * scale, color="0.0", clip_on=False)
+    ax.apply_aspect()
+    bb = ax.get_position()                                              # axes size in points (figure layout as set)
+    W, H = bb.width * fig.get_figwidth() * 72, bb.height * fig.get_figheight() * 72
+
+    def fits(lab, L):                                                   # label + 'low' + 'high' side by side?
+        n = len(lab) - 11 if "$" in lab else len(lab)                   # mathtext markup is not printed
+        return 0.55 * 14 * scale * n + 0.5 * 12 * scale * 9 + 12 * scale < L
+    if x:
+        xl_off = t if fits(xlab, W) else t + 13 * scale                 # too short: the label goes below low / high
+        tr = offset_copy(ax.transAxes, fig=fig, y=-d, units="points")
+        ax.add_patch(FancyArrowPatch((0, 0), (1, 0), transform=tr, **akw))
+        tt = offset_copy(ax.transAxes, fig=fig, y=-t, units="points")
+        ax.text(0.0, 0, "low", ha="left", va="top", transform=tt, **tk)
+        ax.text(1.0, 0, "high", ha="right", va="top", transform=tt, **tk)
+        ax.text(0.5, 0, xlab, ha="center", va="top", transform=offset_copy(ax.transAxes, fig=fig, y=-xl_off,
+                units="points"), **lk)
+    if y:
+        tr = offset_copy(ax.transAxes, fig=fig, x=-d, units="points")
+        ax.add_patch(FancyArrowPatch((0, 0), (0, 1), transform=tr, **akw))
+        tt = offset_copy(ax.transAxes, fig=fig, x=-t, units="points")
+        ax.text(0, 0.0, "low", ha="right", va="bottom", rotation=90, transform=tt, **tk)
+        ax.text(0, 1.0, "high", ha="right", va="top", rotation=90, transform=tt, **tk)
+        yl_off = t if fits(ylab.split("\n")[-1], H) else t + 13 * scale    # too short: label left of low / high
+        ax.text(0, 0.5, ylab, ha="right", va="center", rotation=90, transform=offset_copy(ax.transAxes, fig=fig,
+                x=-yl_off, units="points"), **lk)

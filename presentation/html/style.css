@@ -4,7 +4,7 @@
   --ink: #1d1d1f; --muted: #6e6e73; --line: #e5e5ea; --card: #f5f5f7; --card-ink: #3a3a3c; --caption: #48484a;
   --faint: #aeaeb2; --ctl: #c7c7cc; --grey: #b8b8bd; --ax: #8e8e93; --line2: #d1d1d6; --act: #4c2fd8; --cut: #F28E2B;
   --accent: #4f46e5; --on-accent: #ffffff; --take-bg: #f3f2ff; --tag-ink: #a14b00; --tag-bg: #fff1e0;
-  --E: #1F8AD0; --I: #E0393E;
+  --E: #1F8AD0; --I: #E0393E; --ref: #0f7b6c; --term-lam: #7c3aed; --term-rho: #c26a00;
   --control: #4a4a4a; --rate: #d62728; --syn: #1f77b4; --both: #2ca02c;
   --les: #E8890C; --loss: #C62828; --gain: #2166AC; --front: #199750;
   --loss2: color-mix(in srgb, var(--loss) 45%, var(--bg));
@@ -21,7 +21,7 @@ html.dark {
   --ink: #f2f2f7; --muted: #a1a1a6; --line: #3a3a3c; --card: #2c2c2e; --card-ink: #d1d1d6; --caption: #c7c7cc;
   --faint: #6e6e73; --ctl: #545458; --grey: #6b6b70; --ax: #8e8e93; --line2: #48484a; --act: #a593ff; --cut: #F5A04A;
   --accent: #8b85ff; --on-accent: #141416; --take-bg: #26244a; --tag-ink: #ffb366; --tag-bg: #3d2a14;
-  --E: #5aaeea; --I: #ff6b6e;
+  --E: #5aaeea; --I: #ff6b6e; --ref: #4fd1c0; --term-lam: #b794ff; --term-rho: #ffb347;
   --control: #b0b0b5; --rate: #ff5c5c; --syn: #5aa9e6; --both: #4cd964;
   --les: #F5A23A; --loss: #ff5a52; --gain: #6BAED6; --front: #3ddc84;
   --u-single: #A8C93A; --u-anti: #FF8A3D; --u-rt: #FFC233; --u-memory: #B49AE0; --u-dm: #3DD6A8; --u-mod1: #8FD3FF;
@@ -34,7 +34,7 @@ html.dark body, html.dark .reveal-viewport { background: var(--bg); }
 html.dark .reveal img:not(.only-dark):not(.no-tile) { background: #ffffff; border-radius: 10px; padding: 6px; }
 html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: none !important; }
 .reveal-viewport, .reveal .card, .reveal .take { transition: background-color 0.25s, color 0.25s; }
-.reveal { font-family: Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+.reveal { font-family: Cambria, "Cambria Math", Georgia, serif;
           color: var(--ink); font-size: 26px; }
 .reveal .slides { text-align: left; }
 .reveal .slides section { padding: 8px 18px 0 18px; }
@@ -88,7 +88,7 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .defs { font-size: 17px; line-height: 1.42; }
 .reveal .defs p { font-size: 17px; margin: 0 0 8px 0; }
 .reveal .card.defs p { font-size: 17px; }
-.reveal .cite-line { position: absolute; left: 18px; bottom: -6px; font-size: 13px; color: var(--muted); }
+.reveal .cite-line { position: absolute; left: 52px; bottom: 6px; font-size: 13px; color: var(--muted); }
 .reveal ul.plain { margin: 0 0 0 1.1em; padding: 0; }
 .reveal ul.plain li { font-size: 19px; margin-bottom: 10px; line-height: 1.4; }
 .reveal .mod-table { border-collapse: collapse; font-size: 16px; margin: 4px 0; }
@@ -190,6 +190,18 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .anim-tv { margin-top: 10px; }
 .reveal .anim-tv .anim-cap { min-height: 52px; margin-top: 4px; font-size: 19px; }
 .reveal .anim-les { margin-top: 4px; }
+.reveal .anim-k50 { margin-top: 4px; }
+.reveal .anim-k50 .anim-cap { min-height: 52px; margin-top: 2px; font-size: 19px; }
+/* k50 clamp in state space (slide after k50; fig_k50_pca.py): GIF left (Dly Anti -> DM 1 on a fragment), 20-task strip right */
+.reveal .k50pca { gap: 18px; margin-top: 2px; }
+.reveal .k50pca p { margin: 0; }
+.reveal .k50pca .grow { flex: none; width: 820px; }
+.reveal .k50pca img.fig { width: 820px; }
+.reveal .k50pca-task { font-size: 23px; font-weight: 650; color: var(--ink); margin-right: 12px; }
+.reveal .k50pca-mem { font-size: 19px; font-weight: 600; color: var(--u-memory); }
+.reveal .k50pca-sub { font-size: 19px; color: var(--muted); }
+.reveal .k50pca-strip { flex: none; width: 350px; margin-top: 6px; }
+.reveal .k50pca-strip img.fig { width: 100%; }
 .reveal .anim-les .anim-cap { min-height: 52px; margin-top: 2px; font-size: 19px; }
 
 /* section divider / title */
@@ -240,3 +252,201 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .ring-ctl { justify-content: center; margin: 0 0 4px 0; }
 .reveal .ring-slider { width: 320px; accent-color: var(--accent); cursor: pointer; }
 .reveal .ring-lab { min-width: 340px; font-size: 15px; color: var(--ink); }
+
+/* title slide: text block left, decorative E/I network (assets/title_net.svg) right */
+.reveal .ts-wrap { display: flex; align-items: center; gap: 30px; height: 640px; padding-left: 30px; }
+.reveal .ts-text { flex: 1 1 auto; min-width: 0; }
+.reveal .ts-title { font-size: 56px; white-space: nowrap; line-height: 1.08; margin: 0; }
+.reveal .ts-rule { width: 96px; height: 5px; border-radius: 3px; background: var(--accent); margin: 34px 0 28px 0; }
+.reveal .ts-text p { margin: 0; }
+.reveal .ts-name { font-size: 30px; font-weight: 650; color: var(--ink); }
+.reveal .ts-aff { font-size: 20px; color: var(--muted); margin-top: 8px !important; }
+.reveal .ts-small { font-size: 17px; color: var(--muted); margin-top: 6px !important; }
+.reveal .ts-wrap img.ts-fig { flex: 0 0 330px; width: 330px; height: 330px; margin: 0; opacity: 0.9; }
+/* logo row, bottom left under the text (LMU, GSN, TUM; assets/logo_*.svg + _dark twins); heights set per logo
+   so they look equally big (a solid square reads larger than an outline or a wide wordmark) */
+.reveal .ts-logos { position: absolute; left: 30px; bottom: 36px; }
+.reveal .ts-logos p { display: flex; align-items: center; gap: 36px; margin: 0; }
+.reveal .ts-logos img.ts-logo { width: auto; max-width: none; max-height: none; margin: 0; }
+.reveal .ts-logos img.ts-lmu { height: 54px; }
+.reveal .ts-logos img.ts-gsn { height: 64px; }
+.reveal .ts-logos img.ts-tum { height: 32px; }
+/* one font family everywhere (Cambria; equations stay MathJax) */
+.reveal h1, .reveal h2, .reveal h3, .reveal h4, .reveal h5, .reveal h6 { font-family: Cambria, "Cambria Math", Georgia, serif; letter-spacing: 0; }
+.reveal h2 { font-size: 36px; }
+
+/* slide 2: one figure shown in three clipped layers (network / tasks / outcomes), built in on arrow presses */
+.reveal .intro-stack { position: relative; width: 1044px; height: 470px; margin: 0 auto; }
+.reveal .intro-stack > div { position: absolute; inset: 0; }
+.reveal .intro-stack p { margin: 0; }
+.reveal .intro-stack img.fig { height: 470px; width: 1044px; max-width: none; margin: 0; }
+.reveal .intro-m { clip-path: inset(0 51.75% 0 0); }
+.reveal .intro-l { clip-path: inset(0 71.94% 0 0); }
+.reveal .intro-r { clip-path: inset(0 0 0 48.69%); }
+
+/* slide 3: same trick, three clipped layers (circuit / arrow / motifs) */
+.reveal .motif-stack { position: relative; width: 1044px; height: 470px; margin: 0 auto; }
+.reveal .motif-stack > div { position: absolute; inset: 0; }
+.reveal .motif-stack p { margin: 0; }
+.reveal .motif-stack img.fig { height: 470px; width: 1044px; max-width: none; margin: 0; }
+.reveal .motif-c { clip-path: inset(0 75.94% 0 0); }
+.reveal .motif-a { clip-path: inset(0 67.19% 0 24.06%); }
+.reveal .motif-r { clip-path: inset(0 0 0 32.81%); }
+/* slide 2 step 0: keep only the network disk (arrow ends sit ~25px clear of its rim; l/r cuts at x=449 / 779 of 1600) */
+.reveal .intro-m img.fig { clip-path: circle(105px at 398px 235px); }
+
+/* slide 4: two cards centred between title and cite-line */
+.reveal .grid2.yang-cards { height: 596px; align-items: center; margin-top: 0; }
+
+/* slides 5 and 6: panels centred between title and cite-line / take box; small reference colour */
+.reveal .row.song-row { height: 596px; align-items: center; margin-top: 0; }
+.reveal .row.cost-row { height: 460px; align-items: center; justify-content: center; gap: 56px; margin-top: 0; }
+.reveal .cost-left { flex: 0 1 auto; max-width: 44%; }
+.reveal .ref { font-size: 0.6em; color: var(--ref); }
+.reveal ul.plain.cost-list li { font-size: 19px; font-weight: 400; line-height: 1.3; margin-bottom: 36px; }
+.reveal .cost-list li .ref { display: inline-block; margin-top: 6px; line-height: 1.3; font-size: 16px; }
+.reveal .caption.cost-cap { font-size: 24px; }
+.reveal .caption.cost-cap .ref { font-size: 16px; }
+.reveal .cost-q { text-align: center; font-size: 30px; font-weight: 600; color: var(--ink); margin: 24px 0 0 0; }
+.reveal .song-row .defs ul { margin: 0; padding-left: 1.1em; }
+.reveal .song-row .defs li { font-size: 19px; line-height: 1.45; margin: 4px 0; }
+
+/* slide 8 "The setup": task families, vertically centred */
+.reveal .trial-sim.sim-center { height: 596px; margin: 0; display: flex; flex-direction: column; justify-content: center; }
+.reveal .trial-sim .sim-tasks { display: grid; grid-template-columns: repeat(3, max-content); gap: 6px 18px; }
+.reveal .trial-sim .sim-group:nth-child(4) { grid-column: 1 / span 2; }  /* Delayed DM under Go + Anti, Matching under Decision making */
+.reveal .trial-sim .sim-group { align-items: center; }
+.reveal .trial-sim .sim-fam { flex-basis: 100%; font-size: 13px; color: var(--muted); line-height: 1.1; margin: 0 0 1px 2px; }
+
+/* slide 9 "The network": three equations, centred and spread */
+.reveal .eq.eq-steps { height: 596px; display: flex; flex-direction: column; justify-content: center; gap: 56px; margin: 0; }
+.reveal .eq.eq-steps > .fragment { margin: 0; }
+
+/* slide 9: notes under the model equations */
+.reveal .eq.eq-steps > .eq-notes { font-size: 30px; font-weight: 600; color: var(--ink); text-align: center; line-height: 1.4; }
+
+/* slide 10: three objectives, cards centred vertically */
+.reveal .grid3.obj-cards { height: 580px; align-items: center; align-content: center; margin-top: 0; }
+.reveal .grid3.obj-cards > .card { height: 540px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; position: relative; }
+.reveal .grid3.obj-cards > .card .kicker { position: absolute; top: 18px; left: 22px; font-size: 18px; text-transform: none; letter-spacing: 0.02em; }
+.reveal .grid3.obj-cards > .card .obj-legend { position: absolute; bottom: 16px; left: 22px; right: 22px; font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--muted); }
+
+/* combined budget slide: both budget animations side by side */
+.reveal .budget-pair { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; column-gap: 22px; row-gap: 0; align-items: stretch; }
+.reveal .budget-pair > .bp-side { display: grid; grid-row: 1 / span 3; grid-template-rows: subgrid; min-width: 0; }
+.reveal .budget-pair > .bp-side > * { margin-top: 0; margin-bottom: 0; }
+.reveal .budget-pair > .bp-side > .card { display: flex; flex-direction: column; justify-content: center; }
+.reveal .budget-pair .kicker { display: block; margin-bottom: 6px; font-size: 18px; text-transform: none; letter-spacing: 0.02em; }
+.reveal .budget-pair .anim-card { padding: 8px 10px; }
+.reveal .budget-pair .anim-svg svg { max-height: 305px; margin: 0 auto; }
+.reveal .budget-pair .anim-cap { display: none; }
+.reveal .budget-pair .ref { font-size: 16px; color: var(--ref); display: block; margin: -4px 0 6px; }
+.reveal .budget-pair .bp-eq { font-size: 20px; text-align: center; margin-top: 0; line-height: 1.5; align-self: start; }
+.reveal .budget-pair .bp-eq mjx-container[display="true"] { margin: 0; }
+.reveal .budget-pair + .cost-q { margin-top: 14px; }
+
+.tc-lam { color: var(--term-lam); }
+.tc-rho { color: var(--term-rho); }
+.tc-w { color: var(--E); }
+.tc-theta { color: var(--cut); }
+
+/* NSGA-III slide: animation alone, centred (no defs column, no captions) */
+.reveal .nsga-solo { display: flex; justify-content: center; align-items: center; height: 520px; }
+.reveal .nsga-solo .nsga-anim { width: 960px; height: 510px; }
+.reveal .nsga-solo { height: 470px; }
+.reveal .nsga-solo .nsga-anim { height: 465px; }
+.reveal .nsga-solo + .cost-q.nsga-take { margin-top: 8px; }
+
+/* slide "The front": legend 120%, taller centred canvas */
+.reveal .front-wrap.front-big { height: 600px; margin-top: 10px; }
+.reveal .front-big .front-anim { width: 880px; }
+.reveal .front-big .front-legend { width: 260px; font-size: 19.2px; }
+.reveal .front-big .fl-row { gap: 11px; margin: 6px 0; }
+.reveal .front-big .fl-dot.front { width: 13px; height: 13px; }
+.reveal .front-big .fl-dot.other { width: 7px; height: 7px; margin: 0 7.5px; }
+.reveal .front-big .fl-x { width: 22px; font-size: 22px; }
+.reveal .front-big .fl-cb-title { font-size: 16.8px; }
+.reveal .front-big .fl-cb { height: 14px; border-radius: 7px; }
+.reveal .front-big .fl-cb-ticks { font-size: 15.6px; }
+
+/* slide "The front from above": search front + 66 points x 5 seeds side by side */
+.reveal .front-pair { display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
+.reveal .front-pair p { margin: 0; }
+.reveal .front-pair img.fig { height: 500px; width: auto; max-width: none; margin: 0; }
+
+/* slide "Retraining the front": two fronts side by side, no take box */
+.reveal .front-retrain .front-pair { gap: 8px; }
+.reveal .front-retrain .front-pair img.fig { height: 530px; }
+
+/* slide 13: vertical colour bar left of the legend rows; slide 14: no caption */
+.reveal .front-big .front-anim { width: 820px; }
+.reveal .front-big .front-legend { width: 380px; display: flex; align-items: center; gap: 18px; }
+.reveal .front-big .fl-cbv { flex: none; display: grid; grid-template-columns: auto 14px auto; column-gap: 7px; height: 220px; }
+.reveal .front-big .fl-cbv .fl-cb-title { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; margin: 0; }
+.reveal .front-big .fl-cbv .fl-cb { width: 14px; height: 100%;
+  background: linear-gradient(0deg, #a50026, #d73027, #f46d43, #fdae61, #fee08b, #d9ef8b, #a6d96a, #66bd63, #1a9850, #006837); }
+.reveal .front-big .fl-cbv .fl-cb-ticks { flex-direction: column; justify-content: space-between; margin: -9px 0; line-height: 1; }
+.reveal .front-big .fl-rows { flex: 1; min-width: 0; }
+.reveal .front-retrain .front-pair { height: 600px; align-items: center; gap: 48px; }
+.reveal .front-retrain .front-pair img.fig { height: 545px; }
+/* right figure has no legend above its plot: shown smaller (466 = 545 x 299.5 / 350.3 pt, the SVGs' heights) so both
+   plot squares are the same size, and moved down so the squares line up (square tops at 68.8 / 18.1 pt) */
+.reveal .front-retrain .front-pair .f66-stack img.fig { height: 466px; position: relative; top: 40px; }
+.reveal .front-retrain .f66-stack { position: relative; top: 40px; }
+.reveal .front-retrain .front-pair .f66-stack img.fig { top: 0; max-height: none; }
+
+/* roadmap (section index) slides "## {.roadmap-slide .rm-N}", built by roadmap.js: four columns, column N current;
+   columns after N behind a veil, the veil over N fades out when the slide is shown; progress line underneath */
+.reveal .roadmap-slide h2 { display: none; }
+.reveal .roadmap { height: 700px; padding: 0 26px 0 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+.reveal .rm-kicker { font-size: 15px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+                     margin: 0 0 18px 6px; }
+.reveal .rm-grid { display: grid; grid-template-columns: 1fr 32px 1fr 32px 1fr 32px 1fr; grid-template-rows: auto auto;
+                   row-gap: 22px; }
+.reveal .rm-col { grid-row: 1; position: relative; border-radius: 16px; padding: 20px 16px 14px 18px; height: 560px; box-sizing: border-box;
+                  display: flex; flex-direction: column; }
+.reveal .rm-col.cur { background: var(--card); }
+.reveal .rm-col::after { content: ""; position: absolute; inset: 0; border-radius: 16px; pointer-events: none; }
+.reveal .rm-col.todo::after { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.reveal section.present .rm-col.cur::after { animation: rm-unveil 1s ease-out 0.25s both; }
+@keyframes rm-unveil { from { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+                       to { background: color-mix(in srgb, var(--bg) 0%, transparent); } }
+.reveal .rm-head { font-size: 18px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink);
+                   line-height: 1.25; min-height: 46px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.reveal .rm-col.cur .rm-head { color: var(--accent); border-bottom-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.reveal .rm-items { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; }
+.reveal .rm-item { display: flex; align-items: center; gap: 14px; }
+.reveal .rm-ic { flex: none; width: 68px; height: 68px; display: block; overflow: visible; }
+.reveal .rm-lab { font-size: 18px; line-height: 1.25; color: var(--ink); }
+.reveal .rm-sub { display: block; font-size: 15px; color: var(--muted); margin-top: 2px; }
+.reveal .rm-arrow { grid-row: 1; display: flex; align-items: center; justify-content: center; }
+.reveal .rm-seg { grid-row: 2; display: flex; align-items: center; gap: 8px; height: 18px; padding: 0 16px 0 18px; }
+.reveal .rm-seg .rm-line { flex: 1; display: block; }
+.reveal .rm-seg.done .rm-line { border-top: 2px solid var(--ink); }
+.reveal .rm-seg.cur .rm-line { height: 6px; border-radius: 3px; background: var(--accent); }
+.reveal .rm-seg.todo .rm-line { border-top: 2px dotted var(--faint); }
+.reveal .rm-check { flex: none; }
+
+/* Driscoll et al. 2024 slide: own PCA sketch (roadmap.js) in the left card, bullets right */
+.reveal .rm-sketch-svg { display: block; width: 100%; height: auto; }
+.reveal .song-row ul.plain.drisc-list li { font-size: 19px; line-height: 1.4; margin-bottom: 18px; }
+.reveal .song-row .drisc-ref { font-size: 16px; color: var(--ref); margin-top: 18px; }
+
+/* slide 18: synapses kept / neurons active */
+.reveal .row.sk-mid { align-items: center; min-height: 520px; }
+.reveal .sk-defs, .reveal .sk-defs p { font-size: 19px; }
+.reveal .sk-defs .sk-small { font-size: 15px; color: var(--ink); }
+.reveal .row.sk-mid + .cost-q { margin-top: 4px; }
+/* slide 18: each equation sits beside its figure row */
+.reveal .row.sk-mid { align-items: stretch; }
+.reveal .sk-defs { display: flex; flex-direction: column; }
+.reveal .sk-defs .sk-eq { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.reveal .sk-defs .sk-legend { font-size: 16px; font-weight: 400; line-height: 1.4; color: var(--muted); }
+.reveal .row.sk-mid > .sk-defs { align-self: flex-start; }
+.reveal .sk-defs .sk-eq { flex: none; height: 210px; }
+.reveal .sk-defs .sk-eq + .sk-eq { height: 228px; }
+
+.reveal .sk-covwrap { position: relative; }
+.reveal .sk-covwrap .sk-cover { position: absolute; left: 0; right: 0; background: var(--bg); margin: 0; }
+.reveal .sk-covwrap .sk-cov1 { top: 0; height: 50%; }
+.reveal .sk-covwrap .sk-cov2 { top: 50%; bottom: 0; }

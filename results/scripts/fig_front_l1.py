@@ -19,6 +19,9 @@ networks, lab cluster, training seed 0, metrics only; its 66 front points retrai
 `python fig_front_l1.py zoom` -> assets/front_l1_seeds.svg (slide "The L1 front, 3 seeds per point"): the 69 pooled-front points retrained with 3 seeds
 (`runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed`, batched, like the searches), each at its 3-seed mean cost,
 on the search fit (left panel: colour = 3-seed mean worst-task accuracy, marker = feasible seeds; right: seed std).
+
+`python fig_front_l1.py front66` -> assets/front66_top.svg: Filippo's 66 front points x 5 seeds at 5-seed mean cost, coloured by
+the number of seeds (0-5) that do every task, on the 0.6 contour of his search fit; same axes and size as `single`.
 """
 import glob
 
@@ -28,7 +31,7 @@ import pandas as pd
 
 from cmc.front import FEASIBLE_MIN_TASK_ACC, pareto_mask
 from front_yang import load_front, surface
-from talk_style import REPO, save
+from talk_style import REPO, cost_arrows, save
 
 L1_ZOOM = REPO / "runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed"
 L1_RUNS = sorted(glob.glob(str(REPO / "runs/moo/dale_all_nsga3_budget_p24g4_fanin_150k_yang_l1_ms*")))
@@ -95,19 +98,17 @@ def single():
     fig, ax = plt.subplots(figsize=(5.6, 4.6))
     cf = panel(ax, l1, "L1 rate cost", "rate cost: mean rate (log$_{10}$)")
     ax.set_title(f"{len(l1)} networks: {int(l1.feasible.sum())} feasible, {int(l1.pareto.sum())} on the front",
-                 fontsize=11)
-    ax.xaxis.label.set_size(11)
-    ax.yaxis.label.set_size(11)
-    ax.tick_params(labelsize=10)
+                 fontsize=14)
+    cost_arrows(ax)
     h = [plt.Line2D([], [], marker="x", ls="", color=plt.get_cmap("RdYlGn")(0.25), ms=5, mew=1.0),
          plt.Line2D([], [], marker="o", ls="", color="0.15", alpha=0.4, ms=3),
          plt.Line2D([], [], marker="o", ls="", mfc="none", mec="0.1", ms=5, mew=0.7),
          plt.Line2D([], [], color="0.05", lw=1.8)]
     fig.legend(h, ["fails a task", "network", "on the front", "worst-task accuracy 0.6"], loc="upper center", ncol=2,
-               fontsize=9, frameon=False, bbox_to_anchor=(0.5, 1.07))
+               fontsize=11, frameon=False, bbox_to_anchor=(0.5, 1.10))
     cb = fig.colorbar(cf, ax=ax, ticks=[0, 0.2, 0.4, 0.6, 0.8, 1.0], fraction=0.046, pad=0.03)
-    cb.set_label("worst-task accuracy", fontsize=11)
-    cb.ax.tick_params(labelsize=10)
+    cb.set_label("worst-task accuracy", fontsize=13)
+    cb.ax.tick_params(labelsize=12)
     cb.outline.set_visible(False)
     save(fig, "front_l1_top")
 
@@ -157,6 +158,44 @@ def zoom():
     save(fig, "front_l1_seeds")
 
 
+def front66():
+    """66 front points of Filippo's search x 5 seeds -> assets/front66_top.svg; same axes and size as single().
+    Colour = number of seeds (0-5) that do every task; thick line = 0.6 contour of the search fit."""
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+    z = pd.read_csv(REPO / "runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4/runs.csv")
+    z = z[z.point != "control"]
+    z["x"], z["y"], z["ok"] = np.log10(z.metabolic_cost), np.log10(z.wiring_cost), z.min_task_acc >= FEASIBLE_MIN_TASK_ACC
+    g = z.groupby("point").agg(x=("x", "mean"), y=("y", "mean"), acc=("min_task_acc", "mean"), nok=("ok", "sum"))
+    s = load_l1("fil")
+    xl, yl = (s.x.min() - 0.1, s.x.max() + 0.1), (s.y.min() - 0.1, s.y.max() + 0.1)
+    xx, yy, zz = surface(s, box=(xl, yl))
+    print(f"{len(g)} points, {len(z)} networks, {int(z.ok.sum())} do every task; nok counts:",
+          g.nok.value_counts().sort_index(ascending=False).to_dict())
+    cmap = ListedColormap(plt.get_cmap("RdYlGn")(np.linspace(0.0, 1.0, 6)))   # 0/5 red ... 5/5 green
+    norm = BoundaryNorm(np.arange(-0.5, 6.0, 1.0), cmap.N)
+    # stage 1: axes + 0.6 line + colour bar; 2: points in ink grey; 3: points coloured. Same layout -> overlay exactly
+    for stage, name in ((1, "front66_top_s1"), (2, "front66_top_s2"), (3, "front66_top")):
+        fig, ax = plt.subplots(figsize=(5.6, 4.6))
+        ax.set_box_aspect(1)
+        ax.contour(xx, yy, zz, levels=[FEASIBLE_MIN_TASK_ACC], colors="0.05", linewidths=1.8, zorder=1)
+        if stage == 2:
+            ax.scatter(g.x, g.y, marker="o", s=46, color="0.1", edgecolors="0.1", linewidths=0.8, zorder=3)
+        elif stage == 3:
+            ax.scatter(g.x, g.y, marker="o", s=46, c=g.nok, cmap=cmap, norm=norm, edgecolors="0.1", linewidths=0.8,
+                       zorder=3)
+        ax.set_xlim(*xl)
+        ax.set_ylim(*yl)
+        cost_arrows(ax)
+        ax.set_title(f"{len(g)} front points \u00d7 5 seeds", fontsize=14)
+        cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, ticks=range(6), fraction=0.046,
+                          pad=0.03)
+        cb.ax.set_yticklabels([f"{k}/5" for k in range(6)])
+        cb.set_label("seeds that do every task", fontsize=13)
+        cb.ax.tick_params(labelsize=12)
+        cb.outline.set_visible(False)
+        save(fig, name)
+
+
 if __name__ == "__main__":
     import sys
-    {"zoom": zoom, "single": single}.get((sys.argv[1:] or [""])[0], main)()
+    {"zoom": zoom, "single": single, "front66": front66}.get((sys.argv[1:] or [""])[0], main)()

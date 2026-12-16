@@ -7,7 +7,7 @@
 // colours are the deck's CSS variables, so key D (dark mode) applies.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   let XL, YL, XT, AMIN, AMAX;                                  // per data set: axes (log10 rate / synaptic cost), map colour range
   let ATICKS;
   // map colour: PuOr centred at 0.5 (no relation = near the background), as the matplotlib front maps (l2l_front_map.py,
@@ -59,17 +59,7 @@
     el(svg, "rect", { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0, fill: "none", stroke: "var(--line)" });
     el(svg, "line", { x1: X0, y1: Y1, x2: X1, y2: Y1, stroke: "var(--ax)" });
     el(svg, "line", { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: "var(--ax)" });
-    XT.forEach(v => {
-      el(svg, "line", { x1: sx(v), x2: sx(v), y1: Y1, y2: Y1 + 5, stroke: "var(--ax)" });
-      txt(svg, sx(v), Y1 + 20, minus(v), { "text-anchor": "middle", "font-size": 13 });
-    });
-    [-2.5, -2, -1.5].forEach(v => {
-      el(svg, "line", { x1: X0 - 5, x2: X0, y1: sy(v), y2: sy(v), stroke: "var(--ax)" });
-      txt(svg, X0 - 9, sy(v) + 4, minus(v), { "text-anchor": "end", "font-size": 13 });
-    });
-    txt(svg, (X0 + X1) / 2, Y1 + 42, "rate cost (log₁₀)", { "text-anchor": "middle", "font-size": 14 });
-    txt(svg, X0 - 50, (Y0 + Y1) / 2, "synaptic cost (log₁₀)", { "text-anchor": "middle", "font-size": 14,
-                                                               transform: `rotate(-90 ${X0 - 50} ${(Y0 + Y1) / 2})` });
+    cmcCostArrows(svg, X0, X1, Y0, Y1, { fs: 14, short: true });
     const CBX = X1 + 14, cbH = Y1 - Y0;
     for (let k = 0; k < 40; k++) el(svg, "rect", { x: CBX, y: Y1 - (k + 1) * cbH / 40, width: 10, height: cbH / 40 + 0.5,
                                                    class: "mapcol", style: aucCol(k < 20 ? AMIN + (0.5 - AMIN) * (k + 0.5) / 20

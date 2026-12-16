@@ -30,61 +30,83 @@ format:
 
 ## {.title-slide}
 
-::: divider
-[MSc Neuroscience, GSN]{.kicker}
-
-<h1>Multitask Dale's-law RNNs<br>under rate and synaptic budgets</h1>
-
-<p style="font-size:22px;margin-top:40px">Atharv Suryawanshi</p>
+::: ts-wrap
+::: ts-text
+<h1 class="ts-title">Multitask Dale's-law RNNs<br>under rate and synaptic budgets</h1>
+<div class="ts-rule"></div>
+<p class="ts-name">Atharv Suryawanshi</p>
+<p class="ts-aff">MSc Neuroscience · Graduate School of Systemic Neurosciences (GSN), LMU Munich</p>
+<p class="ts-small">Advised by Filippo Kiessler</p>
+<p class="ts-small">17 December 2026</p>
 :::
 
-## One circuit, many tasks
+![](assets/title_net.svg){.ts-fig}
+:::
 
-![](assets/fig1_intro_question.svg){.fig style="height:470px"}
+::: ts-logos
+![](assets/logo_lmu.svg){.ts-logo .ts-lmu} ![](assets/logo_gsn.svg){.ts-logo .ts-gsn} ![](assets/logo_tum.svg){.ts-logo .ts-tum}
+:::
 
-::: take
-When one circuit does many tasks, do its neurons share the work, or split into task-specific groups?
+## One network trained on multiple tasks
+
+::: intro-stack
+::: {.intro-m}
+![](assets/fig1_intro_question.svg){.fig}
+:::
+::: {.intro-l .fragment .fade-in}
+![](assets/fig1_intro_question.svg){.fig}
+:::
+::: {.intro-r .fragment .fade-in}
+![](assets/fig1_intro_question.svg){.fig}
+:::
 :::
 
 ## Do cortical motifs emerge?
 
-![](assets/fig_motifs_question.svg){.fig style="height:470px"}
+::: motif-stack
+::: {.motif-c}
+![](assets/fig_motifs_question.svg){.fig}
+:::
+::: {.motif-a .fragment .fade-in}
+![](assets/fig_motifs_question.svg){.fig}
+:::
+::: {.motif-r .fragment .fade-in}
+![](assets/fig_motifs_question.svg){.fig}
+:::
+:::
 
-::: take
-Cortex has some small wiring patterns more often than chance. Do they appear when a Dale network has to pay for its
-activity and its synapses?
+## {.roadmap-slide .rm-1}
+
+<script src="roadmap.js"></script>
+
+::: roadmap
 :::
 
 ## Yang et al. 2019: one network, 20 tasks
 
-::: {.grid2 style="margin-top:6px"}
+::: {.grid2 .yang-cards}
 ::: card
 ![](assets/yang2019_crops_p1.png){.fig style="height:250px"}
 
-<p>256 RNN units trained on 20 cognitive tasks at once: fixation, two stimulus rings and a rule input in; fixation
-and a response ring out.</p>
+<p>256 RNN units trained on 20 cognitive tasks</p>
 :::
-::: card
+::: {.card .fragment .fade-in}
 ![](assets/yang2019_crops_p2.png){.fig style="height:250px"}
 
-<p>Task variance: how much each neuron takes part in each task. Neurons form clusters, each specialised for a group
-of related tasks.</p>
+<p>Task variance: how much each neuron takes part in each task.<br>Neurons form clusters, each specialised for a group of related tasks.</p>
 :::
-:::
-
-::: take
-Trained on many tasks, one network forms groups of neurons for related tasks.
 :::
 
 [Yang, Joglekar, Song, Newsome & Wang (2019). *Nat. Neurosci.* 22, 297–306. Figs 1b, 2a–c.]{.cite-line}
 
 ## Song, Yang & Wang 2016: excitatory and inhibitory neurons
 
-::: row
-::: {style="width:50%"}
+::: {.row .song-row}
+::: {.card style="width:50%"}
 ![](assets/song2016_crops.svg){.fig style="height:400px"}
 :::
 ::: grow
+::: {.fragment .fade-in}
 ::: eq
 $$
 \begin{aligned}
@@ -97,323 +119,232 @@ $$
 :::
 
 ::: {.card .defs}
-<p>Dale's law: each neuron is <span class="E">excitatory</span> or <span class="I">inhibitory</span> (80 / 20); the
-sign of its outgoing synapses is fixed.</p>
-<p>One network per task (decision making, working memory, …); activity resembles recordings.</p>
+- Dale's law
+- [E]{.E} : [I]{.I} = 4 : 1
+- One network per task
 :::
 :::
 :::
-
-::: take
-Separate [E]{.E} and [I]{.I} neurons (80/20): we keep this in all our networks.
 :::
 
 [Song, Yang & Wang (2016). *PLoS Comput. Biol.* 12(2), e1004792. Fig. 1, Eqs 1–3, 12.]{.cite-line}
 
+## Driscoll, Shenoy & Sussillo 2024: tasks share dynamical motifs
+
+::: {.row .song-row}
+::: {.card style="width:50%"}
+::: {.rm-sketch data-sketch="driscoll"}
+:::
+:::
+::: grow
+::: {.fragment .fade-in}
+<ul class="plain drisc-list">
+<li>One RNN trained on many tasks</li>
+<li>Tasks reuse shared dynamical motifs: fixed points, rings</li>
+<li>Seen in PCA of the population activity</li>
+</ul>
+<p class="drisc-ref">Driscoll, Shenoy & Sussillo (2024). <i>Nat. Neurosci.</i> 27, 1349–1363.</p>
+:::
+:::
+:::
+
 ## Real neurons pay for activity and for synapses
 
-::: {.row .top}
-::: {.grow}
-::: {.card .defs style="margin-bottom:12px"}
-<p>Activity costs energy: most of the brain's energy goes into spikes and synaptic transmission.</p>
-<p class="cite">Attwell & Laughlin 2001; Lennie 2003</p>
+::: {.row .cost-row}
+::: {.cost-left}
+<ul class="plain cost-list">
+<li class="fragment fade-in" data-fragment-index="1">Neural firing costs energy<br><span class="ref">Attwell & Laughlin 2001, <i>J. Cereb. Blood Flow Metab.</i></span></li>
+<li class="fragment fade-in" data-fragment-index="2">Synapses cost space and material<br><span class="ref">Chklovskii, Schikorski & Stevens 2002, <i>Neuron</i></span></li>
+</ul>
 :::
-::: {.card .defs style="margin-bottom:12px"}
-<p>Synapses cost space and material: axons and dendrites take up most of the grey matter.</p>
-<p class="cite">Chklovskii, Schikorski & Stevens 2002</p>
-:::
-::: {.card .defs}
-<p>No single cost is minimised. The best solutions form a trade-off (Pareto) front, each weighting the objectives
-differently; there is no single optimum.</p>
-:::
-:::
-::: {style="width:50%;flex-shrink:0"}
+::: {.fragment .fade-in data-fragment-index=3 style="width:50%;flex-shrink:0"}
 ![](assets/fakhar2026_crops.png){.fig}
 
-<p class="caption">Brain networks trade wiring cost against communication efficiency: suboptimal networks lie
-inside, Pareto-optimal ones on the frontier.<br>Fakhar & Astle (2026). <i>Trends Cogn. Sci.</i> Fig. 1.</p>
+<p class="caption cost-cap">There is no single optimum, best solutions lie on a Pareto front<br><span class="ref">Fakhar & Astle (2026). <i>Trends Cogn. Sci.</i> Fig. 1.</span></p>
 :::
 :::
 
-::: take
-What does a circuit look like when it must solve many tasks and pay both costs, and where on the trade-off does it
-sit?
+<p class="cost-q fragment fade-in" data-fragment-index="4">What does a network look like when it must solve multiple tasks and pay both costs?</p>
+
+## {.roadmap-slide .rm-2}
+
+::: roadmap
 :::
 
-## {}
-
-::: divider
-[Part 1]{.kicker}
-
-<h1>Model and costs</h1>
-:::
-
-## Setup
+## The setup
 
 <script src="assets/trial_data.js"></script>
 <script src="trial_sim.js"></script>
 
-::: trial-sim
-:::
-
-::: take
-Each network is scored on three things: task accuracy, synaptic cost and rate cost.
+::: {.trial-sim .sim-center}
 :::
 
 ## The network
 
-::: eq
+::: {.eq .eq-steps}
+::: {.fragment .fade-in}
 $$
-\begin{aligned}
-\mathbf{r}_t &= (1-\alpha)\,\mathbf{r}_{t-1} + \alpha\,\big[\,W^{\mathrm{in}}\mathbf{u}_t + W^{\mathrm{rec}}\mathbf{r}_{t-1} + \mathbf{b} + \sigma\boldsymbol{\xi}_t\,\big]_+,
-  \qquad \alpha = \Delta t/\tau = 20\,\text{ms}/100\,\text{ms}\\[8pt]
-W^{\mathrm{rec}} &= \big(\mathrm{softplus}(\Theta)\odot(\mathbf{1}-I)\big)\,D,
-  \qquad D = \mathrm{diag}(\underbrace{\color{#1F8AD0}{+1,\dots,+1}}_{204\ \text{E}},\ \underbrace{\color{#E0393E}{-1,\dots,-1}}_{52\ \text{I}})\\[8pt]
-\hat{\mathbf{y}}_t &= \mathrm{sigmoid}\big(W^{\mathrm{out}}\,\mathbf{r}^{\color{#1F8AD0}{\mathrm{E}}}_t + \mathbf{b}^{\mathrm{out}}\big)
-\end{aligned}
+\mathbf{r}_t = (1-\alpha)\,\mathbf{r}_{t-1} + \alpha\,\big[\,W^{\mathrm{in}}\mathbf{u}_t + W^{\mathrm{rec}}\mathbf{r}_{t-1} + \mathbf{b} + \sigma\boldsymbol{\xi}_t\,\big]_+,
+  \qquad \alpha = \Delta t/\tau = 20\,\text{ms}/100\,\text{ms}
 $$
 :::
-
-::: {.grid2 style="margin-top:14px"}
-::: {.card .defs}
-<p>$\mathrm{softplus}(\Theta) \geq 0$: synaptic strengths. $D$: fixed sign of each presynaptic neuron (Dale).
-$\mathbf{1}-I$: no autapses.</p>
+::: {.fragment .fade-in}
+$$
+W^{\mathrm{rec}} = \big(\mathrm{softplus}(\Theta)\odot(\mathbf{1}-I)\big)\,D,
+  \qquad D = \mathrm{diag}(\underbrace{\color{#1F8AD0}{+1,\dots,+1}}_{204\ \text{E}},\ \underbrace{\color{#E0393E}{-1,\dots,-1}}_{52\ \text{I}})
+$$
 :::
-::: {.card .defs}
-<p>Output read from <span class="E">E</span> neurons only. Input, recurrent and output synapses all learned
-(gradient descent, 150k steps).</p>
+::: {.fragment .fade-in}
+$$
+\hat{\mathbf{y}}_t = \mathrm{sigmoid}\big(W^{\mathrm{out}}\,\mathbf{r}^{\color{#1F8AD0}{\mathrm{E}}}_t + \mathbf{b}^{\mathrm{out}}\big)
+$$
+:::
+::: {.fragment .fade-in .eq-notes}
+The network follows Dale's law for <span class="E">E</span> and <span class="I">I</span> neurons<br>
+The network has no autapses (self-connections)
 :::
 :::
 
-::: take
-A rate network with Dale's law: each neuron is [E]{.E} or [I]{.I}, and only [E]{.E} neurons project to the output.
-:::
+## The network has 3 objectives while training
 
-## Three objectives
-
-::: {.grid3 style="margin-top:20px;font-size:23px"}
+::: {.grid3 .obj-cards style="font-size:23px"}
 ::: card
-[Task]{.kicker}
+[Task Loss: Minimized]{.kicker}
 $$L_{\text{task}} = \Big\langle \frac{\sum_{t,k} m_{tk}\,(\hat y_{tk} - y_{tk})^2}{\sum_{t,k} m_{tk}} \Big\rangle_{\text{trials}}$$
-<p>Squared error where the target matters ($m$), each trial weighted equally.</p>
+<div class="obj-legend">$m$: loss mask (response period)<br>$\hat y$: output<br>$y$: target<br>$t$: time step<br>$k$: output unit</div>
 :::
-::: card
-[Rate]{.kicker}
+::: {.card .fragment .fade-in}
+[Rate Cost: Capped]{.kicker}
 $$C_{\text{rate}} = \big\langle\, r_i(t) \,\big\rangle_{\text{trials},\,t,\,i}$$
-<p>Mean rate over trials, time and neurons: every spike costs the same.</p>
+<div class="obj-legend">$r_i(t)$: rate of neuron $i$<br>⟨·⟩: mean over trials, time, neurons</div>
 :::
-::: card
-[Synaptic]{.kicker}
+::: {.card .fragment .fade-in}
+[Synaptic Cost: Capped]{.kicker}
 $$C_{\text{syn}} = \frac{1}{N(N-1)} \sum_{i \neq j} \frac{|W^{\mathrm{rec}}_{ij}|}{c_j}$$
 $$c_j = \begin{cases} 1 & j \in \color{#1F8AD0}{\text{E}}\\ n_{\text{E}}/n_{\text{I}} & j \in \color{#E0393E}{\text{I}} \end{cases}$$
-<p>Total recurrent synaptic strength. <span class="I">I</span> synapses are about 4× stronger, so we divide by
-$c_j$; otherwise inhibition would be cut first.</p>
+<div class="obj-legend">$N$: neurons (256)<br>$W^{\mathrm{rec}}_{ij}$: synapse $j \to i$<br>$n_{\mathrm{E}}, n_{\mathrm{I}}$: <span class="E">E</span>, <span class="I">I</span> counts (204, 52)<br>$c_j$: <span class="E">E</span>/<span class="I">I</span> scaling</div>
 :::
 :::
 
-::: take
-Three objectives: do the tasks, keep rates low, keep total synaptic strength low.
-:::
-
-## Synaptic budget: a hard limit
+## Costs are capped by budgets
 
 <script src="budget_anim.js"></script>
 
-::: {.budget-grid}
+::: {.budget-pair}
+::: {.bp-side}
+[Synaptic Cost: Hard Cap By Subtractive Normalization]{.kicker} <span class="ref">Miller & MacKay 1994, *Neural Comput.*; Duchi et al. 2008, *ICML*</span>
+
 ::: {.card .anim-card .anim-syn}
 <div class="anim-svg"></div>
 <div class="anim-cap"></div>
 :::
-::: {.card .defs}
-[Synaptic cost: hard limit]{.kicker}
 
-<p>After every learning step, the same amount $\theta$ is subtracted from every synapse until the total strength is
-back at the budget; synapses that reach zero are removed. This is subtractive normalisation (Miller & MacKay 1994),
-the rule that drives weak synapses to zero. Here there is one budget for the whole network, not one per neuron.</p>
-
-$$|W_{ij}| \leftarrow \max\big(|W_{ij}| - \theta,\ 0\big),\quad \theta:\ C_{\text{syn}} = B_{\text{syn}}$$
-
-<table class="terms">
-<tr><td>$|W_{ij}|$</td><td>strength of the synapse from neuron $j$ to neuron $i$</td></tr>
-<tr><td>$c_j$</td><td>1 if $j$ is <span class="E">E</span>, $n_{\text{E}}/n_{\text{I}}$ if <span class="I">I</span> (<span class="I">I</span> synapses are about 4× stronger)</td></tr>
-<tr><td>$C_{\text{syn}}$</td><td>synaptic cost: mean of $|W_{ij}|/c_j$ over all synapses</td></tr>
-<tr><td>$B_{\text{syn}}$</td><td>synaptic budget: the ceiling on $C_{\text{syn}}$</td></tr>
-<tr><td>$\theta$</td><td>amount taken from every synapse, set so that $C_{\text{syn}} = B_{\text{syn}}$</td></tr>
-</table>
+<div class="bp-eq">$$\begin{aligned} &\class{tc-w}{\underbrace{\tfrac{|W_{ij}|}{c_j}}_{\text{synapse strength}}} \;\to\; \big[\class{tc-w}{\tfrac{|W_{ij}|}{c_j}} - \class{tc-theta}{\underbrace{\theta}_{\text{same cut for all}}}\big]_+ \quad \forall\, i \neq j\\[-16pt] &\class{tc-theta}{\theta} = \min\big\{\theta \ge 0 :\ \underbrace{\tfrac{1}{N(N-1)}\textstyle\sum_{i\neq j}\big[\tfrac{|W_{ij}|}{c_j}-\theta\big]_+}_{\text{cost after the cut}} \le B_{\text{syn}}\big\} \end{aligned}$$</div>
 :::
-:::
+::: {.bp-side .fragment .fade-in}
+[Rate Cost: Soft Cap By A Learned Penalty (Homeostatic Integral Control)]{.kicker} <span class="ref">Turrigiano 2008, *Cell*; O'Leary et al. 2014, *Neuron*</span>
 
-::: take
-Hard limit: after every step the total synaptic strength is exactly at budget, and the weakest synapses go first.
-:::
-
-[Miller & MacKay 1994; Duchi et al. 2008 (L1 projection).]{.cite-line}
-
-## Rate budget: a soft limit
-
-::: {.budget-grid}
 ::: {.card .anim-card .anim-rate}
 <div class="anim-svg"></div>
 <div class="anim-cap"></div>
 :::
-::: {.card .defs}
-[Rate cost: soft limit]{.kicker}
 
-<p>Rates can't be cut like synapses, so the rate cost is added to the loss with a weight $\lambda$ that is learned: it
-rises while the network is above budget and falls while it is below, like integral control of firing-rate homeostasis
-towards a set point (Turrigiano 2008; O'Leary et al. 2014).</p>
-
-$$
-\begin{aligned}
-L &= L_{\text{task}} + \lambda\,C_{\text{rate}} + \tfrac{\rho}{2}\,B_{\text{rate}}\big[\tfrac{C_{\text{rate}}}{B_{\text{rate}}} - 1\big]_+^2\\
-\log\lambda &\leftarrow \log\lambda + \eta\,\big(\tfrac{C_{\text{rate}}}{B_{\text{rate}}} - 1\big)
-\end{aligned}
-$$
-
-<p>The $\rho$ term pushes back at once, in proportion to the overshoot, and only above budget; $\lambda$ removes
-what is left. In training the rate cost settles on its budget.</p>
-
-<table class="terms">
-<tr><td>$L$</td><td>loss, minimised by gradient descent</td></tr>
-<tr><td>$L_{\text{task}}$</td><td>task error</td></tr>
-<tr><td>$C_{\text{rate}}$</td><td>rate cost: mean firing rate</td></tr>
-<tr><td>$B_{\text{rate}}$</td><td>rate budget: the ceiling on $C_{\text{rate}}$</td></tr>
-<tr><td>$\lambda$</td><td>weight of the rate cost, learned during training</td></tr>
-<tr><td>$\rho$</td><td>strength of the push-back ($\rho = 1$)</td></tr>
-<tr><td>$[x]_+$</td><td>$\max(x, 0)$: counts only above budget</td></tr>
-<tr><td>$\eta$</td><td>how fast $\lambda$ changes (0.01 per step)</td></tr>
-</table>
+<div class="bp-eq">$$\begin{aligned} &L = L_{\text{task}} + \class{tc-lam}{\underbrace{\lambda\,C_{\text{rate}}}_{\text{learned weight}}} + \class{tc-rho}{\underbrace{\tfrac{\rho}{2}\,B_{\text{rate}}\big[\tfrac{C_{\text{rate}}}{B_{\text{rate}}} - 1\big]_+^2}_{\text{push-back above budget}}}\\ &\class{tc-lam}{\lambda} \text{ grows while } C_{\text{rate}} > B_{\text{rate}},\ \text{shrinks while below} \end{aligned}$$</div>
 :::
 :::
 
-::: take
-No hand-set trade-off: each network gets two ceilings $(B_{\text{rate}}, B_{\text{syn}})$ and does the tasks as well
-as it can under them.
-:::
-
-[Turrigiano 2008; O'Leary et al. 2014.]{.cite-line}
+<p class="cost-q fragment fade-in">Each network learns the tasks as well as it can<br>while its synapses and rates stay under their budgets.</p>
 
 ## Mapping the front: NSGA-III
 
-::: row
-::: {style="width:68%"}
+::: nsga-solo
 <script src="plot3d.js"></script>
 <script src="assets/nsga_data.js"></script>
 <script src="nsga_anim.js"></script>
 <div class="nsga-anim">
 <div class="nsga-steps"><div class="nsga-step">random budgets</div><span class="nsga-arrow">→</span><div class="nsga-step">train</div><span class="nsga-arrow">→</span><div class="nsga-step">every task ≥ 0.6?</div><span class="nsga-arrow">→</span><div class="nsga-step">pick 48 parents</div><span class="nsga-arrow">→</span><div class="nsga-step">new budgets from parents</div><span class="nsga-arrow nsga-loop">↺</span></div>
 <canvas></canvas>
-<div class="nsga-cap"></div>
 </div>
 :::
-::: grow
-::: defs
-<p>Each dot is one network, trained under its own rate and synaptic budget.</p>
-<p>Goal: high worst-task accuracy, low rate cost, low synaptic cost.</p>
-<p>Front (ringed): networks that no other network beats on all three at once.</p>
-<p>Each generation, the best 48 of parents and children become parents; their budgets are mixed and changed a little to make the next 48.</p>
-<p>No network is thrown away: all of them count for the final front.</p>
-<p class="tiny">One real search: 6 generations of 48 networks (288).</p>
-:::
-:::
-:::
 
-::: take
-The search only chooses budgets; training does the rest. Good networks appear in the first generation; later generations fill in the front.
-:::
+<p class="cost-q nsga-take fragment fade-in">Each point on the front is a network that cannot do better on one objective<br>without doing worse on another.</p>
 
-[Deb & Jain 2014 (NSGA-III); Blank & Deb 2020 (pymoo).]{.cite-line}
-
-## {}
-
-::: divider
-[Part 2]{.kicker}
-
-<h1>The front</h1>
-:::
+[Deb & Jain 2014, *IEEE Trans. Evol. Comput.* 18(4):577–601 (NSGA-III); Blank & Deb 2020 (pymoo).]{.cite-line}
 
 ## The front
 
 <script src="assets/front_data.js"></script>
 <script src="front_anim.js"></script>
-<div class="front-wrap">
-<div class="front-anim"><canvas></canvas><div class="front-hint">drag to turn</div></div>
+<div class="front-wrap front-big">
+<div class="front-anim"><canvas></canvas></div>
 <div class="front-legend">
+<div class="fl-cbv">
+<div class="fl-cb-title">worst-task accuracy</div>
+<div class="fl-cb"></div>
+<div class="fl-cb-ticks"><span>1.0</span><span>0.5</span><span>0</span></div>
+</div>
+<div class="fl-rows">
 <div class="fl-row"><span class="fl-dot front"></span><span>on the front (66)</span></div>
 <div class="fl-row"><span class="fl-dot other"></span><span>other networks</span></div>
 <div class="fl-row"><span class="fl-x" style="color:var(--I)">×</span><span>fails a task (below the 0.6 plane)</span></div>
-<div class="fl-sep"></div>
-<div class="fl-cb-title">worst-task accuracy</div>
-<div class="fl-cb"></div>
-<div class="fl-cb-ticks"><span>0</span><span>0.5</span><span>1.0</span></div>
-<p class="fl-note">Surface: smoothed accuracy of all networks, those that fail a task included; the next slide shows it
-from above.</p>
+</div>
 </div>
 </div>
 
-<p class="caption">One NSGA-III search, 288 networks (one training seed each): 229 do every task ($\geq 0.6$), 66 on
-the front.</p>
+## Retraining the front: 5 seeds per point {.front-retrain}
 
-::: take
-Accuracy is set by the rate first: below a mean rate of about $10^{-1.85}$ few networks do every task, whatever
-their synapses. Above it, fewer synapses cost accuracy, and the sparsest networks need higher rates.
+::: {.front-pair}
+![](assets/front_l1_top.svg){.fig}
+
+::: {.r-stack .f66-stack}
+::: {.fragment .fade-in}
+![](assets/front66_top_s1.svg){.fig}
 :::
 
-## The front from above: a rate wall
-
-![](assets/front_l1_top.svg){.fig style="height:470px"}
-
-<p class="caption">Worst-task accuracy fitted over every network of the search, seen from above. Rate cost =
-mean rate; synaptic cost = summed |weight|.</p>
-
-::: take
-The edge is a wall: below a mean rate of about 0.014 few networks do every task (6 of 28), whatever their synapses.
+::: {.fragment .fade-in}
+![](assets/front66_top_s2.svg){.fig}
 :::
 
-## {}
+::: {.fragment .fade-in}
+![](assets/front66_top.svg){.fig}
+:::
+:::
+:::
 
-::: divider
-[Part 3]{.kicker}
+## {.roadmap-slide .rm-3}
 
-<h1>Firing and wiring across the front</h1>
+::: roadmap
 :::
 
 ## Trends across the front: how to read the maps
 
-![](assets/basics_sanity_l1.svg){.fig .nostretch style="height:420px;margin-top:10px"}
+![](assets/basics_sanity_l1.svg){.fig .nostretch style="height:420px;margin-top:80px"}
 
-<p class="caption">The front seen from above: one circle per budget point (70: the 69 front points of the 3 L1
-searches and the control, 3 networks each, mean), colour interpolated between them. Left: total weight of the kept
-synapses (|W|/c &gt; 0.01). Right: mean firing rate over all neurons, tasks, trials and time.</p>
-
-::: take
-Sanity check: the total synaptic weight is the synaptic budget (horizontal bands), the firing rate is the rate budget
-(vertical bands). On every map that follows, horizontal bands mean the synaptic cost sets a property, vertical bands
-the rate cost, tilted bands both.
-:::
+<p class="cost-q fragment fade-in">Sanity check of how trends change over the front.</p>
 
 ## Trends across the front: synapses kept and neurons active
 
-::: {.row .top}
+::: {.row .top .sk-mid}
 ::: {style="width:68%"}
-![](assets/basics_structure_activity_l1.svg){.fig .nostretch style="width:100%;margin-top:6px"}
+::: {.sk-covwrap}
+![](assets/basics_structure_activity_l1.svg){.fig .nostretch style="width:100%"}
+<div class="sk-cover sk-cov1 fragment fade-out" data-fragment-index="1"></div>
+<div class="sk-cover sk-cov2 fragment fade-out" data-fragment-index="2"></div>
 :::
-::: {.grow .defs style="margin-top:20px"}
-<p>Synapses kept, for each connection type X → Y (counted, not weighted):</p>
-$$p_{XY} = \frac{1}{N_{XY}} \sum_{i \in X,\, j \in Y,\, i \neq j} \mathbf{1}\!\left[\frac{|W_{ij}|}{c_i} > 0.01\right]$$
-<p>$W_{ij}$: synapse $i \to j$; $c_i$: <span class="E">E</span>/<span class="I">I</span> normalisation of the synaptic
-cost; $N_{XY}$: possible synapses.</p>
-<p>Neurons active at a moment, population $P$:</p>
-$$F_P = \Big\langle \frac{1}{n_P} \sum_{i \in P} \mathbf{1}\big[r_i(b,t,a) > \theta_P\big] \Big\rangle_{b,\,t,\,a}$$
-<p>$\theta_P = 0.01 \max_{i \in P} \bar r_i$; trials $b$, time steps $t$ after fixation, tasks $a$.</p>
+:::
+::: {.grow .defs .sk-defs}
+::: {.sk-eq .fragment .fade-in fragment-index="1"}
+$$p_{XY} = \frac{1}{N_{XY}} \sum_{i \in X,\, j \in Y} \mathbf{1}\!\left[\frac{|W_{ij}|}{c_j} > \theta_w\right]$$
+<div class="sk-legend">$X, Y \in \{E, I\}$<br>$W_{ij}$: synapse $j \to i$<br>$N_{XY}$: possible synapses $Y \to X$<br>$c_j$: <span class="E">E</span>/<span class="I">I</span> scaling<br>$\theta_w = 0.01$: kept threshold</div>
+:::
+::: {.sk-eq .fragment .fade-in fragment-index="2"}
+$$F_P = \Big\langle \frac{1}{n_P} \sum_{i \in P} \mathbf{1}\big[r_i > \theta_P\big] \Big\rangle_{b,t,a}$$
+<div class="sk-legend">$P \in \{E, I\}$; $n_P$: neurons in $P$<br>$r_i$: rate of neuron $i$; $\bar r_i$: its mean<br>⟨·⟩: mean over trials, time, tasks<br>$\theta_P = 0.01 \max_{i \in P} \bar r_i$</div>
+:::
 :::
 :::
 
-::: take
-Synapses kept follow the synaptic cost, the same for every connection type.
-<span class="E">E</span> neurons active at a moment follow the rate cost alone (7% to 50%);
-<span class="I">I</span> neurons also depend on the synapses, and with the sparsest synapses few are active (down to 2%).
-:::
+<p class="cost-q fragment fade-in" data-fragment-index="3">Synapses kept follow the synaptic budget, active neurons the rate budget.</p>
 
 ## Trends across the front: rates and synaptic weights
 
@@ -423,8 +354,6 @@ Synapses kept follow the synaptic cost, the same for every connection type.
 ::: {.anim-distfront}
 <div class="anim-svg"></div>
 :::
-
-[Rates: each neuron's mean over the 20 tasks. Weights: $|W_{ij}|/c_i$ of the kept synapses ($> 0.01$). Line: the point, its 3 networks pooled; grey: the control. Hover or click a point.]{.cite-line}
 
 ## [potentially out]{.tag} Trends across the front: inhibition vs excitation
 
@@ -449,15 +378,12 @@ inhibition (up to 2.4×); together, inhibition dominates the drive onto <span cl
 sparse synapses, excitation dominates (down to 0.08×).
 :::
 
-## {}
+## {.roadmap-slide .rm-4}
 
-::: divider
-[Part 4]{.kicker}
-
-<h1>Who wires to whom: correlations and motifs</h1>
+::: roadmap
 :::
 
-## Connected <span class="E">E</span> neurons fire together, more so under a synaptic constraint
+## Connected <span class="E">E</span> neurons fire together, more so with fewer synapses
 
 <script src="assets/hebb_front_data.js"></script>
 
@@ -468,10 +394,10 @@ sparse synapses, excitation dominates (down to 0.08×).
 ::: take
 <span class="E">E</span> synapses join neurons that fire together (<span class="E">E</span>→<span class="E">E</span> AUC 0.62
 to 0.88), <span class="I">I</span> synapses neurons that fire in opposition (<span class="I">I</span>→<span class="E">E</span>
-0.34 to 0.03). Fewer synapses, stricter rule.
+0.34 to 0.03). Both get stronger with fewer synapses.
 :::
 
-[Correlation of two neurons' rates within a task (noise-free, mean over tasks); connected: $|W_{ij}|/c_j > 0.01$; mean of 3 networks; shuffle p = 0.002 (control). Hover a point.]{.cite-line}
+[Correlation of two neurons' rates within a task (noise-free, mean over tasks); connected: $|W_{ij}|/c_j > 0.01$; mean of 3 networks; shuffle p = 0.002 (unconstrained). Hover a point.]{.cite-line}
 
 ## Connected neurons fire together (<span class="E">E</span>) or against each other (<span class="I">I</span>): all four types
 
@@ -547,7 +473,7 @@ $$\text{ratio} = \frac{N_{\text{obs}}}{\langle N_{\text{null}} \rangle}$$
 :::
 
 ::: take
-Do the budgets favour wiring patterns beyond degrees? 1 = chance.
+Ratio above 1: the pattern is more common than the neurons' degrees alone predict. 1 = chance.
 :::
 
 ::: notes
@@ -570,7 +496,7 @@ Scarcer synapses: more reciprocal <span class="E">E</span>↔<span class="E">E</
 One circle per budget point (70, 3 networks each): observed / degree-preserving null, geometric mean over the networks,
 clipped to 0.1–10× (a network without the motif counts as 0.1×). Background: interpolated. Weighted (counted: appendix).
 ×: too few to tell (under 5 observed and expected). Fewer E↔I pairs: an I neuron seldom inhibits the E neurons that
-drive it. Control: 1×.
+drive it. Unconstrained: 1×.
 :::
 
 ## Motifs across the front: 3 neurons, with inhibition
@@ -602,18 +528,10 @@ Scarcer synapses: more <span class="E">E</span> triads, the denser the stronger 
 Weighted (counted: appendix); ×: too few to tell. The null does not keep reciprocal pairs, so part of the triad excess
 may come from the extra E↔E pairs. Last two: exactly 5 or all 6 synapses among the three (triad census). Feedforward
 triangles and cycles up to 6–8×, clustered triads median 4×, fully connected triads at the 10× limit at 18 of 32 points.
-Control: 1–1.7×.
+Unconstrained: 1–1.7×.
 :::
 
-## {}
-
-::: divider
-[Part 5]{.kicker}
-
-<h1>What each neuron does: task variance</h1>
-:::
-
-## What is task variance?
+## Task variance
 
 <script src="assets/tv_data.js"></script>
 <script src="tv_anim.js"></script>
@@ -649,7 +567,7 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 :::
 
 ::: take
-Are neurons that work in the same tasks more likely to be connected?
+We test whether neurons active in the same tasks are more often connected.
 :::
 
 ## Like-to-like connectivity across the front
@@ -657,7 +575,7 @@ Are neurons that work in the same tasks more likely to be connected?
 ![](assets/l2l_front_map_l1.svg){.fig style="width:100%;margin-top:18px"}
 
 <p class="caption">70 budget points, 3 networks each: the 69 front points of the 3 L1 searches, each re-trained with 3
-seeds, and the control. Colour: AUC, mean over the 3 networks; purple: like-to-like, white: no relation (0.5), orange: the opposite. Background:
+seeds, and the unconstrained network. Colour: AUC, mean over the 3 networks; purple: like-to-like, white: no relation (0.5), orange: the opposite. Background:
 interpolated between the points.</p>
 
 ::: take
@@ -685,13 +603,13 @@ the same fraction everywhere (the 0.01 threshold keeps 0.12% to 72%). Grey ×: f
 that type, or 1% is under 20 synapses. Same trend at 0.5%, 2% and 5% (weaker for <span class="E">E</span>→<span class="E">E</span> at 5%).</p>
 
 ::: take
-With the same set everywhere, the trend stays, so it is not a matter of how many synapses are left. At low synaptic cost
-the strongest synapses are like-to-like (<span class="E">E</span>→<span class="I">I</span> up to 0.82). In dense networks
-with a high rate they join neurons with *different* task profiles (<span class="I">I</span>→<span class="I">I</span>
-down to 0.23): keeping only the strongest synapses of a dense network does not make it like-to-like.
+With the same fraction everywhere the trend stays, so it does not come from how many synapses are left. At low
+synaptic cost the strongest synapses are like-to-like (<span class="E">E</span>→<span class="I">I</span> up to 0.82).
+In dense, high-rate networks they join neurons with *different* task profiles (<span class="I">I</span>→<span class="I">I</span>
+down to 0.23).
 :::
 
-## Groups of neurons across the front: how distinct?
+## Groups of neurons: more distinct at low rate cost
 
 ::: {.row .top}
 ::: {style="width:27%;margin-top:30px"}
@@ -715,15 +633,81 @@ and slightly more so with fewer synapses. <span class="I">I</span>: a weaker tre
 everywhere (silhouette at most 0.30): soft groupings, not separate clusters.
 :::
 
-## {}
+## The smallest group that breaks one computation: k50
 
-::: divider
-[Part 6]{.kicker}
+<script src="assets/k50_data.js"></script>
+<script src="k50_anim.js"></script>
 
-<h1>Lesions</h1>
+::: {.anim-k50}
+<div class="anim-svg"></div>
+<div class="anim-cap"></div>
+<span class="fragment k50-frag"></span><span class="fragment k50-frag"></span><span class="fragment k50-frag"></span>
 :::
 
-## Lesions: take a task's neurons out, see what breaks
+[One network: L1 front f63, seed 0 (tight rate budget). Groups: one keep-gate per active neuron, optimised with the
+network frozen to break the tasks that need the computation, spare the others and clamp as few as possible (3 sparsity
+weights); neurons ranked by gate, top k clamped on held-out trials, k = 1, 2, 3, …; k50 = the smallest k over the 3
+rankings. Front: 69 budgeted points, seed 0; 88 networks in all.]{.cite-line style="left:46px;right:90px;bottom:4px"}
+
+::: notes
+- k50(C): the smallest group of active neurons whose joint clamp removes at least half of the margin (intact minus
+  all-clamped accuracy), averaged over the tasks that need C, while every other task stays within 5 points. None up to
+  all active neurons: not separable.
+- Computations from the task design: memory (11 tasks), anti, decision (10), no-go, match, context, modality (ring 1
+  tasks vs their ring 2 twins), integration (multisensory).
+- f63: memory k50 = 7 (2 E, 5 I). Random sets of the same size and E/I mix: half the damage (0.24 vs 0.57). The 7
+  neurons that hurt most one at a time: more damage, but they break other tasks too (−19 points).
+- Front: memory separable at 64/69 points, lost only at the 5 tightest synaptic budgets (3 of them fail a task).
+  Group size grows ~3× per 10× looser rate budget and ~1.8× per 10× looser synaptic budget (5–9 neurons at tight
+  rate, 24–56 at loose rate). Anti 26/69 but not reproducible across seeds (3 seeds agree at 2/9 points). Match 10,
+  no-go 12. Decision, context, modality, integration: 0 of 88 networks.
+- Source: lesion_masks_REPORT.md section 10; lesion_components_k50.py.
+:::
+
+## Clamping the 7 memory neurons breaks only memory tasks
+
+::: {.row .top .k50pca}
+::: grow
+::: r-stack
+::: {.fragment .fade-out data-fragment-index="1"}
+[Dly Anti]{.k50pca-task}[needs memory]{.k50pca-mem}
+
+![](assets/k50_pca_delayanti.gif){.fig}
+:::
+::: {.fragment .fade-in data-fragment-index="1"}
+[DM 1]{.k50pca-task}[no memory needed; the 7 neurons are active here]{.k50pca-sub}
+
+![](assets/k50_pca_dm1.gif){.fig}
+:::
+:::
+:::
+::: {.k50pca-strip}
+![](assets/k50_strip_f63.svg){.fig}
+:::
+:::
+
+::: {.take style="bottom:46px"}
+Clamped, the delay states collapse and the answers default to one direction. Tasks without a delay keep working.
+:::
+
+[Network f63, seed 0; clamp = rates held at their trial-averaged time course. 3D: top 3 PCs of the intact rates
+of the task, same axes in both panels; 16 noise-free trials, colour = stimulus direction; output: ○ correct answer,
+● the network's answer. Right: accuracy change on all held-out test trials.]{.cite-line style="left:46px;right:90px;bottom:4px"}
+
+::: notes
+- Same network and group as the previous slide: f63 seed 0, memory k50 = 7 neurons (2 E, 5 I of 198 active),
+  mean-clamped.
+- Dly Anti (needs memory): top 3 PCs = 57% of the variance. Intact: the 16 directions fan out at the stimulus, stay
+  apart through the delay, then move to the response arrangement; 16/16 correct. Clamped: the states collapse to one
+  clump during the delay, the answers all go the same way; 4/16 correct. All test trials: 100% → 50%.
+- DM 1 (no memory needed): the 7 neurons are active here (mean rate 0.03); the clamp shifts the trajectories a little
+  but the answers stay 16/16 correct (all test trials 100% → 100%). Anti is not the control: the 7 neurons are silent
+  there, so the clamp would do nothing by construction.
+- All 20 tasks: the 9 tasks without memory lose 0 points; the memory tasks lose 38 to 53 points, Dly Go only 17.
+- Source: results/scripts/fig_k50_pca.py (results/cache/front_all_l1/l1front/f63_s0_components.npz).
+:::
+
+## Lesions: clamp a task's top neurons, test all 20 tasks
 
 <script src="assets/lesion_data.js"></script>
 <script src="lesion_anim.js"></script>
@@ -764,7 +748,7 @@ then over tested tasks. Top row: 10 of 204 <span class="E">E</span>; bottom: 2 o
 front point, mean of 3 networks; grey x: fewer than 20 active I (random groups repeat the top 2). Task pairs: 156 share
 no unit, 154 one, 48 two, 22 three or more.]{.cite-line style="left:46px;right:90px;bottom:4px"}
 
-## A wiring budget removes redundancy: single neurons become necessary
+## A synaptic budget removes redundancy: single neurons become necessary
 
 ![](assets/lesion_fp_redundancy.svg){.fig .nostretch style="height:440px;margin-top:0px"}
 
@@ -776,10 +760,10 @@ the rate budget does not do this (ρ −0.11). The weak point moves from <span c
 
 [Every active neuron mean-clamped alone (rate held at its trial-mean time course), paired noise-free trials (10 × 64 per
 task); damage = accuracy lost, summed over the 20 tasks. Left: seed 0, one column per active neuron. Right: dot = one
-front point, mean of 3 networks (210 networks, 70 points × 3 seeds); ◆ control; hollow: fewer than 5 active I. Numbers:
+front point, mean of 3 networks (210 networks, 70 points × 3 seeds); ◆ unconstrained; hollow: fewer than 5 active I. Numbers:
 medians of the tightest vs loosest third of synaptic cost.]{.cite-line style="left:46px;right:90px;bottom:4px"}
 
-## Lesions teach us what a unit does
+## Memory sits in a few neurons under both budgets, spread out when unconstrained
 
 <script src="assets/lesion_ring_data.js"></script>
 <script src="lesion_ring_anim.js"></script>
@@ -788,7 +772,7 @@ medians of the tightest vs loosest third of synaptic cost.]{.cite-line style="le
 :::
 
 ::: {.take style="bottom:46px"}
-Clamp the most memory-specific neurons first. **Both budgets:** 6 of 108 <span class="E">E</span> break Delay Go, the other tasks stay at 99%, 6 random do nothing. **Control:** it takes 78% of <span class="E">E</span>, no more than random: memory is everywhere. <span class="I">I</span>: 12 of 52 break it in control; clamping most <span class="I">I</span> makes activity run away.
+Clamp the most memory-specific neurons first. **Both budgets:** 6 of 108 <span class="E">E</span> break Delay Go, the other tasks stay at 99%, 6 random neurons do nothing. **Unconstrained:** it takes 78% of <span class="E">E</span>, no more than random: memory is everywhere. <span class="I">I</span>: 12 of 52 break it when unconstrained; clamping most <span class="I">I</span> makes activity run away.
 :::
 
 [Seed 0 at four front points. Memory score: task variance on the 11 memory tasks − on the 9 others; clamped (trial mean) in that order, as a fraction of active neurons. Ring: Delay Go, 16 directions, delay states on two fixed memory read-out axes fitted on the intact network. Bars: 20 tasks; dashed: as many random active neurons]{.cite-line style="left:46px;right:90px;bottom:4px"}
@@ -804,6 +788,82 @@ Clamp the most memory-specific neurons first. **Both budgets:** 6 of 108 <span c
 ::: divider
 <h1>Appendix</h1>
 :::
+
+## Synaptic budget: a hard limit
+
+::: {.budget-grid}
+::: {.card .anim-card .anim-syn}
+<div class="anim-svg"></div>
+<div class="anim-cap"></div>
+:::
+::: {.card .defs}
+[Synaptic cost: hard limit]{.kicker}
+
+<p>After every learning step, the same amount $\theta$ is subtracted from every synapse until the total strength is
+back at the budget; synapses that reach zero are removed. This is subtractive normalisation (Miller & MacKay 1994),
+the rule that drives weak synapses to zero. Here there is one budget for the whole network, not one per neuron.</p>
+
+$$|W_{ij}| \leftarrow \max\big(|W_{ij}| - \theta,\ 0\big),\quad \theta:\ C_{\text{syn}} = B_{\text{syn}}$$
+
+<table class="terms">
+<tr><td>$|W_{ij}|$</td><td>strength of the synapse from neuron $j$ to neuron $i$</td></tr>
+<tr><td>$c_j$</td><td>1 if $j$ is <span class="E">E</span>, $n_{\text{E}}/n_{\text{I}}$ if <span class="I">I</span> (<span class="I">I</span> synapses are about 4× stronger)</td></tr>
+<tr><td>$C_{\text{syn}}$</td><td>synaptic cost: mean of $|W_{ij}|/c_j$ over all synapses</td></tr>
+<tr><td>$B_{\text{syn}}$</td><td>synaptic budget: the ceiling on $C_{\text{syn}}$</td></tr>
+<tr><td>$\theta$</td><td>amount taken from every synapse, set so that $C_{\text{syn}} = B_{\text{syn}}$</td></tr>
+</table>
+:::
+:::
+
+::: take
+Hard limit: after every step the total synaptic strength is exactly at budget, and the weakest synapses go first.
+:::
+
+[Miller & MacKay 1994; Duchi et al. 2008 (L1 projection).]{.cite-line}
+
+## Rate budget: a soft limit
+
+::: {.budget-grid}
+::: {.card .anim-card .anim-rate}
+<div class="anim-svg"></div>
+<div class="anim-cap"></div>
+:::
+::: {.card .defs}
+[Rate cost: soft limit]{.kicker}
+
+<p>Rates can't be cut like synapses, so the rate cost is added to the loss with a weight $\lambda$ that is learned: it
+rises while the network is above budget and falls while it is below, like integral control of firing-rate homeostasis
+towards a set point (Turrigiano 2008; O'Leary et al. 2014).</p>
+
+$$
+\begin{aligned}
+L &= L_{\text{task}} + \lambda\,C_{\text{rate}} + \tfrac{\rho}{2}\,B_{\text{rate}}\big[\tfrac{C_{\text{rate}}}{B_{\text{rate}}} - 1\big]_+^2\\
+\log\lambda &\leftarrow \log\lambda + \eta\,\big(\tfrac{C_{\text{rate}}}{B_{\text{rate}}} - 1\big)
+\end{aligned}
+$$
+
+<p>The $\rho$ term pushes back at once, in proportion to the overshoot, and only above budget; $\lambda$ removes
+what is left. In training the rate cost settles on its budget.</p>
+
+<table class="terms">
+<tr><td>$L$</td><td>loss, minimised by gradient descent</td></tr>
+<tr><td>$L_{\text{task}}$</td><td>task error</td></tr>
+<tr><td>$C_{\text{rate}}$</td><td>rate cost: mean firing rate</td></tr>
+<tr><td>$B_{\text{rate}}$</td><td>rate budget: the ceiling on $C_{\text{rate}}$</td></tr>
+<tr><td>$\lambda$</td><td>weight of the rate cost, learned during training</td></tr>
+<tr><td>$\rho$</td><td>strength of the push-back ($\rho = 1$)</td></tr>
+<tr><td>$[x]_+$</td><td>$\max(x, 0)$: counts only above budget</td></tr>
+<tr><td>$\eta$</td><td>how fast $\lambda$ changes (0.01 per step)</td></tr>
+</table>
+:::
+:::
+
+::: take
+Each network gets two ceilings $(B_{\text{rate}}, B_{\text{syn}})$ and does the tasks as well as it can under them.
+No trade-off weights are set by hand.
+:::
+
+[Turrigiano 2008; O'Leary et al. 2014.]{.cite-line}
 
 ## The front, 3 seeds per point
 
@@ -848,7 +908,7 @@ that runs through one of these hubs looked over-represented.</p>
 :::
 
 ::: take
-The question becomes: more of a motif than the neurons' numbers of inputs and outputs alone predict?
+A ratio above 1 means more of a motif than the neurons' numbers of inputs and outputs alone predict.
 :::
 
 [Maslov &amp; Sneppen 2002; front part <code>motifs9d</code>, 210 networks; degrees and out-strengths checked in every sample.]{.cite-line}
@@ -868,11 +928,11 @@ counts 1; weighted: product of its weights. ×: too few to tell.]{.cite-line}
 (false vs true positive rate); number: AUC, black if $p < 0.05$, grey "n.s." if not.</p>
 
 ::: take
-With a synaptic budget, connected neurons have more similar task profiles than unconnected ones; under control and
-the rate budget the two distributions overlap.
+With a synaptic budget, connected neurons have more similar task profiles than unconnected ones; unconstrained and
+under the rate budget the two distributions overlap.
 :::
 
-## Does a rate budget make neurons more selective? [L2 rate cost]{.tag}
+## A rate budget makes <span class="E">E</span> neurons more task-selective [L2 rate cost]{.tag}
 
 ::: {.row .top}
 ::: {style="width:63%"}
@@ -882,7 +942,7 @@ the rate budget the two distributions overlap.
 <p>20 networks: the 4 points, 5 seeds each.</p>
 <p>Tasks per neuron: tasks where the neuron's normalized task variance is above 0.5. Silhouette: the best
 over $k = 3$–$20$, per network. For <span class="E">E</span> it peaks at $k$ = 11–19 with a rate budget, at $k = 3$
-(the edge) in control.</p>
+(the edge) when unconstrained.</p>
 <p><span class="E">E</span>: lower rate cost, fewer tasks per neuron and more distinct groups (Spearman with rate
 cost over the 20 networks: tasks +0.90, silhouette −0.72).</p>
 <p><span class="I">I</span>: weaker (tasks +0.52, silhouette −0.64).</p>
@@ -903,8 +963,8 @@ groups of the same size.</p>
 
 ::: take
 Under a rate budget, <span class="E">E</span> lesion damage stays inside the task family (specificity 3.3–4.3 vs ≤ 2.0;
-all 5 networks above all 5 control at every size, p = 0.008). Damage on the own family equals control's: the difference
-is less leakage. <span class="I">I</span> lesions: no point beats control; the synaptic constraint is less
+all 5 networks above all 5 unconstrained at every size, p = 0.008). Damage on the own family equals the unconstrained network's: the difference
+is less leakage. <span class="I">I</span> lesions: no point beats the unconstrained network; the synaptic constraint is less
 specific with small groups (1.1–1.2 vs 1.8, p = 0.008).
 :::
 
@@ -912,13 +972,13 @@ specific with small groups (1.1–1.2 vs 1.8, p = 0.008).
 
 ![](assets/motif_typed_front.svg){.fig .nostretch style="height:478px"}
 
-<p class="caption">Bars: mean over 5 seeds; dots: one network; log scale, values below 0.01 drawn at 0.01. Control and
+<p class="caption">Bars: mean over 5 seeds; dots: one network; log scale, values below 0.01 drawn at 0.01. Unconstrained and
 rate networks are 55–73% connected, so counting cannot move far from 1 (ceiling 1/p); the weighted version can.</p>
 
 ::: take
 Synaptic budget: <span class="E">E</span>↔<span class="E">E</span> 3.5–8×, <span class="I">I</span>↔<span class="I">I</span>
 ~5×, <span class="E">E</span> triangles 2–4× chance, as in cortex. Inhibition that returns to an
-<span class="E">E</span> neuron feeding it is nearly absent (0.0–0.4×). Control and rate: within 30% of chance.
+<span class="E">E</span> neuron feeding it is nearly absent (0.0–0.4×). Unconstrained and rate: within 30% of chance.
 :::
 
 ## Fire together, wire together: not shared input, not there at the start
@@ -939,7 +999,7 @@ opposition is partly there before training (0.4), then grows (0.2–0.3).
 [Input similarity: cosine of the two neurons' input weights. Correlation: within-task rate correlation, untrained
 network of the same seed on the same trials.]{.cite-line}
 
-## Fire together, wire together: only the strong synapses?
+## Fire together, wire together: strongest 1% vs all synapses
 
 ![](assets/hebb_top1_l1.svg){.fig style="height:430px"}
 
@@ -978,7 +1038,7 @@ Three constrained points with similar accuracy (0.92–0.94) but a different cos
 2–3% of synapses kept, or both.
 :::
 
-## Do they converge? [L2 rate cost]{.tag}
+## Convergence: every task done by 100k steps [L2 rate cost]{.tag}
 
 ![](assets/convergence_front.svg){.fig style="width:100%;margin-top:20px"}
 
@@ -990,7 +1050,7 @@ All four points do every task by 100k steps. The worst task is the slow one: wit
 chance (0.5) until 75k.
 :::
 
-## Normalized task variance analysis at the four points [L2 rate cost]{.tag}
+## Normalized task variance at the four points [L2 rate cost]{.tag}
 
 ![](assets/tv_s0_front.svg){.fig .nostretch style="height:470px;margin-top:4px"}
 
@@ -999,5 +1059,5 @@ group membership (k-means on the profiles, k chosen by silhouette, next slide).<
 
 ::: take
 Under a rate budget [E]{.E} neurons take part in fewer tasks (3.1 vs 5.0 per neuron, every seed) and split into more
-groups. A synaptic budget alone leaves them as broad as control (4.7).
+groups. A synaptic budget alone leaves them as broad as unconstrained (4.7).
 :::

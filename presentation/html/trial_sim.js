@@ -13,12 +13,13 @@
   const NS = "http://www.w3.org/2000/svg";
   const E = "var(--E)", I = "var(--I)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", LINE = "var(--line)";
   const ACT = [76, 47, 216];                       // input / output activity colour (purple, as in fig_setup)
-  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   const PCOL = { control: "var(--control)", firing: "var(--rate)", wiring: "var(--syn)", both: "var(--both)" };
-  const GROUPS = [["Go", "RT Go", "Dly Go", "Anti", "RT Anti", "Dly Anti"],
-                  ["DM 1", "DM 2", "Ctx DM 1", "Ctx DM 2", "MultSen DM", "Dly DM 1", "Dly DM 2", "Ctx Dly DM 1",
-                   "Ctx Dly DM 2", "MultSen Dly DM"],
-                  ["DMS", "DNMS", "DMC", "DNMC"]];
+  const GROUPS = [["Go", ["Go", "RT Go", "Dly Go"]],
+                  ["Anti", ["Anti", "RT Anti", "Dly Anti"]],
+                  ["Decision making", ["DM 1", "DM 2", "Ctx DM 1", "Ctx DM 2", "MultSen DM"]],
+                  ["Delayed decision making", ["Dly DM 1", "Dly DM 2", "Ctx Dly DM 1", "Ctx Dly DM 2", "MultSen Dly DM"]],
+                  ["Matching", ["DMS", "DNMS", "DMC", "DNMC"]]];
   const EPOCH = { fix1: "fixation", stim1: "stimulus 1", delay1: "delay", stim2: "stimulus 2", delay2: "delay 2",
                   go1: "response" };
   const MS_PER_STEP = 40;                          // half real time (dt = 20 ms)
@@ -34,21 +35,21 @@
   const txt = (p, x, y, s, o) => el(p, "text", Object.assign({ x, y, "font-size": 13, fill: MUTED, "font-family": FONT }, o), s);
   const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
   const col = v => `color-mix(in srgb, var(--act) ${(100 * Math.min(Math.max(v, 0), 1)).toFixed(1)}%, var(--bg))`;
-  const fmt = v => (v < 0.01 ? v.toExponential(1).replace("e-", "e−") : v.toFixed(v < 0.1 ? 3 : 2));
 
   function setup(root) {
     const D = window.TRIAL_DATA;
     if (!D) return;
     const byName = Object.fromEntries(D.tasks.map((t, k) => [t.name, k]));
-    let task = byName["Dly Go"] ?? 0, point = "control", t = 0, playing = false, last = null;
+    let task = byName["Dly Go"] ?? 0, point = "control", t = 0, playing = true, last = null;
     const tdim = () => D.tasks[task].tdim;
 
     // ---------------------------------------------------------------- controls (HTML)
     const ctl = h("div", "sim-ctl");
     const taskRow = h("div", "sim-tasks");
     const taskBtn = {};
-    GROUPS.forEach(g => {
+    GROUPS.forEach(([fam, g]) => {
       const grp = h("div", "sim-group");
+      grp.appendChild(h("span", "sim-fam", fam));
       g.forEach(name => {
         const b = h("button", "sim-btn", name);
         b.onclick = () => { task = byName[name]; t = 0; rebuildTask(); refresh(); };
@@ -60,13 +61,13 @@
     const ptRow = h("div", "sim-points");
     const ptBtn = {};
     D.points.forEach(p => {
-      const b = h("button", "sim-btn sim-pt", D.nets[p].label);
+      const b = h("button", "sim-btn sim-pt", D.nets[p].label.replace(/^Control$/, "Unconstrained"));
       b.style.setProperty("--pc", PCOL[p]);
       b.onclick = () => { point = p; rebuildNet(); rebuildTask(); refresh(); };
       ptBtn[p] = b; ptRow.appendChild(b);
     });
     const play = h("button", "sim-btn sim-play");
-    play.onclick = () => { if (!playing && t >= tdim() - 1) t = 0; playing = !playing; refresh(); };
+    play.onclick = () => { playing = !playing; refresh(); if (playing) kick(); };
     const back = h("button", "sim-btn sim-step", "◀");
     back.onclick = () => { playing = false; t = Math.max(0, Math.floor(t) - 1); refresh(); };
     const fwd = h("button", "sim-btn sim-step", "▶");
@@ -171,11 +172,8 @@
     wire([IX + 8, 34], onCircle(222)); wire([IX + 40, 101], onCircle(196)); wire([IX + 40, 183], onCircle(170));
     wire([IX + 62, 260], onCircle(143));
     wire(onCircle(-38), [OX - 8, 34]); wire(onCircle(-6), [OX - 40, 112]);
-    txt(svg, 792, 186, "read out", { "text-anchor": "middle", "font-size": 11.5 });
-    txt(svg, 792, 200, "from E only", { "text-anchor": "middle", "font-size": 11.5 });
     el(svg, "circle", { cx: NX, cy: NY, r: NRAD, fill: "var(--card)", stroke: INK, "stroke-width": 1.5 });
     const synG = el(svg, "g", {}), nrnG = el(svg, "g", {});
-    const synTxt = txt(svg, NX, 304, "", { "text-anchor": "middle", "font-size": 11.5 });
     let nrn = [];
     function rebuildNet() {
       synG.textContent = ""; nrnG.textContent = "";
@@ -202,7 +200,6 @@
         el(node, "title", {}, `${isE ? "E" : "I"} neuron, most active in ${N.pref[u]}`);
         return node;
       });
-      synTxt.textContent = `${N.syn.length} synapses among the 20 shown`;
     }
 
     // ---------------------------------------------------------------- output neurons (1 + 16)
@@ -222,26 +219,19 @@
 
     // ---------------------------------------------------------------- this network: accuracy and costs
     const BX0 = 1066, BX1 = 1146, bars = {};
-    const netTitle = txt(svg, QX0, 182, "", { fill: INK, "font-size": 14 });
     const lo = k => Math.min(...D.points.map(p => D.nets[p][k])) / 2, hi = k => Math.max(...D.points.map(p => D.nets[p][k])) * 1.5;
     [["acc", "Accuracy (task)", 196], ["syn_cost", "Synaptic cost", 220], ["rate_cost", "Rate cost", 244]].forEach(([k, lab, y]) => {
       txt(svg, BX0 - 7, y + 10.5, lab, { "text-anchor": "end", fill: INK, "font-size": 12.5 });
       const bar = el(svg, "rect", { x: BX0, y, height: 13, fill: "var(--line2)", stroke: INK, "stroke-width": 1 });
-      bars[k] = { bar, val: txt(svg, BX1 + 5, y + 10.5, "", { "font-size": 12 }) };
+      bars[k] = { bar };
     });
     el(svg, "line", { x1: BX0, x2: BX0, y1: 192, y2: 262, stroke: INK, "stroke-width": 1.5 });
-    const keptTxt = txt(svg, QX0, 284, "", { "font-size": 12 });
-    txt(svg, QX0, 300, "costs on a log axis", { "font-size": 11 });
     function setBars() {
       const N = D.nets[point];
       const w = (k, v) => k === "acc" ? v : (Math.log(v) - Math.log(lo(k))) / (Math.log(hi(k)) - Math.log(lo(k)));
       [["acc", N.acc[task]], ["syn_cost", N.syn_cost], ["rate_cost", N.rate_cost]].forEach(([k, v]) => {
         bars[k].bar.setAttribute("width", Math.max(2, w(k, v) * (BX1 - BX0)));
-        bars[k].val.textContent = k === "acc" ? v.toFixed(2) : fmt(v);
       });
-      netTitle.textContent = `${N.label}, seed 0`;
-      netTitle.setAttribute("fill", PCOL[point]);
-      keptTxt.textContent = `${(100 * N.kept).toFixed(1)}% of synapses kept`;
     }
 
     // ---------------------------------------------------------------- counts (as fig_setup)
@@ -249,7 +239,7 @@
     txt(svg, IX, 338, "53 input neurons", { "text-anchor": "middle", fill: INK, "font-size": 14 });
     txt(svg, NX, 338, "256 recurrent neurons", { "text-anchor": "middle", fill: INK, "font-size": 14 });
     const sub = txt(svg, NX, 355, "", { "text-anchor": "middle", "font-size": 12 });
-    [["204 E", E], [" · ", MUTED], ["52 I", I], [" · 20 shown, fill as they fire", MUTED]].forEach(([s, c]) => el(sub, "tspan", { fill: c }, s));
+    [["204 E", E], [" · ", MUTED], ["52 I", I]].forEach(([s, c]) => el(sub, "tspan", { fill: c }, s));
     txt(svg, OX, 338, "17 output neurons", { "text-anchor": "middle", fill: INK, "font-size": 14 });
 
     // ---------------------------------------------------------------- timeline (the slider)
@@ -316,8 +306,7 @@
         decLine.setAttribute("x2", x2); decLine.setAttribute("y2", y2);
         decHead.setAttribute("transform", `translate(${x2} ${y2}) rotate(${-a * 180 / Math.PI})`);
         dec.setAttribute("opacity", 1);
-        outTxt.textContent = g >= 0 ? `responds, error ${Math.round(Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) * 180 / Math.PI)}°`
-                                    : "responds (should keep fixating)";
+        outTxt.textContent = "";
       } else {
         dec.setAttribute("opacity", 0);
         outTxt.textContent = !inGo ? "" : T.fix_target[s] ? "keeps fixating: correct here" : "still fixating";
@@ -334,27 +323,43 @@
     function refresh() {
       Object.entries(taskBtn).forEach(([n, b]) => b.classList.toggle("on", byName[n] === task));
       Object.entries(ptBtn).forEach(([p, b]) => b.classList.toggle("on", p === point));
-      play.textContent = playing ? "❚❚ pause" : "▶ play";
+      play.textContent = playing ? "❚❚ pause" : "▶ resume";
       play.classList.toggle("on", playing);
       render();
     }
     rebuildNet(); rebuildTask(); refresh();
 
+    // autoplay + loop while the slide is shown; the rAF loop stops off-slide and is restarted by kick()
     const section = root.closest("section");
-    (function frame(now) {
+    let running = false;
+    function frame(now) {
       const shown = !section || section.classList.contains("present");
-      if (shown && playing) {
-        if (last !== null) {
-          t = Math.min(t + (now - last) / MS_PER_STEP, tdim() - 1);
-          if (t >= tdim() - 1) { playing = false; refresh(); } else render();
-        }
-        last = now;
-      } else last = null;
+      if (!shown || !playing) { running = false; last = null; return; }
+      if (last !== null) {
+        t += (now - last) / MS_PER_STEP;
+        if (t >= tdim() - 1) t = 0;                      // loop
+        render();
+      }
+      last = now;
       requestAnimationFrame(frame);
-    })(performance.now());
+    }
+    function kick() { if (!running) { running = true; last = null; requestAnimationFrame(frame); } }
+    const onSlide = () => setTimeout(kick, 0);
+    if (window.Reveal && Reveal.on) { Reveal.on("slidechanged", onSlide); Reveal.on("ready", onSlide); }
+    document.addEventListener("visibilitychange", onSlide);
+    kick();
   }
 
-  function init() { document.querySelectorAll(".trial-sim").forEach(setup); }
+  // build once the data script and the container both exist (retry: the first load can race)
+  let built = false, tries = 0;
+  function init() {
+    if (built) return;
+    const roots = document.querySelectorAll(".trial-sim");
+    if (!window.TRIAL_DATA || !roots.length) { if (tries++ < 100) setTimeout(init, 100); return; }
+    built = true;
+    roots.forEach(setup);
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
+  window.addEventListener("load", init);
 })();

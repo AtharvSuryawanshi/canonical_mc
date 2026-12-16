@@ -1,5 +1,5 @@
 // Memory-unit lesions, step by step (slide "Lesions teach us what a unit does"). Four networks of the L1 front, the
-// same seed: control, rate budget, synaptic budget, both. Slider / play = the fraction of active E (or I, toggle) with
+// same seed: unconstrained, rate budget, synaptic budget, both. Slider / play = the fraction of active E (or I, toggle) with
 // the most memory-specific task variance, mean-clamped. Per network:
 //   top     Delay Go, 16 stimulus directions: the delay-period states on the intact network's 2D PCA (same basis at
 //           every step); the end of the delay (= what is remembered at the go cue) as a dot; faint: intact ring
@@ -8,7 +8,7 @@
 // Data: assets/lesion_ring_data.js (results/scripts/lesion_ring.py). SVG, no libraries; all colours are CSS variables.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   const INK = "var(--ink)", MUTED = "var(--muted)", AX = "var(--ax)", MEM = "var(--u-memory)", GREY = "var(--grey)";
   const PCOL = { control: "var(--control)", "rate budget": "var(--rate)", "synaptic budget": "var(--syn)", both: "var(--both)" };
   // 16 directions: a cyclic ramp through four deck colours (blue, green, amber, red)
@@ -64,7 +64,7 @@
     const cols = D.points.map((P, c) => {
       const x0 = CX0 + c * (CW + 10), cx = x0 + CW / 2;
       const g = el(svg, "g", {});
-      txt(g, cx, 16, P.label, { "text-anchor": "middle", "font-size": 17, "font-weight": 650, fill: PCOL[P.label] || INK });
+      txt(g, cx, 16, P.label === "control" ? "unconstrained" : P.label, { "text-anchor": "middle", "font-size": 17, "font-weight": 650, fill: PCOL[P.label] || INK });
       const sub = txt(g, cx, 34, "", { "text-anchor": "middle", "font-size": 13 });
       // ring panel
       el(g, "rect", { x: cx - R - 22, y: RY - R - 18, width: 2 * R + 44, height: 2 * R + 40, rx: 10, fill: "var(--card)" });

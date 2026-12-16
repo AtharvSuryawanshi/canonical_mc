@@ -22,7 +22,7 @@ import pandas as pd
 from matplotlib.colors import Normalize
 
 from front_map_style import CACHE, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
-from talk_style import REPO, save
+from talk_style import REPO, cost_arrows, save
 
 
 
@@ -40,13 +40,10 @@ def main():
                          levels=np.linspace(lo, hi, 15))
         ax.set_xlim(*XLIM)
         ax.set_ylim(*YLIM)
-        ax.set_xticks(XTICKS)
-        ax.set_yticks(YTICKS)
-        ax.set_xlabel("rate cost (log$_{10}$)")
+        cost_arrows(ax, scale=0.8, y=ax is axes[0])
         cb = fig.colorbar(sc, ax=ax, fraction=0.046, pad=0.03)
         cb.set_label(label)
         cb.outline.set_visible(False)
-    axes[0].set_ylabel("synaptic cost (log$_{10}$)")
     save(fig, "basics_sanity", run=RUN)
 
 
@@ -66,25 +63,27 @@ def structure_activity():
         ax = fig.add_subplot(gs[0, c])
         sc = front_panel(ax, x, y, np.log10(p[f"p_{k}"]), "viridis", nc, s=12, lw=0.25, xlim=XLIM, ylim=YLIM,
                          levels=np.linspace(nc.vmin, nc.vmax, 15))
-        _axes(ax, c == 0, f"synapses kept, {lab}")
+        _axes(ax, c == 0, f"$p_{{{k}}}$: synapses kept, {lab}")
         print(f"p_{k}: {p[f'p_{k}'].min():.3f}-{p[f'p_{k}'].max():.3f}; Spearman with log rate {spearmanr(p[f'p_{k}'], x)[0]:+.2f}, "
               f"log syn {spearmanr(p[f'p_{k}'], y)[0]:+.2f}")
     cb = fig.colorbar(sc, cax=fig.add_subplot(gs[0, 4]))
     t = np.arange(np.ceil(nc.vmin * 2) / 2, nc.vmax + 1e-9, 0.5)
     cb.set_ticks(t)
     cb.set_ticklabels([f"{100 * 10 ** v:.2g}%" for v in t])
+    cb.set_label("$p_{XY}$", fontsize=13, rotation=0, labelpad=14, va="center")
     cb.outline.set_visible(False)
     na = Normalize(*np.nanpercentile(np.r_[p.frac_active_t_E, p.frac_active_t_I], [2, 98]))
     for c, pop in enumerate("EI"):
         ax = fig.add_subplot(gs[1, c + 1])
         sc = front_panel(ax, x, y, p[f"frac_active_t_{pop}"], "magma", na, s=12, lw=0.25, xlim=XLIM, ylim=YLIM,
                          levels=np.linspace(na.vmin, na.vmax, 15))
-        _axes(ax, c == 0, f"{pop} active at a moment", xlabel=True)
+        _axes(ax, c == 0, f"$F_{pop}$: {pop} active at a moment", xlabel=True)
         v = p[f"frac_active_t_{pop}"]
         print(f"frac_active_t_{pop}: {v.min():.2f}-{v.max():.2f}; Spearman with log rate {spearmanr(v, x)[0]:+.2f}, "
               f"log syn {spearmanr(v, y)[0]:+.2f}")
     cb = fig.colorbar(sc, cax=fig.add_subplot(gs[1, 4]))
     cb.ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{100 * v:.0f}%"))
+    cb.set_label("$F_P$", fontsize=13, rotation=0, labelpad=14, va="center")
     cb.outline.set_visible(False)
     save(fig, "basics_structure_activity", run=RUN)
 
@@ -125,15 +124,8 @@ def ei_drive():
 def _axes(ax, first, title, xlabel=False):
     ax.set_xlim(*XLIM)
     ax.set_ylim(*YLIM)
-    ax.set_xticks(XTICKS)
-    ax.set_yticks(YTICKS)
-    ax.tick_params(labelsize=7)
     ax.set_title(title, fontsize=8.5, pad=3)
-    if first:
-        ax.set_ylabel("synaptic cost (log$_{10}$)", fontsize=8)
-    else:
-        ax.tick_params(labelleft=False)                 # not set_yticklabels([]): that clears a shared axis too
-    ax.set_xlabel("rate cost (log$_{10}$)", fontsize=8)
+    cost_arrows(ax, scale=0.55, y=first, short=True)
 
 
 if __name__ == "__main__":

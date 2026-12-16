@@ -1,11 +1,11 @@
 // Rates and synaptic weights across the front (slide "Rates and synaptic weights across the front"): hover (or click) a
 // point of the front on the left, its histograms appear on the right: each neuron's mean rate (E, I; silent = below
 // 10^-3, given as % in the panel title) and the weight |W|/c of every kept synapse (> 0.01) per type. Line = the point, the 3 networks of
-// the point pooled; grey bars = the control, for reference. Data: assets/dist_front_data.js (build_figs.py
+// the point pooled; grey bars = the unconstrained network, for reference. Data: assets/dist_front_data.js (build_figs.py
 // dist_front). SVG, no libraries; all colours are the deck's CSS variables, so key D (dark mode) applies.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   const GMIN = 0.2, GMAX = 0.7;                                // map colour: Gini of the E rates
   const VIR = ["#440154", "#482878", "#3e4989", "#31688e", "#26828e", "#1f9e89", "#35b779", "#6ece58", "#b5de2b", "#fde725"];
   const COL = { E: "var(--E)", I: "var(--I)" };
@@ -43,39 +43,14 @@
     const X0 = 70, X1 = 350, Y0 = 150, Y1 = 430;
     const sx = v => X0 + (X1 - X0) * (v - XL[0]) / (XL[1] - XL[0]);
     const sy = v => Y1 - (Y1 - Y0) * (v - YL[0]) / (YL[1] - YL[0]);
-    txt(svg, (X0 + X1) / 2, Y0 - 32, "the front: hover a point", { "text-anchor": "middle", "font-size": 19, fill: "var(--ink)", "font-weight": 600 });
     el(svg, "rect", { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0, fill: "none", stroke: "var(--line)" });
     el(svg, "line", { x1: X0, y1: Y1, x2: X1, y2: Y1, stroke: "var(--ax)" });
     el(svg, "line", { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: "var(--ax)" });
-    XT.forEach(v => {
-      el(svg, "line", { x1: sx(v), x2: sx(v), y1: Y1, y2: Y1 + 5, stroke: "var(--ax)" });
-      txt(svg, sx(v), Y1 + 22, minus(v), { "text-anchor": "middle", "font-size": 16 });
-    });
-    [-2.5, -2, -1.5].forEach(v => {
-      el(svg, "line", { x1: X0 - 5, x2: X0, y1: sy(v), y2: sy(v), stroke: "var(--ax)" });
-      txt(svg, X0 - 9, sy(v) + 5, minus(v), { "text-anchor": "end", "font-size": 16 });
-    });
-    txt(svg, (X0 + X1) / 2, Y1 + 46, "rate cost (log₁₀)", { "text-anchor": "middle", "font-size": 17 });
-    txt(svg, X0 - 54, (Y0 + Y1) / 2, "synaptic cost (log₁₀)", { "text-anchor": "middle", "font-size": 17,
-                                                               transform: `rotate(-90 ${X0 - 54} ${(Y0 + Y1) / 2})` });
-    const CBX = X1 + 14, cbH = Y1 - Y0;
-    for (let k = 0; k < 40; k++) el(svg, "rect", { x: CBX, y: Y1 - (k + 1) * cbH / 40, width: 10, height: cbH / 40 + 0.5,
-                                                   fill: gCol(GMIN + (GMAX - GMIN) * (k + 0.5) / 40) });
-    [0.2, 0.3, 0.4, 0.5, 0.6, 0.7].forEach(g => {
-      const y = Y1 - cbH * (g - GMIN) / (GMAX - GMIN);
-      el(svg, "line", { x1: CBX + 10, x2: CBX + 14, y1: y, y2: y, stroke: "var(--ax)" });
-      txt(svg, CBX + 17, y + 5, g.toFixed(1), { "font-size": 15 });
-    });
-    const cbt = txt(svg, CBX + 58, (Y0 + Y1) / 2, "", { "text-anchor": "middle", "font-size": 16,
-                                                        transform: `rotate(-90 ${CBX + 58} ${(Y0 + Y1) / 2})` });
-    el(cbt, "tspan", { fill: "var(--E)" }, "E");
-    el(cbt, "tspan", {}, " rates: Gini (0 equal, 1 one neuron)");
-
+    cmcCostArrows(svg, X0, X1, Y0, Y1, { fs: 17, short: true });
     const sel = el(svg, "circle", { r: 12, fill: "none", stroke: "var(--accent)", "stroke-width": 3, opacity: 0 });
     D.points.forEach((p, i) => {
       const cx = sx(p.x), cy = sy(p.y);
-      el(svg, "circle", { cx, cy, r: p.name ? 7 : 5, fill: gCol(p.gE), stroke: "var(--ink)",
-                          "stroke-width": p.name ? 1.4 : 0.6, "stroke-opacity": p.name ? 1 : 0.5 });
+      el(svg, "circle", { cx, cy, r: p.name ? 7 : 5, fill: "none", stroke: "var(--ink)", "stroke-width": 1.6, "pointer-events": "all" });
     });
 
     // anywhere over the map selects the nearest dot (no dead space between dots); off the map the choice stays
@@ -98,7 +73,7 @@
     const head = txt(svg, 870, 24, "", { "text-anchor": "middle", "font-size": 19, fill: "var(--ink)", "font-weight": 600 });
     const sub = txt(svg, 870, 46, "", { "text-anchor": "middle", "font-size": 16 });
     el(svg, "rect", { x: 836, y: 58, width: 18, height: 12, fill: "var(--grey)" });
-    txt(svg, 860, 70, "control", { "font-size": 15 });
+    txt(svg, 860, 70, "unconstrained", { "font-size": 15 });
 
     const PW = 300, PH = 88, PXs = [535, 905], PYs = [102, 284, 466];
     const specs = [
@@ -158,7 +133,7 @@
     function show(i) {
       const p = D.points[i];
       set(sel, { cx: sx(p.x), cy: sy(p.y), opacity: 1 });
-      head.textContent = p.name || "a point on the front";
+      head.textContent = (p.name || "a point on the front").replace(/^Control$/, "Unconstrained");
       sub.textContent = `rate cost ${sup(p.x)} · synaptic cost ${sup(p.y)} · ${p.n} networks pooled`;
       panels.forEach(P => {
         const h = hist(p, P);

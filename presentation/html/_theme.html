@@ -32,6 +32,45 @@
       var k = HEX[String(hex).toLowerCase()];
       return k ? window.cmcColor(k) : hex;
     };
+    // Cost axes of a (log rate cost x log synaptic cost) SVG map drawn as arrows to higher cost, "low" / "high" at the
+    // ends and "Rate cost (C_rate)" / "Synaptic cost (C_syn)" in the middle. Box X0..X1 (left..right), Y0..Y1 (top..bottom).
+    window.cmcCostArrows = function (svg, X0, X1, Y0, Y1, o) {
+      o = o || {}; var fs = o.fs || 15, d = o.d || 8, h = o.head || 9, NS = "http://www.w3.org/2000/svg";
+      function mk(tag, at, txt) {
+        var e = document.createElementNS(NS, tag);
+        for (var k in at) e.setAttribute(k, at[k]);
+        if (txt != null) e.textContent = txt;
+        svg.appendChild(e); return e;
+      }
+      function lab(x, y, main, sub, rot) {
+        var t = mk("text", { x: x, y: y, "text-anchor": "middle", "font-size": fs, fill: "var(--ink)" });
+        if (rot) t.setAttribute("transform", "rotate(-90 " + x + " " + y + ")");
+        t.appendChild(document.createTextNode(o.short ? "C" : main + " (C"));   // o.short: symbol only
+        var s = document.createElementNS(NS, "tspan");
+        s.setAttribute("baseline-shift", "sub"); s.setAttribute("font-size", "70%"); s.textContent = sub;
+        t.appendChild(s); if (!o.short) t.appendChild(document.createTextNode(")"));
+      }
+      var sm = Math.round(fs * 0.82), st = { "font-size": sm, fill: "var(--muted)" };
+      var ar = { stroke: "var(--ink)", "stroke-width": 1.6 };
+      if (o.x !== false) {
+        var y = Y1 + d, ty = y + fs + 3;
+        mk("line", Object.assign({ x1: X0, y1: y, x2: X1 - h, y2: y }, ar));
+        mk("polygon", { points: (X1) + "," + y + " " + (X1 - h) + "," + (y - h / 2.2) + " " + (X1 - h) + "," + (y + h / 2.2), fill: "var(--ink)" });
+        mk("text", Object.assign({ x: X0, y: ty, "text-anchor": "start" }, st), "low");
+        mk("text", Object.assign({ x: X1, y: ty, "text-anchor": "end" }, st), "high");
+        lab((X0 + X1) / 2, ty, "Rate cost", "rate", false);
+      }
+      if (o.y !== false) {
+        // rotated text: glyph descenders and the subscript fall to the right of the baseline (towards the axis), so the
+        // baselines sit far enough left of the arrow that nothing touches it
+        var x = X0 - d, tx = x - 9, tl = x - 8 - Math.round(fs * 0.45);
+        mk("line", Object.assign({ x1: x, y1: Y1, x2: x, y2: Y0 + h }, ar));
+        mk("polygon", { points: x + "," + Y0 + " " + (x - h / 2.2) + "," + (Y0 + h) + " " + (x + h / 2.2) + "," + (Y0 + h), fill: "var(--ink)" });
+        mk("text", Object.assign({ x: tx, y: Y1, "text-anchor": "start", transform: "rotate(-90 " + tx + " " + Y1 + ")" }, st), "low");
+        mk("text", Object.assign({ x: tx, y: Y0, "text-anchor": "end", transform: "rotate(-90 " + tx + " " + Y0 + ")" }, st), "high");
+        lab(tl, (Y0 + Y1) / 2, "Synaptic cost", "syn", true);
+      }
+    };
     window.cmcDark = function () { return root.classList.contains("dark"); };
     var q = new URLSearchParams(location.search).get("theme"), saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) {}

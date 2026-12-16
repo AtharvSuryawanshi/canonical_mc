@@ -20,31 +20,30 @@
     X: BX, Y: BY, Z: [0.15, 1.0],
     XT: ticks(BX, [-3, -2.5, -2, -1.5, -1, -0.5]), YT: ticks(BY, [-2.8, -2.4, -2, -1.6, -1.2]),
     ZT: [0.2, 0.4, 0.6, 0.8, 1.0].map(v => ({ v, label: v.toFixed(1) })),
-    xTitle: "rate cost (log₁₀)", yTitle: "synaptic cost (log₁₀)", zTitle: "worst-task accuracy",
+    xTitle: ["Rate cost", "rate"], yTitle: ["Synaptic cost", "syn"], costArrows: true, zTitle: "worst-task accuracy",
     aspect: [1, 1, 0.66], margin: { l: 122, r: 108, t: 22, b: 64 },
   };
   const META = window.NSGA_META || { pop: 48, ngen: 6 };
   const AZ = [-52, -24], EL = 24 * Math.PI / 180, NGEN = META.ngen, POP = META.pop;
-  const LATER = NGEN > 3 ? `Generations 2 to ${NGEN - 1}: the same loop.` : "Generation 2: the same loop.";
   const RDYLGN = ["#a50026", "#d73027", "#f46d43", "#fdae61", "#fee08b", "#ffffbf", "#d9ef8b", "#a6d96a", "#66bd63", "#1a9850", "#006837"];
 
   const STAGES = [];
-  const add = (name, gen, dur, hold, step, cap) => STAGES.push({ name, gen, dur, hold, step, cap });
-  add("init", 0, 1.8, 0.8, 0, `Generation 0: ${POP} networks, each given a random pair of budgets (rate, synaptic). Not trained yet.`);
-  add("train", 0, 3.2, 0.9, 1, "Each network is trained under its own budgets. It rises to its worst-task accuracy and moves to the costs it actually reached.");
-  add("check", 0, 1.2, 1.2, 2, "Networks that fail a task (×) are kept in the results, but they rank last.");
-  add("keep", 0, 1.2, 2.0, 3, `Ringed: the front, networks that no other network beats on accuracy and both costs at once. All ${POP} become parents.`);
-  add("breed", 1, 1.8, 0.8, 4, `The parents' budgets are mixed and slightly changed: ${POP} new pairs of budgets (blue), generation 1.`);
-  add("train", 1, 3.0, 0.7, 1, "Generation 1 is trained the same way.");
-  add("check", 1, 1.0, 0.8, 2, "Networks that fail a task rank last.");
-  add("keep", 1, 1.4, 3.0, 3, `Parents and children (${2 * POP}) are ranked together; the best ${POP} become the next parents. Faded: not picked as parents, but still counted.`);
+  const add = (name, gen, dur, hold, step) => STAGES.push({ name, gen, dur, hold, step });
+  add("init", 0, 1.8, 0.8, 0);
+  add("train", 0, 3.2, 0.9, 1);
+  add("check", 0, 1.2, 1.2, 2);
+  add("keep", 0, 1.2, 2.0, 3);
+  add("breed", 1, 1.8, 0.8, 4);
+  add("train", 1, 3.0, 0.7, 1);
+  add("check", 1, 1.0, 0.8, 2);
+  add("keep", 1, 1.4, 3.0, 3);
   for (let g = 2; g < NGEN; g++) {
-    add("breed", g, 0.7, 0.15, 4, LATER);
-    add("train", g, 1.1, 0.15, 1, LATER);
-    add("check", g, 0.35, 0.1, 2, LATER);
-    add("keep", g, 0.7, 0.5, 3, `Once the front has more than ${POP} networks, parents are picked to spread along it. Faded front networks still count.`);
+    add("breed", g, 0.7, 0.15, 4);
+    add("train", g, 1.1, 0.15, 1);
+    add("check", g, 0.35, 0.1, 2);
+    add("keep", g, 0.7, 0.5, 3);
   }
-  add("result", NGEN - 1, 1.4, 5.5, -1, "");
+  add("result", NGEN - 1, 1.4, 5.5, -1);
   const TOTAL = STAGES.reduce((s, k) => s + k.dur + k.hold, 0);
 
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
@@ -73,7 +72,6 @@
     const P = Plot3D(root.querySelector("canvas"), CFG), ctx = P.ctx;
     const { X, Y, Z } = CFG;
     const steps = [...root.querySelectorAll(".nsga-step")];
-    const cap = root.querySelector(".nsga-cap");
     const pts = D.map((d, i) => ({ ...d, ok: d.a >= 0.6, c: accCol(d.a), idx: D.filter((e, j) => j < i && e.g === d.g).length }));
     const nG = [...Array(NGEN)].map((_, g) => pts.filter(d => d.g === g).length);
     const nFail = [...Array(NGEN)].map((_, g) => pts.filter(d => d.g === g && !d.ok).length);
@@ -152,29 +150,21 @@
         }
       });
 
-      // counts, top left
-      const g = st.gen, seen = nG.slice(0, g + 1).reduce((s, v) => s + v, 0);
-      let label = `Generation ${g}: ${nG[g]} networks`;
-      if (st.name === "check") label = `Generation ${g}: ${nFail[g]} of ${nG[g]} fail a task`;
-      if (st.name === "keep") label = g ? `Generation ${g}: ${POP} of ${2 * POP} picked as parents · front so far: ${nFront[g]}` : `Generation 0: front so far: ${nFront[0]}`;
-      if (st.name === "result") label = `${NGEN} generations: ${seen} networks trained, ${nOk} do every task, ${nFront[NGEN - 1]} on the front`;
-      P.text(label, { x: 4, y: 14 }, { size: 16, color: TH.INK, align: "left" });
-      // front size per generation, small bars under the label
+      const g = st.gen;
+      // front size per generation, small bars top left
       const done = st.name === "keep" ? (p > 0.3 ? g : g - 1) : st.name === "result" ? NGEN - 1 : g - 1;
-      P.text("front size", { x: 4, y: 40 }, { size: 12, align: "left" });
+      const IB = 84, IX0 = 30, IW = 22 * NGEN;
+      P.text("# networks", { x: 10, y: IB - 22 }, { size: 14, rot: -Math.PI / 2 });
+      P.text("Generations", { x: IX0 + IW / 2 - 3, y: IB + 30 }, { size: 14 });
       for (let j = 0; j < NGEN; j++) {
-        const h = j <= done ? nFront[j] * 0.42 : 0, bx = 70 + j * 16;
-        ctx.fillStyle = j <= done ? TC("ax", "#8e8e93") : TC("line", "#e5e5ea"); ctx.fillRect(bx, 80 - (j <= done ? h : 2), 11, j <= done ? h : 2);
-        P.text(String(j), { x: bx + 5.5, y: 88 }, { size: 10 });
-        if (j <= done) P.text(String(nFront[j]), { x: bx + 5.5, y: 80 - h - 7 }, { size: 10 });
+        const h = j <= done ? nFront[j] * 0.59 : 0, bx = IX0 + j * 22;
+        ctx.fillStyle = j <= done ? TC("ax", "#8e8e93") : TC("line", "#e5e5ea"); ctx.fillRect(bx, IB - (j <= done ? h : 2), 15, j <= done ? h : 2);
+        P.text(String(j), { x: bx + 7.5, y: IB + 12 }, { size: 14 });
+        if (j <= done) P.text(String(nFront[j]), { x: bx + 7.5, y: IB - h - 9 }, { size: 14 });
       }
       ctx.globalAlpha = 1;
 
       steps.forEach((s, i) => s.classList.toggle("on", i === st.step));
-      const capText = st.name === "result"
-        ? `The front is taken over all ${seen} networks. Generation 0 already reached ${Math.max(...pts.filter(d => d.g === 0).map(d => d.a)).toFixed(2)}; later generations mostly added points along the front (${nFront[0]} → ${nFront[NGEN - 1]}).`
-        : st.cap;
-      if (cap.dataset.k !== String(k)) { cap.dataset.k = String(k); cap.textContent = capText; }
     }
 
     Plot3D.onSlide(root, t => draw(t % TOTAL));

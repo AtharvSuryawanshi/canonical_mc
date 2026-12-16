@@ -10,7 +10,7 @@
   const NS = "http://www.w3.org/2000/svg";
   const E = "var(--E)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", LINE = "var(--line2)", N2C = "var(--muted)";
   const ACT = "76,47,216";                                     // input activity (purple, as on the setup slide)
-  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   const PLAY = [1.5, 1.0], GAP = [0.45, 0.3], INTRO = 0.8;     // per trial: playback and pause (s), per step 0 / 1
   const COL = [E, N2C];
 

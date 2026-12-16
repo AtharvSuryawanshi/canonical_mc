@@ -19,7 +19,7 @@ import pandas as pd
 from matplotlib.colors import TwoSlopeNorm
 
 from front_map_style import CACHE, FRONT, N_POINTS, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
-from talk_style import REPO, save
+from talk_style import REPO, cost_arrows, save
 
 TYPES = [("EE", "E", "E"), ("EI", "E", "I"), ("IE", "I", "E"), ("II", "I", "I")]
 NORM = TwoSlopeNorm(vmin=0.4, vcenter=0.5, vmax=0.85)     # 0.5 = no relation; purple like-to-like, orange unlike
@@ -41,15 +41,11 @@ def main(tag=None):
         ax.set_xlim(*XLIM)
         ax.set_ylim(*YLIM)
         ax.set_title(f"{a} → {b}", fontsize=11, pad=4)
-        ax.set_xticks(XTICKS)
-        ax.set_yticks(YTICKS)
-        ax.set_xlabel("rate cost (log$_{10}$)", fontsize=9)
-        ax.tick_params(labelsize=8)
+        cost_arrows(ax, scale=0.7, y=ax is axes[0], short=True)
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
         v = p[col] if ok is None else p[col][ok]
         print(col, "points", len(v), "range", round(v.min(), 3), round(v.max(), 3))
-    axes[0].set_ylabel("synaptic cost (log$_{10}$)", fontsize=9)
     cb = fig.colorbar(sc, ax=axes, fraction=0.025, pad=0.015, aspect=22, ticks=[0.4, 0.5, 0.6, 0.7, 0.8])
     cb.set_label("like-to-like AUC", fontsize=9)
     cb.ax.tick_params(labelsize=8)

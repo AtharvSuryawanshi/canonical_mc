@@ -32,7 +32,7 @@ from matplotlib.colors import Normalize
 
 from motif_typed import EXTRA, MOTIFS, TRI, draw_motif
 from front_map_style import CACHE, FRONT, N_POINTS, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
-from talk_style import REPO, save
+from talk_style import REPO, cost_arrows, save
 
 # dense E triads (triads_dense.py: E-E triad census against the same degree-preserving null as motifs9d), with --degree
 # when CACHE/triads_dense.csv exists: MAN class 210 (5 synapses) and 300 (fully connected); drawn by draw_motif
@@ -155,9 +155,7 @@ def weighted_figure(p, keys, name):
         sc = front_panel(ax, p.x, p.y, p[f"weighted_{k}"], "PuOr", NORM, ok=ok, s=40, xlim=XLIM, ylim=YLIM,
                          levels=np.linspace(-1, 1, 21))
         _axes_style(ax, c == 0, True, 11)
-        if c == 0:
-            ax.set_ylabel("synaptic cost (log$_{10}$)", fontsize=13)
-        ax.set_xlabel("rate cost (log$_{10}$)", fontsize=13, labelpad=1)
+        cost_arrows(ax, scale=0.85, y=c == 0, short=True)
         sub = fig.add_subplot(gs[1, c])
         draw_motif(sub, k, r=0.17, lw=1.4, font=9, head=1.3)
         sub.text(0.5, -0.3, NAMES[k], ha="center", va="top", fontsize=13, linespacing=1.05)

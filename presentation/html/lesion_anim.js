@@ -13,7 +13,7 @@
   const E = "var(--E)", I = "var(--I)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", AX = "var(--ax)";
   const LES = "var(--les)";                                      // the picked (clamped) group
   const LOSS = "var(--loss)", LOSS2 = "var(--loss2)";                  // accuracy loss: own task / tasks sharing a unit
-  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   const STEPS = ["1: pick top 5% by task variance", "2: clamp to trial average", "3: test all 20 tasks",
                  "4: repeat for every task"];
 
@@ -253,8 +253,8 @@
       "Clamp: each picked neuron is held at its trial-averaged rate at every moment. The rest of the network still " +
       "receives their average output, but no trial-to-trial information.",
       `Test all 20 tasks with the group clamped. Each task is a mix of functional units (dots; ${task} = ` +
-      `${D.units[a].map(u => UNAME[u]).join(" + ")}). Accuracy on the own task drops (expected). Where else does it ` +
-      "drop: on the tasks that share a unit, or everywhere?",
+      `${D.units[a].map(u => UNAME[u]).join(" + ")}). Accuracy on the own task drops (expected). Compare the ` +
+      "tasks that share a unit with those that share none.",
       "Repeat for every task: a 20 × 20 matrix of accuracy changes. Frames: how many functional units the two tasks " +
       "share; ×: none."];
 

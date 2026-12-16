@@ -6,7 +6,7 @@
 // variables, so key D (dark mode) applies.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   const D0 = window.LESION_FRONT || {};                       // axes from the data (L2 or L1 front), L2 as fallback
   const XL = D0.xl || [-3.25, 0.1], YL = D0.yl || [-2.75, -1.2], XT = D0.xt || [-3, -2, -1, 0];  // log10 rate, synaptic cost
   const CAP = 200;                                             // matrix colour cap: 20 % points (data in 0.1 pts)
@@ -55,16 +55,7 @@
     el(svg, "rect", { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0, fill: "none", stroke: "var(--line)" });
     el(svg, "line", { x1: X0, y1: Y1, x2: X1, y2: Y1, stroke: AX });
     el(svg, "line", { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: AX });
-    XT.forEach(v => {
-      el(svg, "line", { x1: sx(v), x2: sx(v), y1: Y1, y2: Y1 + 5, stroke: AX });
-      txt(svg, sx(v), Y1 + 20, String(v).replace("-", "−"), { "text-anchor": "middle", "font-size": 13 });
-    });
-    [-2.5, -2, -1.5].forEach(v => {
-      el(svg, "line", { x1: X0 - 5, x2: X0, y1: sy(v), y2: sy(v), stroke: AX });
-      txt(svg, X0 - 9, sy(v) + 4, String(v).replace("-", "−"), { "text-anchor": "end", "font-size": 13 });
-    });
-    txt(svg, (X0 + X1) / 2, Y1 + 42, "rate cost (log₁₀)", { "text-anchor": "middle", "font-size": 14 });
-    vtitle(svg, X0 - 46, (Y0 + Y1) / 2, "synaptic cost (log₁₀)", { "font-size": 14 });
+    cmcCostArrows(svg, X0, X1, Y0, Y1, { fs: 14, short: true });
 
     const sel = el(svg, "circle", { r: 11, fill: "none", stroke: "var(--accent)", "stroke-width": 3, opacity: 0 });
     D.points.forEach(p => el(svg, "circle", { cx: sx(p.x), cy: sy(p.y), r: p.name ? 6.5 : 5, fill: p.name ? INK : "var(--grey)",
@@ -161,7 +152,7 @@
     function show(i) {
       const p = D.points[i];
       set(sel, { cx: sx(p.x), cy: sy(p.y), opacity: 1 });
-      head.textContent = p.name || `front point ${p.key}`;
+      head.textContent = (p.name || `front point ${p.key}`).replace(/^control/, "unconstrained");
       sub.textContent = `rate cost ${sup(p.x)} · synaptic cost ${sup(p.y)} · mean of ${p.n} networks`;
       mats.forEach(m => { const v = p[KEY[m.k]]; m.cells.forEach((c, j) => set(c, { fill: col(v[j]) })); });
     }

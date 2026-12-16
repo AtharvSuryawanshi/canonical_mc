@@ -1918,3 +1918,46 @@ Also `lesion_masks_summary.txt` and `lesion_masks_log/` (logs, `analysis/` famil
   generation 25, 39, 50, 62, 66, 66), `front_data` uses `load_l1("fil")`. `front_l1_top.svg` + `_dark` rebuilt. Text:
   48 parents, "6 generations of 48 networks (288)", 229 / 66, wall at ~0.014 (6 of 28 networks below it feasible;
   LRZ 0.016). Every later front slide (maps, lesions, motifs, like-to-like, seeds slide) still uses the LRZ networks.
+
+### 18.26 k50 component lesions across the L1 front (amygdala run 2026-12-14, commit 4a31f6d); new slide 37 (2026-12-15)
+
+- **Question.** Do the budgets change *which* computations get their own neurons, or only *how many* carry each?
+- **Measurement.** Per network and computation C (memory, anti, decision, no-go, match, context, modality = ring-1
+  tasks vs their ring-2 twins, integration; task tags = `DESIGN` in `lesion_masks_log/analysis/nmf_components.py`):
+  k50(C) = the smallest group of active neurons whose joint mean-clamp removes ≥ 50% of the margin (intact − all
+  clamped), averaged over the tasks that need C, while every other task loses ≤ 5 points. None up to all active
+  neurons: not separable. Tasks with margin < 0.1 are left out.
+  - Groups: one keep gate per active neuron (start 0.5, sigmoid annealed 1 → 100, 200 Adam steps, lr 0.1, network
+    frozen, 32 noise-free trials per task), objective = break the "with" tasks + hinge on "without" drops > 2 points +
+    λ × clamped count, λ ∈ {0.0005, 0.008, 0.03}. Neurons ranked by gate, top k hard-clamped on held-out trials
+    (10 × 64), k = 1..16, then coarser to all active; k50 = min over λ.
+  - Controls at k50: 20 random same-E/I sets; top-k by single-lesion damage. Null check (nothing clamped flips 0
+    trials) passed everywhere.
+  - Networks: the LRZ `l1front` (not Filippo's front66): seed 0 of all 70 points + seeds 1-2 of 9 core points (88).
+    2 A40s, 281-447 s per network. Outcomes A-D and the fits were fixed before the data (`masks2/PROMPT.md`).
+- **Files.** `results/scripts/lesion_components_k50.py` (+ `_summary.py`, `_explore.py`);
+  `results/cache/front_all_l1/l1front/<point>_s<seed>_components.npz` (88 + 4 pilot);
+  `results/cache/front_all_l1/lesion_components_summary.txt`; `lesion_masks_REPORT.md` section 10;
+  `lesion_components_log/` (README, DONE, decision log, launcher). `lesion_components.py` (older, cached shared-unit
+  scoring) is a different script.
+- **Results (outcome B).**
+  - **Memory** separable at 64/69 budgeted points; lost only at the 5 tightest synaptic budgets (≤ 0.0029), 3 of which
+    fail a task (feasible-only fit just touches 0: weak). Size is the robust part: median k50 12; ~3× more neurons per
+    10× looser rate budget (b_rate +0.48 [0.34, 0.64]) and ~1.8× per 10× looser synaptic budget (+0.27 [0.10, 0.45]);
+    5-9 neurons at tight rate (f63 7/6/7) vs 24-56 at loose rate (f46 28/56/48). Seed SD of log k50 0.105 vs front
+    spread 0.30; separability agrees across seeds at 8/9 core points. Control 36/24/32.
+  - **Anti** 26/69, more often with looser wiring, but **not reproducible**: 3 seeds agree at 2/9 core points; seed
+    noise ≈ front spread. Do not claim.
+  - **Match** 10/69 (more often at tight wiring), **no-go** 12/69, small groups (median 8.5, 9).
+  - **Decision, context, modality, integration: separable in 0 of 88 networks.** They can be broken (decision with
+    ~15 neurons) but only by breaking other tasks too (median 44 points off-target).
+  - Controls: memory groups 0.52 on-target vs 0.25 for random same-E/I sets; single-lesion top-k 0.76 but breaks other
+    tasks (max off-target 0.49). Anti and match groups almost all E (I 0.02, 0.09 vs 0.21 active); memory groups have
+    the usual E/I mix (I 0.25).
+- **Deck: new slide 37 "The smallest group that breaks one computation: k50"**, first slide after the Lesions divider
+  (old 37-57 are now 38-58). Animation `k50_anim.js` + `assets/k50_data.js` (`build_figs.py k50`), 4 steps on f63 seed
+  0: (1) memory's 11 tasks vs the other 9; (2) clamp the optimiser's neurons one by one, bars = share of each task's
+  margin lost, two gauges = the two conditions, stops at k50 = 7 (2 E, 5 I); (3) decision (the λ that reaches half the
+  margin first, k up to 18): another task loses > 5 points from k = 3, at 18 the decision tasks have lost half and the
+  others 40 points: not separable; (4) across the front: separable count per computation and median k50. Details in
+  the speaker notes. Checked in light and dark.

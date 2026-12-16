@@ -31,7 +31,7 @@ from scipy.stats import rankdata, spearmanr
 from front_map_style import CACHE, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
 from lesion_components import COMPONENTS, shared
 from lesion_taskgroups import FAMILY
-from talk_style import save
+from talk_style import SYN_LAB, cost_arrows, save
 
 SIZES = {"E10": "", "I2": "_I"}           # lesion type -> CSV column suffix
 ROWS = (("E10", "", "E: top 10 of 204"), ("I2", "_I", "I: top 2 of 52"))
@@ -86,19 +86,9 @@ def main():
                              levels=np.linspace(-6, 18, 25))
             ax.set_xlim(*XLIM)
             ax.set_ylim(*YLIM)
-            ax.set_xticks(XTICKS)
-            ax.set_yticks(YTICKS)
-            ax.tick_params(labelsize=8)
             head = f"{NAMES[k]}\n" if row == 0 else ""
             ax.set_title(f"{head}median {v.median():.1f} · control {q.loc[ctrl, col].mean():.1f}", fontsize=10, pad=5)
-            if row == 1:
-                ax.set_xlabel("rate cost (log$_{10}$)", fontsize=9)
-            else:
-                ax.set_xticklabels([])
-            if k == 0:
-                ax.set_ylabel(f"{label}\n\nsynaptic cost (log$_{{10}}$)", fontsize=9)
-            else:
-                ax.set_yticklabels([])
+            cost_arrows(ax, scale=0.65, x=row == 1, y=k == 0, ylab=f"{label}\n{SYN_LAB}", short=True)
     cb = fig.colorbar(sc, ax=axes, fraction=0.012, pad=0.015, ticks=[-5, 0, 5, 10, 15])
     cb.set_label("specific loss (% points)", fontsize=9)
     cb.ax.tick_params(labelsize=8)

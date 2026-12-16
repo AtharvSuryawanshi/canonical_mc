@@ -9,7 +9,7 @@
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const E = "var(--E)", NEUTRAL = "var(--caption)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", LINE = "var(--line2)";
-  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   const SWEEP = 8.5, AREA = 9;   // step 4: sweep duration, start of the AUC area (s)
 
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);

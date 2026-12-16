@@ -1,12 +1,14 @@
 // Small 3D plotting helper for the deck's canvas animations (nsga_anim.js, front_anim.js): projection, a box with
 // back panes, grid, ticks and axis titles, and drawing primitives. No libraries.
 //   const P = Plot3D(canvas, cfg)   cfg: {X, Y, Z: [min, max] in world units; XT, YT, ZT: [{v, label}];
-//                                         xTitle, yTitle, zTitle; aspect: [ax, ay, az]; margin: {l, r, t, b}}
+//                                         xTitle, yTitle, zTitle; aspect: [ax, ay, az]; margin: {l, r, t, b};
+//                                         costArrows: true -> x / y floor axes drawn as arrows to "high" (no tick
+//                                         labels); xTitle / yTitle may then be [main, subscript], e.g. ["Rate cost", "rate"]}
 (function () {
   // colours follow the deck's light/dark theme (_theme.html cmcColor); fallbacks = light mode
   const FALL = { ink: "#1d1d1f", muted: "#6e6e73", line: "#e5e5ea", card: "#f5f5f7", ctl: "#c7c7cc" };
   const C = n => (window.cmcColor && window.cmcColor(n)) || FALL[n];
-  const FONT = 'Inter, "Segoe UI", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const FONT = 'Cambria, "Cambria Math", Georgia, serif';
 
   window.Plot3D = function (canvas, cfg) {
     const ctx = canvas.getContext("2d");
@@ -64,6 +66,18 @@
       ctx.translate(q.x, q.y); if (o.rot) ctx.rotate(o.rot);
       ctx.fillText(s, 0, 0); ctx.restore();
     };
+    // title [main, sub] -> "main (C_sub)" with the subscript drawn smaller and lower; a plain string as P.text
+    P.subText = function (title, q, o) {
+      if (!Array.isArray(title)) return P.text(title, q, o);
+      const sz = o.size || 14, ss = Math.round(sz * 0.7), f1 = `${sz}px ${FONT}`, f2 = `${ss}px ${FONT}`;
+      const parts = [[title[0] + " (C", f1, 0], [title[1], f2, sz * 0.3], [")", f1, 0]];
+      ctx.save(); ctx.translate(q.x, q.y); if (o.rot) ctx.rotate(o.rot);
+      ctx.fillStyle = o.color || C("muted"); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      const w = parts.map(([t, f]) => { ctx.font = f; return ctx.measureText(t).width; });
+      let x = -w.reduce((a, b) => a + b, 0) / 2;
+      parts.forEach(([t, f, dy], i) => { ctx.font = f; ctx.fillText(t, x, dy); x += w[i]; });
+      ctx.restore();
+    };
     const readable = a => (a > Math.PI / 2 ? a - Math.PI : a < -Math.PI / 2 ? a + Math.PI : a);
 
     // the x and y walls farther from the camera (xb, yb) and the nearer edges (xf, yf)
@@ -103,13 +117,31 @@
         return [nx, ny];
       };
       const [ax, ay] = out(ex), [bx, by] = out(ey);
-      cfg.XT.forEach(t => { const q = P.proj(t.v, yf, Z[0]); P.text(t.label, { x: q.x + ax * 18, y: q.y + ay * 18 }, { size: 15 }); });
-      cfg.YT.forEach(t => { const q = P.proj(xf, t.v, Z[0]); P.text(t.label, { x: q.x + bx * 22, y: q.y + by * 22 }, { size: 15 }); });
-      const mx = P.proj((X[0] + X[1]) / 2, yf, Z[0]), my = P.proj(xf, (Y[0] + Y[1]) / 2, Z[0]);
-      P.text(cfg.xTitle, { x: mx.x + ax * 48, y: mx.y + ay * 48 },
-             { size: 18, color: C("ink"), rot: readable(Math.atan2(ex[1].y - ex[0].y, ex[1].x - ex[0].x)) });
-      P.text(cfg.yTitle, { x: my.x + bx * 54, y: my.y + by * 54 },
-             { size: 18, color: C("ink"), rot: readable(Math.atan2(ey[1].y - ey[0].y, ey[1].x - ey[0].x)) });
+      if (cfg.costArrows) {
+        // arrow along the edge from low to high, "low" / "high" at its ends, title (with subscript) in the middle
+        [[ex, ax, ay, cfg.xTitle], [ey, bx, by, cfg.yTitle]].forEach(([e, nx, ny, title]) => {
+          const off = (q, d) => ({ x: q.x + nx * d, y: q.y + ny * d }), rot = readable(Math.atan2(e[1].y - e[0].y, e[1].x - e[0].x));
+          const a0 = off(e[0], 14), a1 = off(e[1], 14), L = Math.hypot(a1.x - a0.x, a1.y - a0.y) || 1;
+          const ux = (a1.x - a0.x) / L, uy = (a1.y - a0.y) / L, h = 11;
+          ctx.save(); ctx.strokeStyle = C("ink"); ctx.fillStyle = C("ink"); ctx.lineWidth = 1.8;
+          P.line(a0, { x: a1.x - ux * h, y: a1.y - uy * h });
+          ctx.beginPath(); ctx.moveTo(a1.x, a1.y);
+          ctx.lineTo(a1.x - ux * h - uy * h / 2.2, a1.y - uy * h + ux * h / 2.2);
+          ctx.lineTo(a1.x - ux * h + uy * h / 2.2, a1.y - uy * h - ux * h / 2.2); ctx.closePath(); ctx.fill(); ctx.restore();
+          const lerp = f => ({ x: e[0].x + (e[1].x - e[0].x) * f, y: e[0].y + (e[1].y - e[0].y) * f });
+          P.text("low", off(lerp(0.06), 32), { size: 14, rot });
+          P.text("high", off(lerp(0.94), 32), { size: 14, rot });
+          P.subText(title, off(lerp(0.5), 34), { size: 18, color: C("ink"), rot });
+        });
+      } else {
+        cfg.XT.forEach(t => { const q = P.proj(t.v, yf, Z[0]); P.text(t.label, { x: q.x + ax * 18, y: q.y + ay * 18 }, { size: 15 }); });
+        cfg.YT.forEach(t => { const q = P.proj(xf, t.v, Z[0]); P.text(t.label, { x: q.x + bx * 22, y: q.y + by * 22 }, { size: 15 }); });
+        const mx = P.proj((X[0] + X[1]) / 2, yf, Z[0]), my = P.proj(xf, (Y[0] + Y[1]) / 2, Z[0]);
+        P.text(cfg.xTitle, { x: mx.x + ax * 48, y: mx.y + ay * 48 },
+               { size: 18, color: C("ink"), rot: readable(Math.atan2(ex[1].y - ex[0].y, ex[1].x - ex[0].x)) });
+        P.text(cfg.yTitle, { x: my.x + bx * 54, y: my.y + by * 54 },
+               { size: 18, color: C("ink"), rot: readable(Math.atan2(ey[1].y - ey[0].y, ey[1].x - ey[0].x)) });
+      }
       const corners = [[X[0], Y[0]], [X[1], Y[0]], [X[1], Y[1]], [X[0], Y[1]]];
       const [zx, zy] = corners.reduce((a, b) => (P.proj(...b, Z[0]).x > P.proj(...a, Z[0]).x ? b : a));
       cfg.ZT.forEach(t => { const q = P.proj(zx, zy, t.v); P.text(t.label, { x: q.x + 14, y: q.y }, { size: 15, align: "left" }); });

@@ -15,6 +15,8 @@
   assets/lesion_front_data.js  data for the hover-a-point lesion matrices (lesion_front_anim.js): all 98 points
   assets/dist_front_data.js    data for the hover-a-point rate / weight histograms (dist_front_anim.js), from
                                results/cache/front_all_l1/dist_hist.npz (results/scripts/dist_hist_front.py)
+  assets/k50_data.js           data for the k50 explainer (k50_anim.js): f63 seed 0, memory and decision, and the
+                               separable count per computation over the front (lesion_components_k50.py output)
   assets/hebb_front_data.js    data for the hover-a-point activity-correlation histograms (l2l_front_anim.js), from
                                results/cache/front_all_l1/hebb_hist.npz (results/scripts/hebb_hist_front.py)
 
@@ -565,13 +567,66 @@ def dist_front_data():
           "points, seeds per point", sorted({q['n'] for q in pts}))
 
 
+def k50_data(point="f63", seed=0, show=("memory", "decision")):
+    """k50 explainer (k50_anim.js, slide "Smallest group that breaks one computation"), from the k50 run
+    (results/scripts/lesion_components_k50.py, results/cache/front_all_l1/l1front/<point>_s<seed>_components.npz;
+    lesion_masks_REPORT.md section 10). Demo network L1 front f63 seed 0 (tight rate budget). Per shown computation C:
+    the with-tasks, the clamp order (active neurons by optimised gate, the lambda shown) and the held-out accuracy of all
+    20 tasks at each k of the sweep. memory: the lambda that gave k50 (k50 = 7), sweep up to k50; decision (not
+    separable): the lambda whose with-tasks reach half their margin first, sweep up to that k. Summary: seed 0 of the 69
+    budgeted points, per C how many are separable and the median k50 of those."""
+    import json
+    from cmc.task import rule_name
+    D = REPO / "results/cache/front_all_l1/l1front"
+    z = np.load(D / f"{point}_s{seed}_components.npz")
+    tasks, kg, units, comps = list(z["tasks"]), z["k_grid"], z["units"], list(z["comps"])
+    acc0, chance, margin = z["acc0"], z["chance"], z["margin"]
+    out = dict(tasks=[rule_name[t] for t in tasks], n_e=int(z["n_e"]), units=units.tolist(),
+               acc0=[round(float(v), 4) for v in acc0], chance=[round(float(v), 4) for v in chance], comps=[])
+    for c in show:
+        ci = comps.index(c)
+        W = [tasks.index(t) for t in str(z["with_tasks"][ci]).split(",")]
+        O = [tasks.index(t) for t in str(z["without_tasks"][ci]).split(",")]
+        def crit(l, k):
+            a = z["sweep_acc"][l, ci, k]
+            return (float(np.mean(np.minimum((acc0[W] - a[W]) / margin[W], 1))), float(np.max(acc0[O] - a[O])))
+        if np.isfinite(z["k50"][ci]):
+            lam = int(z["k50_lam"][ci]); kmax = int(z["k50"][ci])
+        else:                                       # the lambda that reaches half the margin first (ignoring the others)
+            best = []
+            for l in range(len(z["lams"])):
+                ok = [k for k in range(len(kg)) if not np.isnan(z["sweep_acc"][l, ci, k, 0]) and crit(l, k)[0] >= 0.5]
+                best.append(kg[ok[0]] if ok else 10 ** 9)
+            lam = int(np.argmin(best)); kmax = int(min(best))
+        ks = [k for k in range(len(kg)) if kg[k] <= kmax]
+        order = units[np.argsort(-z["gate_score"][lam, ci])][:kmax]
+        out["comps"].append(dict(name=c, with_=W, k50=None if not np.isfinite(z["k50"][ci]) else int(z["k50"][ci]),
+                                 order=order.tolist(), ks=[int(kg[k]) for k in ks],
+                                 acc=[[round(float(v), 4) for v in z["sweep_acc"][lam, ci, k]] for k in ks],
+                                 n_with=len(W)))
+    summ = {c: [] for c in comps}
+    for f in sorted(D.glob("*_s0_components.npz")):
+        if f.name.startswith("control"):
+            continue
+        q = np.load(f)
+        for c, v in zip(q["comps"], q["k50"]):
+            summ[str(c)].append(float(v))
+    out["summary"] = [dict(name=c, n=len(v), sep=int(np.isfinite(v).sum()),
+                           med=(float(np.median([x for x in v if np.isfinite(x)])) if np.isfinite(v).any() else None))
+                      for c, v in summ.items()]
+    (OUT / "k50_data.js").write_text("window.K50_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n",
+                                     encoding="utf-8")
+    print("->", OUT / "k50_data.js", [(c["name"], c["k50"], c["ks"][-1]) for c in out["comps"]],
+          [(s["name"], s["sep"], s["n"], s["med"]) for s in out["summary"]])
+
+
 def main():
     only = sys.argv[1:]
     if only:
         for name in only:
             {"nsga": nsga_data, "front": front_data, "l2l": l2l_data, "trials": trials_data, "tv": tv_data, "lesion": lesion_data,
              "lesion_front": lesion_front_data, "l2l_front": l2l_front_data, "dist_front": dist_front_data,
-             "hebb_front": hebb_front_data}[name]()
+             "hebb_front": hebb_front_data, "k50": k50_data}[name]()
         return
     from plotly.offline import get_plotlyjs
     OUT.mkdir(exist_ok=True)

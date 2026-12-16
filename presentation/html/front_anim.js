@@ -14,7 +14,7 @@
     X: BX, Y: BY, Z: [0.15, 1.0],
     XT: ticks(BX, [-3, -2.5, -2, -1.5, -1, -0.5]), YT: ticks(BY, [-2.8, -2.4, -2, -1.6, -1.2]),
     ZT: [0.2, 0.4, 0.6, 0.8, 1.0].map(v => ({ v, label: v.toFixed(1) })),
-    xTitle: "rate cost (log₁₀)", yTitle: "synaptic cost (log₁₀)", zTitle: "worst-task accuracy",
+    xTitle: ["Rate cost", "rate"], yTitle: ["Synaptic cost", "syn"], costArrows: true, zTitle: "worst-task accuracy",
     aspect: [1, 1, 0.8], margin: { l: 30, r: 104, t: 8, b: 62 },
   };
   // camera swings slowly between AZ[0] and AZ[1] degrees (one way in PERIOD / 2 s): always a 3/4 view, axes readable

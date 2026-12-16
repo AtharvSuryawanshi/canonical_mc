@@ -19,7 +19,7 @@ import pandas as pd
 from matplotlib.colors import Normalize
 
 from front_map_style import CACHE, FRONT, N_POINTS, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
-from talk_style import REPO, save
+from talk_style import REPO, cost_arrows, save
 
 KS = range(3, 21)
 
@@ -50,15 +50,8 @@ def main():
                          levels=np.linspace(norm.vmin, norm.vmax, 15))
         ax.set_xlim(*XLIM)
         ax.set_ylim(*YLIM)
-        ax.set_xticks(XTICKS)
-        ax.set_yticks(YTICKS)
-        ax.tick_params(labelsize=7)
         ax.set_title(f"{pop} neurons", fontsize=9, pad=3)
-        ax.set_xlabel("rate cost (log$_{10}$)", fontsize=8)
-        if c == 0:
-            ax.set_ylabel("synaptic cost (log$_{10}$)", fontsize=8)
-        else:
-            ax.tick_params(labelleft=False)
+        cost_arrows(ax, scale=0.6, y=c == 0, short=True)
         v, g = p[f"sil_mean_{pop}"], n.groupby(["run", "point"])[f"sil_mean_{pop}"]
         print(f"{pop}: networks {n[f'sil_mean_{pop}'].min():.2f}-{n[f'sil_mean_{pop}'].max():.2f}, points "
               f"{v.min():.2f}-{v.max():.2f}; sd within points {g.std().median():.3f}, between {g.mean().std():.3f}; "

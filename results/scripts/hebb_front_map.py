@@ -18,7 +18,7 @@ import pandas as pd
 from matplotlib.colors import TwoSlopeNorm
 
 from front_map_style import CACHE, RUN, XLIM, XTICKS, YLIM, YTICKS, front_panel
-from talk_style import save
+from talk_style import cost_arrows, save
 
 TYPES = [("EE", "E", "E"), ("EI", "E", "I"), ("IE", "I", "E"), ("II", "I", "I")]
 NORM = TwoSlopeNorm(vmin=0.0, vcenter=0.5, vmax=1.0)     # 0.5 = no relation; purple fire together, orange in opposition
@@ -35,13 +35,7 @@ def main():
         ax.set_xlim(*XLIM)
         ax.set_ylim(*YLIM)
         ax.set_title(f"{a} → {b}", fontsize=11, pad=4)
-        ax.set_xticks(XTICKS)
-        ax.set_yticks(YTICKS)
-        ax.tick_params(labelsize=8)
-        if k >= 2:
-            ax.set_xlabel("rate cost (log$_{10}$)", fontsize=9)
-        if k % 2 == 0:
-            ax.set_ylabel("synaptic cost (log$_{10}$)", fontsize=9)
+        cost_arrows(ax, scale=0.7, x=k >= 2, y=k % 2 == 0, short=True)
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
         v = p[col]
