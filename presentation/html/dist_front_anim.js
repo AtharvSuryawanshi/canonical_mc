@@ -153,7 +153,7 @@
         el(g, "line", { x1: X(v), x2: X(v), y1: py + PH, y2: py + PH + 4, stroke: "var(--ax)" });
         txt(g, X(v), py + PH + 19, POW[String(v)], { "text-anchor": "middle" });
       });
-      txt(g, px + PW / 2, py + PH + 38, s.kind === "r" ? "mean rate (log scale)" : "|W|/c of kept synapses (log scale)",
+      txt(g, px + PW / 2, py + PH + 38, s.kind === "r" ? "mean rate" : "|W| of kept synapses",
           { "text-anchor": "middle" });
       el(g, "line", { x1: px - 4, x2: px, y1: py, y2: py, stroke: "var(--ax)" });
       el(g, "line", { x1: px - 4, x2: px, y1: py + PH, y2: py + PH, stroke: "var(--ax)" });
@@ -183,13 +183,13 @@
         set(P.path, { d, opacity: 1 });
       } else {
         const w = p[P.q];
-        P.tInfo.textContent = `   ${num(w.n)} per network (${pct(w.p)}%)`;
+        P.tInfo.textContent = `   ${num(w.n)}/network (${pct(w.p)}%)`;
         set(P.path, { d, opacity: w.n > 0 ? 1 : 0 });
       }
     }
 
     // rows: rates 26..216 (map) / histograms 72..172; weights 362..552 (map) / histograms 318..408, 484..574
-    const headR = heading(22, "Rates"), headW = heading(272, "Synaptic weights");
+    const headR = () => {}, headW = () => {};   // headings with C values removed
     const rateP = [{ kind: "r", pop: "E", key: "rE" }, { kind: "r", pop: "I", key: "rI" }]
       .map((s, k) => panel(s, PXs[k], 72, 100));
     const wP = D.quads.map((q, k) => panel({ kind: "w", q }, PXs[k % 2], [318, 484][Math.floor(k / 2)], 90));

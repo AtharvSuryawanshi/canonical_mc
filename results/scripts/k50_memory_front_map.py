@@ -83,7 +83,7 @@ def main():
     print("no feasible seed:", list(p.index[p.n_feas.isna()]), "| feasible, never separable:",
           list(p.index[(p.n_feas > 0) & p.med_k50.isna()]))
 
-    f1 = map_fig(p, "med_k50", "viridis", LogNorm(5, 40), "memory group size", "median k50 (neurons)",
+    f1 = map_fig(p, "med_k50", "viridis", LogNorm(5, 40), "memory group size", "neurons (median over seeds)",
                  [5, 10, 20, 40], lambda t: f"{t:g}")
     save(f1, "k50_mem_k50", run=RUN)
     f2 = map_fig(p, "frac_sep", "viridis", Normalize(0, 1), "memory separable", "fraction of seeds",
@@ -113,7 +113,7 @@ def main():
     yt = [5, 10, 20, 40]
     ax.set_ylim(np.log10(4.2), np.log10(52))
     ax.set_yticks(np.log10(yt)); ax.set_yticklabels([str(t) for t in yt]); ax.tick_params(axis="y", labelsize=10)
-    ax.set_ylabel("k50, mean of seeds", fontsize=11)
+    ax.set_ylabel("group size, mean of seeds", fontsize=11)
     save(fig, "k50_mem_rate", run=RUN)
 
 

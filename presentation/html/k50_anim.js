@@ -11,7 +11,7 @@
   const E = "var(--E)", I = "var(--I)", INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", AX = "var(--ax)";
   const LES = "var(--les)", LOSS = "var(--loss)", OK = "var(--front)";
   const FONT = 'Cambria, "Cambria Math", Georgia, serif';
-  const STEPS = ["1: one computation", "2: clamp until it breaks", "3: a shared computation", "4: across the front"];
+  const STEPS = ["1: one computation", "2: clamp until it breaks", "3: a shared computation"];  // step 4 (across the front) dropped; its code below is unreachable
   const HALF = 0.5, TOL = 0.05;
 
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
@@ -28,7 +28,7 @@
   const set = (n, a) => { for (const k in a) n.setAttribute(k, a[k]); };
   const tri = (x, y, s) => `M ${x} ${y - s * 1.15} L ${x + s} ${y + s * 0.75} L ${x - s} ${y + s * 0.75} Z`;
   const line = (p, x1, y1, x2, y2, o) => el(p, "line", Object.assign({ x1, y1, x2, y2, stroke: AX, "stroke-width": 1 }, o));
-  const vtitle = (p, x, y, s, o) => txt(p, x, y, s, Object.assign({ "text-anchor": "middle", "font-size": 13,
+  const vtitle = (p, x, y, s, o) => txt(p, x, y, s, Object.assign({ "text-anchor": "middle", "font-size": 16,
                                                                      transform: `rotate(-90 ${x} ${y})` }, o));
   const NAME = { memory: "memory", anti: "anti", decision: "decision", nogo: "no-go", match: "match", context: "context",
                  modality: "modality", integrate: "integration" };
@@ -36,92 +36,91 @@
   function setup(root) {
     const D = window.K50_DATA;
     if (!D) return;
-    const cap = root.querySelector(".anim-cap");
-    const svg = el(root.querySelector(".anim-svg"), "svg", { viewBox: "0 0 1240 470", width: "100%" });
+    const svg = el(root.querySelector(".anim-svg"), "svg", { viewBox: "0 0 1240 580", width: "100%" });
     const nT = D.tasks.length, nA = D.units.length;
 
     // ------------------------------------------------------------ progress strip
-    const PW = 292;
+    const PW = 394;
     const pills = STEPS.map((s, i) => {
       const x = 20 + i * (PW + 8), g = el(svg, "g", {});
-      const r = el(g, "rect", { x, y: 6, width: PW, height: 28, rx: 14, fill: "var(--card)" });
-      const t = txt(g, x + PW / 2, 25.5, s, { "text-anchor": "middle", "font-size": 14.5 });
+      const r = el(g, "rect", { x, y: 4, width: PW, height: 36, rx: 18, fill: "var(--card)" });
+      const t = txt(g, x + PW / 2, 28.5, s, { "text-anchor": "middle", "font-size": 18 });
       return { r, t };
     });
+    const HEAD = { "text-anchor": "middle", "font-size": 19, fill: INK, "font-weight": 600 };   // panel titles
 
     // ------------------------------------------------------------ A: the active neurons
     const A = el(svg, "g", {});
-    txt(A, 170, 64, `the network: ${nA} active neurons`, { "text-anchor": "middle", "font-size": 15, fill: INK, "font-weight": 600 });
+    txt(A, 170, 84, `the network: ${nA} active neurons`, HEAD);
     const lgA = el(A, "g", {});
-    el(lgA, "path", { d: tri(92, 83, 4), fill: E }); txt(lgA, 101, 88, "E", { "font-size": 13 });
-    el(lgA, "circle", { cx: 140, cy: 83, r: 3.6, fill: I }); txt(lgA, 149, 88, "I", { "font-size": 13 });
-    el(lgA, "circle", { cx: 190, cy: 83, r: 7, fill: "none", stroke: LES, "stroke-width": 2 });
-    txt(lgA, 202, 88, "clamped", { "font-size": 13 });
+    el(lgA, "path", { d: tri(80, 113, 4.6), fill: E }); txt(lgA, 91, 119, "E", { "font-size": 16 });
+    el(lgA, "circle", { cx: 128, cy: 113, r: 4.2, fill: I }); txt(lgA, 138, 119, "I", { "font-size": 16 });
+    el(lgA, "circle", { cx: 182, cy: 113, r: 8, fill: "none", stroke: LES, "stroke-width": 2.2 });
+    txt(lgA, 196, 119, "clamped", { "font-size": 16 });
     let seed = 11;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const COLS = 14, X0 = 34, Y0 = 112, GX = 21.5, GY = 18.5;
+    const COLS = 14, X0 = 24, Y0 = 150, GX = 22.4, GY = 21;
     const order = D.units.map((u, i) => i).sort(() => rnd() - 0.5);
     const pos = {};
     order.forEach((i, k) => {
       const u = D.units[i], x = X0 + (k % COLS) * GX + (rnd() - 0.5) * 6, y = Y0 + Math.floor(k / COLS) * GY + (rnd() - 0.5) * 5;
       const isE = u < D.n_e;
-      const shape = isE ? el(A, "path", { d: tri(x, y, 3.6), fill: E, opacity: 0.6 })
-        : el(A, "circle", { cx: x, cy: y, r: 3.2, fill: I, opacity: 0.6 });
-      const ring = el(A, "circle", { cx: x, cy: y, r: 8, fill: "none", stroke: LES, "stroke-width": 2.2, opacity: 0 });
+      const shape = isE ? el(A, "path", { d: tri(x, y, 4.1), fill: E, opacity: 0.6 })
+        : el(A, "circle", { cx: x, cy: y, r: 3.7, fill: I, opacity: 0.6 });
+      const ring = el(A, "circle", { cx: x, cy: y, r: 8.5, fill: "none", stroke: LES, "stroke-width": 2.4, opacity: 0 });
       pos[u] = { shape, ring };
     });
-    const counter = txt(A, 170, 418, "", { "text-anchor": "middle", "font-size": 19, fill: INK, "font-weight": 600 });
-    const counter2 = txt(A, 170, 440, "", { "text-anchor": "middle", "font-size": 13.5 });
+    const counter = txt(A, 170, 506, "", { "text-anchor": "middle", "font-size": 24, fill: INK, "font-weight": 600 });
+    const counter2 = txt(A, 170, 534, "", { "text-anchor": "middle", "font-size": 18 });
 
     // ------------------------------------------------------------ C: every task, share of its margin lost
     const C = el(svg, "g", {});
-    const CX = 400, CW = 500, C0 = 96, CH = 200, cw = CW / nT;
-    const title = txt(C, CX + CW / 2, 64, "", { "text-anchor": "middle", "font-size": 15, fill: INK, "font-weight": 600 });
+    const CX = 424, CW = 466, C0 = 120, CH = 240, cw = CW / nT;
+    const title = txt(C, CX + CW / 2, 84, "", HEAD);
     line(C, CX - 6, C0, CX - 6, C0 + CH);
     [[0, "0%"], [0.5, "50%"], [1, "100%"]].forEach(([v, s]) => {
-      const y = C0 + v * CH; line(C, CX - 10, y, CX - 6, y); txt(C, CX - 13, y + 4, s, { "text-anchor": "end", "font-size": 12 });
+      const y = C0 + v * CH; line(C, CX - 10, y, CX - 6, y); txt(C, CX - 14, y + 5, s, { "text-anchor": "end", "font-size": 16 });
     });
     line(C, CX - 6, C0, CX + CW, C0);
-    vtitle(C, CX - 52, C0 + CH / 2, "share of the task's margin lost");
+    vtitle(C, CX - 66, C0 + CH / 2, "share of margin lost");
     line(C, CX - 6, C0 + HALF * CH, CX + CW, C0 + HALF * CH, { stroke: INK, "stroke-dasharray": "5 4", "stroke-width": 1.2 });
-    txt(C, CX + CW + 4, C0 + HALF * CH + 4, "half", { "font-size": 12.5, fill: INK });
+    txt(C, CX + CW + 6, C0 + HALF * CH + 5, "half", { "font-size": 16, fill: INK });
     const bars = D.tasks.map((_, b) => el(C, "rect", { x: CX + b * cw + 2, width: cw - 4, y: C0, height: 0, rx: 2, fill: GREY }));
     const names = D.tasks.map((s, b) => {
-      const xc = CX + b * cw + cw / 2 + 4, y = C0 + CH + 8;
-      return txt(C, xc, y, s, { "text-anchor": "end", "font-size": 11.5, transform: `rotate(-90 ${xc} ${y})` });
+      const xc = CX + b * cw + cw / 2 + 5, y = C0 + CH + 9;
+      return txt(C, xc, y, s, { "text-anchor": "end", "font-size": 15, transform: `rotate(-90 ${xc} ${y})` });
     });
-    const keyC = el(C, "g", {});
-    const keyWith = txt(keyC, CX + 40, 418, "", { "font-size": 13, fill: INK });
-    el(keyC, "rect", { x: CX + 22, y: 408, width: 12, height: 12, rx: 2, fill: LES });
-    el(keyC, "rect", { x: CX + 22, y: 428, width: 12, height: 12, rx: 2, fill: GREY });
-    const keyOther = txt(keyC, CX + 40, 438, "", { "font-size": 13, fill: INK });
-    el(keyC, "rect", { x: CX + 262, y: 428, width: 12, height: 12, rx: 2, fill: LOSS });
-    txt(keyC, CX + 280, 438, "other task, lost > 5 points", { "font-size": 13, fill: INK });
-    txt(keyC, CX + 22, 460, "margin = intact accuracy − accuracy with every active neuron clamped", { "font-size": 12.5 });
+    const keyC = el(C, "g", {}), KY = 506, KX = CX - 10;
+    el(keyC, "rect", { x: KX, y: KY - 13, width: 14, height: 14, rx: 2, fill: LES });
+    const keyWith = txt(keyC, KX + 21, KY, "", { "font-size": 16, fill: INK });
+    el(keyC, "rect", { x: KX + 230, y: KY - 13, width: 14, height: 14, rx: 2, fill: GREY });
+    const keyOther = txt(keyC, KX + 251, KY, "", { "font-size": 16, fill: INK });
+    el(keyC, "rect", { x: KX, y: KY + 13, width: 14, height: 14, rx: 2, fill: LOSS });
+    txt(keyC, KX + 21, KY + 26, "other task, lost > 5 points", { "font-size": 16, fill: INK });
+    txt(keyC, KX, KY + 62, "margin = intact accuracy − accuracy with every active neuron clamped", { "font-size": 16 });
 
     // ------------------------------------------------------------ G: the two conditions
     const G = el(svg, "g", {});
-    const GX0 = 950, GW = 250;
-    txt(G, GX0 + GW / 2, 64, "k50 = the first k with both", { "text-anchor": "middle", "font-size": 15, fill: INK, "font-weight": 600 });
-    function gauge(y, lab1, lab2, max, limit, limLab) {
+    const GX0 = 962, GW = 236;
+    txt(G, GX0 + GW / 2, 84, "k50 = the first k with both", HEAD);
+    function gauge(y, lab2, max, limit, limLab) {
       const g = el(G, "g", {});
-      const l1 = txt(g, GX0, y, lab1, { "font-size": 13.5, fill: INK });
-      txt(g, GX0, y + 17, lab2, { "font-size": 13.5, fill: INK });
-      el(g, "rect", { x: GX0, y: y + 28, width: GW, height: 18, rx: 3, fill: "var(--card)" });
-      const bar = el(g, "rect", { x: GX0, y: y + 28, width: 0, height: 18, rx: 3, fill: LES });
+      const l1 = txt(g, GX0, y, "", { "font-size": 18, fill: INK, "font-weight": 600 });
+      txt(g, GX0, y + 22, lab2, { "font-size": 16 });
+      el(g, "rect", { x: GX0, y: y + 34, width: GW, height: 22, rx: 3, fill: "var(--card)" });
+      const bar = el(g, "rect", { x: GX0, y: y + 34, width: 0, height: 22, rx: 3, fill: LES });
       const lx = GX0 + GW * limit / max;
-      line(g, lx, y + 23, lx, y + 51, { stroke: INK, "stroke-width": 2 });
-      txt(g, lx, y + 66, limLab, { "text-anchor": "middle", "font-size": 12, fill: INK });
-      const val = txt(g, GX0 + GW, y + 66, "", { "text-anchor": "end", "font-size": 13, fill: INK, "font-weight": 600 });
-      const mark = txt(g, GX0 + GW + 8, y + 43, "", { "font-size": 20, "font-weight": 700 });
+      line(g, lx, y + 29, lx, y + 61, { stroke: INK, "stroke-width": 2 });
+      txt(g, lx, y + 80, limLab, { "text-anchor": "middle", "font-size": 16, fill: INK });
+      const val = txt(g, GX0 + GW, y + 80, "", { "text-anchor": "end", "font-size": 19, fill: INK, "font-weight": 600 });
+      const mark = txt(g, GX0 + GW + 9, y + 53, "", { "font-size": 24, "font-weight": 700 });
       return { l1, bar, val, mark, max };
     }
-    const g1 = gauge(104, "", "share of the margin lost (mean)", 1, HALF, "≥ 50%");
-    const g2 = gauge(210, "", "accuracy lost by the worst one", 0.5, TOL, "≤ 5 points");
-    const res = txt(G, GX0 + GW / 2, 330, "", { "text-anchor": "middle", "font-size": 21, "font-weight": 700 });
-    const res2 = txt(G, GX0 + GW / 2, 352, "", { "text-anchor": "middle", "font-size": 13.5, fill: INK });
-    const res3 = txt(G, GX0 + GW / 2, 370, "", { "text-anchor": "middle", "font-size": 13.5, fill: INK });
-
+    const g1 = gauge(130, "mean share of margin lost", 1, HALF, "≥ 50%");
+    const g2 = gauge(262, "worst task's accuracy loss", 0.5, TOL, "≤ 5 points");
+    const res = txt(G, GX0 + GW / 2, 420, "", { "text-anchor": "middle", "font-size": 27, "font-weight": 700 });
+    const res2 = txt(G, GX0 + GW / 2, 452, "", { "text-anchor": "middle", "font-size": 18, fill: INK });
+    const res3 = txt(G, GX0 + GW / 2, 476, "", { "text-anchor": "middle", "font-size": 18, fill: INK });
     // ------------------------------------------------------------ S: across the front
     const S = el(svg, "g", { opacity: 0 });
     const SX = 420, SW = 520, SY = 104, SR = 40, n69 = D.summary[0].n;
@@ -137,20 +136,6 @@
       return { bar, t, f: s.sep / s.n };
     });
 
-    // decision (D.comps[1]): first k at which a task without decision loses > TOL, and that loss at the end of the sweep
-    const dc = D.comps[1], offLoss = a => Math.max(...a.map((v, b) => dc.with_.includes(b) ? -1 : D.acc0[b] - v));
-    const decFirst = dc.ks[Math.max(0, dc.acc.findIndex(a => offLoss(a) > TOL))];
-    const decEnd = Math.round(100 * offLoss(dc.acc[dc.acc.length - 1]));
-    const CAP = [
-      `A computation, e.g. memory, is needed by ${D.comps[0].n_with} of the 20 tasks (orange), not by the other ` +
-      `${nT - D.comps[0].n_with} (grey). Lesion = clamp a neuron's rate to its trial average.`,
-      "Clamp neurons in the order an optimiser ranks them, one more each time, until the memory tasks lose half their " +
-      `margin while no other task loses more than 5 points: here after ${D.comps[0].k50} of ${nA} neurons.`,
-      `Decision: after ${decFirst} neurons another task already loses more than 5 points. When the decision tasks have ` +
-      `lost half, the others have lost ${decEnd} points. No group passes: decision has no neurons of its own.`,
-      "Memory has its own small group at almost every front point (anti's count does not repeat across seeds); " +
-      "decision, context, modality and integration at none."];
-
     function state(ci, kf) {                      // accuracy of every task at fractional sweep position kf (-1 = intact)
       const c = D.comps[ci];
       if (kf < 0) return { acc: D.acc0, k: 0 };
@@ -160,7 +145,6 @@
     }
 
     function draw(step, t) {
-      cap.textContent = CAP[step];
       pills.forEach((p, i) => {
         set(p.r, { fill: i === step ? LES : i < step ? "color-mix(in srgb, var(--les) 30%, var(--bg))" : "var(--card)" });
         set(p.t, { fill: i === step ? "var(--bg)" : INK, "font-weight": i === step ? 600 : 400 });
@@ -189,7 +173,7 @@
       counter.textContent = step === 0 ? "nothing clamped" : `k = ${nK} clamped`;
       counter2.textContent = step === 0 ? "" : `${nE} E, ${nK - nE} I`;
 
-      title.textContent = `clamp k neurons: every task (${NAME[c.name]} tasks in orange)`;
+      title.textContent = "clamp k neurons: every task";
       keyWith.textContent = `needs ${NAME[c.name]} (${c.n_with} tasks)`;
       keyOther.textContent = `does not (${nT - c.n_with})`;
       let on = 0, off = 0;
@@ -227,7 +211,7 @@
     (function frame(now) {
       const shown = !section || section.classList.contains("present");
       if (shown) {
-        const step = section ? Math.min(section.querySelectorAll(".k50-frag.visible").length, 3) : 3;
+        const step = section ? Math.min(section.querySelectorAll(".k50-frag.visible").length, 2) : 2;
         if (step !== cur) { done = cur === -1 ? step > 0 : step < cur; cur = step; t0 = now; }
         draw(step, done ? 1e3 : (now - t0) / 1000);
       } else cur = -1;

@@ -1,4 +1,5 @@
-// Clustered task-variance maps across the front, one network per point (seed 0), data assets/tv_ei_front_data_f66.js
+// Clustered task-variance maps across the front, one network per point (its representative seed p.seed: the seed whose
+// chosen k, E and I, is closest to the mean over the point's seeds), data assets/tv_ei_front_data_f66.js
 // (window.TV_FRONT, results/scripts/tv_ei_front_data.py: the method of the slide-30 inset, fig_tv_ei_inset.py).
 //
 //  .anim-tvfront  (appendix "Task-variance maps across the front"): left, the front twice (E, I), points coloured by
@@ -7,8 +8,9 @@
 //     style: rows = 20 tasks (family order), columns = active neurons sorted by k-means group, colour = task variance /
 //     the neuron's largest ("hot", the same in light and dark), grey strip = groups. Starts on the unconstrained network.
 //  .silgrp-maps + .sil-inset  (slide "Groups of neurons"): invisible hover targets laid exactly over the points of the
-//     static silhouette_f66.svg (axes boxes read from that SVG); hovering / clicking a point puts an accent ring on it
-//     and redraws the top-right inset (until then the static tv_ei_inset_f66.svg, so the slide is unchanged with no hover).
+//     static map of that slide (neff_f66.svg; axes boxes read from that SVG); hovering / clicking a point puts an accent ring on it
+//     and redraws the top-right inset (until then the static tv_ei_inset_f66.svg, so the slide is unchanged with no hover);
+//     the line under it names the seed and gives that network's chosen k (all active neurons).
 // Off the map the last choice stays. SVG + canvas, no libraries; colours are the deck's CSS variables (key D).
 (function () {
   if (window.__tvFrontAnim) return;              // loaded once (slide "Groups of neurons"); guard against a second copy
@@ -124,55 +126,6 @@
   }
   const clear = n => { while (n.firstChild) n.removeChild(n.firstChild); };
 
-  // tiny silhouette-vs-k plot (slide "Groups of neurons", left of the inset): the network's seed-0 curves s(k), k = 3-20,
-  // E and I; dot = the k of the shown map; thin dashed line = the curve's mean over k = 3-20 (the value the maps average)
-  // y range fixed for all networks (yr = [lo, hi], shared by E and I) so points can be compared; clipped to it
-  function curvePlot(box, W, H, yr) {
-    const svg = el(box, "svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H,
-                                 style: "display: block; overflow: visible; font-family: " + FONT });
-    const L = 27, R = W - 5, Tp = 6, B = H - 24;
-    const X = k => L + (R - L) * (k - 3) / 17;
-    el(svg, "line", { x1: L, x2: R, y1: B, y2: B, stroke: "var(--ax)", "stroke-width": 0.8 });
-    el(svg, "line", { x1: L, x2: L, y1: Tp, y2: B, stroke: "var(--ax)", "stroke-width": 0.8 });
-    [3, 10, 20].forEach(k => {
-      el(svg, "line", { x1: X(k), x2: X(k), y1: B, y2: B + 3, stroke: "var(--ax)", "stroke-width": 0.8 });
-      el(svg, "text", { x: X(k), y: B + 13, "font-size": 10, fill: "var(--muted)", "text-anchor": "middle" }, String(k));
-    });
-    el(svg, "text", { x: (L + R) / 2, y: B + 23, "font-size": 11, fill: "var(--muted)", "text-anchor": "middle",
-                      "font-style": "italic" }, "k");
-    el(svg, "text", { x: 0, y: 0, "font-size": 11, fill: "var(--muted)", "text-anchor": "middle", "font-style": "italic",
-                      transform: `translate(4 ${(Tp + B) / 2 + 3})` }, "s");
-    const [lo, hi] = yr, fmt = v => (v === 0 ? "0" : v.toFixed(2));
-    el(svg, "text", { x: L - 3, y: B + 3, "font-size": 10, fill: "var(--muted)", "text-anchor": "end" }, fmt(lo));
-    el(svg, "text", { x: L - 3, y: Tp + 4, "font-size": 10, fill: "var(--muted)", "text-anchor": "end" }, fmt(hi));
-    const cid = "silcurve-clip-" + Math.random().toString(36).slice(2, 8);
-    el(el(svg, "clipPath", { id: cid }), "rect", { x: L - 4, y: Tp - 4, width: R - L + 8, height: B - Tp + 8 });
-    const g = el(svg, "g", { "clip-path": `url(#${cid})` });
-    return p => {
-      clear(g);
-      const Y = v => B - (B - Tp) * (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo);
-      ["E", "I"].forEach(pop => {
-        const c = p["c" + pop];
-        el(g, "line", { x1: L, x2: R, y1: Y(p["cm" + pop]), y2: Y(p["cm" + pop]), stroke: COL[pop], "stroke-width": 0.9,
-                        "stroke-dasharray": "3 2", opacity: 0.8 });
-        let d = "", pen = false;
-        c.forEach((v, j) => {
-          if (v === null) { pen = false; return; }
-          d += `${pen ? "L" : "M"}${X(j + 3).toFixed(1)} ${Y(v).toFixed(1)} `; pen = true;
-        });
-        el(g, "path", { d, fill: "none", stroke: COL[pop], "stroke-width": 1.5, "stroke-linejoin": "round" });
-      });
-      ["E", "I"].forEach((pop, j) => {           // dots on top of both curves; k = 2 (tiny I populations) is off the axis
-        const k = p["k" + pop];
-        if (k >= 3 && c0(p, pop, k) !== null)
-          el(g, "circle", { cx: X(k), cy: Y(c0(p, pop, k)), r: 3, fill: COL[pop], stroke: "var(--bg)", "stroke-width": 0.9 });
-        else
-          el(g, "text", { x: R, y: Tp + 8 + 10 * j, "font-size": 9, fill: COL[pop], "text-anchor": "end" }, `${pop}: k = ${k}`);
-      });
-    };
-  }
-  const c0 = (p, pop, k) => p["c" + pop][k - 3];
-
   // ============================================================ appendix slide
   function setupFront(root) {
     const D = window.TV_FRONT;
@@ -253,7 +206,7 @@
         clear(P.lab);
         el(P.lab, "tspan", { fill: COL[pop], "font-weight": 600 }, pop);
         el(P.lab, "tspan", {}, `\u2002${p["n" + pop]} active`);
-        el(P.lab, "tspan", { fill: "var(--muted)" }, `\u2003·\u2003seed 0: k = ${p["k" + pop]}, s = ${p["s" + pop].toFixed(2)}`);
+        el(P.lab, "tspan", { fill: "var(--muted)" }, `\u2003·\u2003seed ${p.seed}: k = ${p["k" + pop]}, s = ${p["s" + pop].toFixed(2)}`);
         P.foot.textContent = pop === "I" ? "neurons, by group" : "";
       });
     };
@@ -261,9 +214,11 @@
   }
 
   // ============================================================ slide "Groups of neurons": hover the static maps
-  // axes boxes of silhouette_f66.svg (and its _dark twin: same layout), in its viewBox units
-  const SIL = { vb: [419.070594, 192.749023], x: [[16.942031, 181.973163], [201.776899, 366.808031]],
-                y: [176.309023, 11.277891] };
+  // axes boxes of the static map on that slide, neff_f66.svg (and its _dark twin: same layout; neff_front_map.py), in
+  // its viewBox units (the axes clipPath rects of the SVG). Earlier silhouette_f66.svg: vb [419.070594, 192.749023],
+  // x [[16.942031, 181.973163], [201.776899, 366.808031]], y [176.309023, 11.277891]
+  const SIL = { vb: [416.794844, 174.394925], x: [[16.942031, 163.619065], [226.480652, 373.157686]],
+                y: [157.954925, 11.277891] };
   // layout of tv_ei_inset_f66.svg (fig_tv_ei_inset.py), in its viewBox units
   const INS = { vb: [177.080586, 78.941386], x0: 10.940586, x1: 175.640586, y0: 10.44, h: 50.716981, sy: 64.443442,
                 sh: 4.057358, wspace: 0.07 };
@@ -298,21 +253,13 @@
     const yc = INS.y0 + INS.h / 2;
     el(live, "text", { x: 0, y: 0, "font-size": 7.5, fill: "var(--muted)", "text-anchor": "middle",
                        transform: `translate(7.14 ${yc}) rotate(-90)` }, "tasks");
-    const xlab = el(live, "text", { y: 75.7, "font-size": 7.5, fill: "var(--muted)", "text-anchor": "middle" }, "neurons, by group");
+    const xlab = el(live, "text", { y: 75.7, "font-size": 7.5, fill: "var(--muted)", "text-anchor": "middle" }, "neurons, by cluster");
     const imgE = el(live, "image", { y: INS.y0, height: INS.h, preserveAspectRatio: "none", style: "image-rendering: pixelated" });
     const imgI = el(live, "image", { y: INS.y0, height: INS.h, preserveAspectRatio: "none", style: "image-rendering: pixelated" });
     const gE = el(live, "g", {}), gI = el(live, "g", {});
-    const cbox = document.createElement("div");                  // s(k) plot, left of the inset (g5_31 seed 0 first)
-    cbox.className = "sil-curve";
-    inset.appendChild(cbox);
-    const all = D.points.flatMap(p => [].concat(p.cE, p.cI)).filter(v => v !== null);   // all 67 seed-0 curves, k = 3-20
-    const curve = curvePlot(cbox, 132, 100, [Math.floor(20 * Math.min(...all)) / 20, Math.ceil(20 * Math.max(...all)) / 20]);
-    const first = D.points.find(p => p.id === "g5_31");
-    if (first) curve(first);
 
     function pick(i) {
       const p = D.points[i];
-      curve(p);
       rings.forEach(R => set(R.ring, { cx: R.XY[i][0], cy: R.XY[i][1], opacity: 1 }));
       // widths as matplotlib's gridspec: ratios nE : max(nI, 0.32 nE), wspace = fraction of the mean axes width
       const wE = p.nE, wI = Math.max(p.nI, 0.32 * p.nE), S = (INS.x1 - INS.x0) / (1 + INS.wspace / 2);
@@ -324,7 +271,7 @@
       strip(gI, p, "I", xI, INS.sy, WI, INS.sh);
       inset.querySelectorAll("img").forEach(m => { m.style.visibility = "hidden"; m.style.position = "absolute"; });
       live.style.display = "block";
-      cap.textContent = `${p.id}, seed 0 · E: k = ${p.kE}, s = ${p.sE.toFixed(2)} · I: k = ${p.kI}, s = ${p.sI.toFixed(2)}`;
+      cap.textContent = `${p.id}, seed ${p.seed}, all neurons · E: k = ${p.kE} · I: k = ${p.kI}`;
     }
   }
 

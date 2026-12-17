@@ -11,8 +11,9 @@
   /* functional units of the Yang tasks (lesion_anim.js; lesion_components.py) */
   --u-single: #7A9A01; --u-anti: #D55E00; --u-rt: #E69F00; --u-memory: #7B5EA7; --u-dm: #009E73; --u-mod1: #56B4E9;
   --u-mod2: #0B5F8A; --u-ctx: #CC79A7; --u-multi: #1B9E9E; --u-match: #8C6D31; --u-category: #B8860B; --u-nonmatch: #555555;
-  /* the three groups of the silhouette sketch (sil_explain.js); aliases, so html.dark needs no partner */
-  --grp1: var(--u-dm); --grp2: var(--u-memory); --grp3: var(--u-rt);
+  /* the groups of the k-means sketch (sil_explain.js; 5 and 6 only while k > 4); aliases, so html.dark needs no partner */
+  --grp1: var(--u-dm); --grp2: var(--u-memory); --grp3: var(--u-rt); --grp4: var(--u-ctx); --grp5: var(--u-anti);
+  --grp6: var(--u-mod2);
   /* its a (own group, solid) and b (nearest other group, dashed) lines and formula symbols */
   --sil-a: #C2185B; --sil-b: #2F5DD0;
   --r-background-color: var(--bg);
@@ -196,8 +197,7 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .anim-tv { margin-top: 10px; }
 .reveal .anim-tv .anim-cap { min-height: 52px; margin-top: 4px; font-size: 19px; }
 .reveal .anim-les { margin-top: 4px; }
-.reveal .anim-k50 { margin-top: 44px; }        /* centred in the slide (no cite-line under it) */
-.reveal .anim-k50 .anim-cap { min-height: 52px; margin-top: 2px; font-size: 19px; }
+.reveal .anim-k50 { margin-top: 26px; }        /* taller SVG (1240 x 580), no caption, since 2026-12-17 */
 /* k50 clamp in state space (slide after k50; fig_k50_pca.py): GIF left (Dly Anti -> DM 1 on a fragment), 20-task strip right */
 .reveal .k50pca { gap: 18px; margin-top: 2px; }
 .reveal .k50pca p { margin: 0; }
@@ -208,7 +208,20 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .k50pca-sub { font-size: 19px; color: var(--muted); }
 .reveal .k50pca-strip { flex: none; width: 350px; margin-top: 6px; }
 .reveal .k50pca-strip img.fig { width: 100%; }
-.reveal .anim-les .anim-cap { min-height: 52px; margin-top: 2px; font-size: 19px; }
+.reveal .anim-les + .cost-q { margin-top: 4px; }
+/* the 9 memory neurons clamped, one step per click (fig_k50_pca.py steps:TASK GIFs, then the 20-task bars), in one
+   stack; takeaway line under it */
+.reveal .k50st { margin-top: -4px; }
+.reveal .k50st-item { width: 1244px; background: var(--bg); }
+.reveal .k50st p { margin: 0; }
+.reveal .k50st-task { font-size: 25px; font-weight: 650; color: var(--ink); margin: 0 0 2px 40px !important; }
+.reveal .k50st-task span { font-size: 19px; font-weight: 400; color: var(--muted); margin-left: 14px; }
+.reveal .k50st img.fig { width: 1160px; }
+.reveal .k50st-bars img.fig { width: 1060px; margin-top: 6px; }
+.reveal .k50st + .cost-q { margin-top: 4px; }
+/* slide "Clustering ...": method reference under the title */
+.reveal .sil-ref { position: absolute; top: 52px; left: 18px; margin: 0; }
+.reveal .sil-ref .ref { font-size: 16px; }
 
 /* section divider / title */
 .reveal .divider { display: flex; flex-direction: column; justify-content: center; height: 600px; }
@@ -285,6 +298,13 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .trimap-cbar img.fig { height: calc(var(--th) * 0.939); width: auto; max-width: none; margin: 46px 0 0 0; }
 .reveal .trimap-legend { margin-top: 10px; text-align: center; font-size: 16px; line-height: 1.4; color: var(--muted); }
 .reveal .trimap .cost-q { margin-top: 10px; }
+/* main E-triad slide: math legend sits under the colour bar (right column), so grid + takeaway fit in the 600px box */
+.reveal .tri3 { --th: 178px; }
+.reveal .tri3 .trimap-grid { gap: 20px; }
+.reveal .tri3 .trimap-cbar { width: 226px; }
+.reveal .tri3 .trimap-cbar p { margin: 0; }
+.reveal .tri3 .trimap-legend { margin-top: 14px; text-align: left; white-space: nowrap; }
+.reveal .tri3 .cost-q { margin-top: 18px; }
 /* motifs across the front, pairs and inhibition (motif9_front_map.py --degree --panels): the .trimap panels in two rows
    (2 neurons / 3 with inhibition), colour bar and legend in the free end of row 1 */
 .reveal .pairmap { --th: 200px; }
@@ -304,7 +324,8 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .l2lmap { --th: 252px; }
 .reveal .l2lmap .trimap-row { justify-content: center; }
 .reveal .l2lmap .l2l-rest { display: flex; align-items: flex-end; gap: 14px; }
-.reveal .l2lmap .thead .mglyph { --gh: 64px; }
+/* first map has a y-axis margin: centre its label over the axes box (svg x 23.4..167.4 of 168.84) */
+.reveal .l2lmap .trimap-row > .tcell .thead { padding: 0 0.85% 0 13.86%; box-sizing: border-box; width: 100%; }
 .reveal .l2lmap .tcode { font-size: 19px; }
 .reveal .l2lmap .tcode span.E, .reveal .l2lmap .tcode span.I { display: inline; font-size: inherit; }
 .reveal .l2lmap .tcode span.E { color: var(--E); }
@@ -341,8 +362,8 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 @keyframes ts-rule-grow { from { transform: scaleX(0); opacity: 0.2; } to { transform: scaleX(1); opacity: 1; } }
 .reveal .ts-text p { margin: 0; }
 .reveal .ts-name { font-size: 30px; font-weight: 650; color: var(--ink); }
-.reveal .ts-aff { font-size: 20px; color: var(--muted); margin-top: 8px !important; }
-.reveal .ts-small { font-size: 17px; color: var(--muted); margin-top: 6px !important; }
+.reveal .ts-aff { font-size: 23px; color: var(--muted); margin-top: 8px !important; }
+.reveal .ts-small { font-size: 21px; color: var(--muted); margin-top: 6px !important; }
 .reveal .ts-net { flex: 0 0 300px; width: 300px; height: 300px; margin-left: auto; position: relative; }
 .reveal .ts-net::before { content: ""; position: absolute; inset: -12%; border-radius: 50%; z-index: -1;
                           background: radial-gradient(closest-side, color-mix(in srgb, var(--E) 7%, transparent),
@@ -367,13 +388,13 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 }
 /* logo row, bottom left, spread under the text block (LMU, GSN, TUM; assets/logo_*.svg + _dark twins); heights set
    per logo so they look equally big (a solid square reads larger than an outline or a wide wordmark) */
-.reveal .ts-logos { position: absolute; left: 48px; top: 574px; width: 720px; height: 92px; display: flex; align-items: center; }
-.reveal .ts-logos > p { flex: 1; }
-.reveal .ts-logos p { display: flex; align-items: center; justify-content: space-between; margin: 0; }
+.reveal .ts-logos { position: absolute; left: 48px; top: 548px; height: 150px; display: flex; align-items: center; }
+.reveal .ts-logos > p { flex: none; }
+.reveal .ts-logos p { display: flex; align-items: center; justify-content: flex-start; gap: 50px; margin: 0; }
 .reveal .ts-logos img.ts-logo { width: auto; max-width: none; max-height: none; margin: 0; }
-.reveal .ts-logos img.ts-lmu { height: 76px; }
-.reveal .ts-logos img.ts-gsn { height: 92px; }
-.reveal .ts-logos img.ts-tum { height: 46px; }
+.reveal .ts-logos img.ts-lmu { height: 124px; }
+.reveal .ts-logos img.ts-gsn { height: 150px; }
+.reveal .ts-logos img.ts-tum { height: 76px; }
 /* one font family everywhere (Cambria; equations stay MathJax) */
 .reveal h1, .reveal h2, .reveal h3, .reveal h4, .reveal h5, .reveal h6 { font-family: Cambria, "Cambria Math", Georgia, serif; letter-spacing: 0; }
 .reveal h2 { font-size: 36px; }
@@ -429,8 +450,8 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .eq.eq-steps > .eq-notes { font-size: 30px; font-weight: 600; color: var(--ink); text-align: center; line-height: 1.4; }
 
 /* slide 10: three objectives, cards centred vertically */
-.reveal .grid3.obj-cards { height: 580px; align-items: center; align-content: center; margin-top: 0; }
-.reveal .grid3.obj-cards > .card { height: 540px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; position: relative; }
+.reveal .grid3.obj-cards { width: 1244px; height: 580px; align-items: center; align-content: center; margin-top: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.reveal .grid3.obj-cards > .card { height: 400px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; position: relative; }
 .reveal .grid3.obj-cards > .card .kicker { position: absolute; top: 18px; left: 22px; font-size: 18px; text-transform: none; letter-spacing: 0.02em; }
 .reveal .grid3.obj-cards > .card .obj-legend { position: absolute; bottom: 16px; left: 22px; right: 22px; font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--muted); }
 
@@ -550,6 +571,17 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .rm-sketch-svg { display: block; width: 100%; height: auto; }
 .reveal .song-row ul.plain.drisc-list li { font-size: 19px; line-height: 1.4; margin-bottom: 18px; }
 .reveal .song-row .drisc-ref { font-size: 16px; color: var(--ref); margin-top: 18px; }
+/* slide 7 now: the paper's own Fig. 3a (left) and Fig. 3d,e (right, above the list) */
+.reveal .row.drisc-row { height: 560px; align-items: center; justify-content: center; margin-top: 0; }
+.reveal .drisc-row .card { padding: 14px 16px; }
+.reveal .drisc-a { flex: none; }
+.reveal .drisc-a img.fig { height: 520px; width: auto; max-width: none; }
+.reveal .drisc-row > .grow { flex: none; width: 640px; }
+.reveal .drisc-de img.fig { width: 100%; height: auto; }
+.reveal .drisc-row ul.plain.drisc-list { margin-top: 22px; }
+.reveal .drisc-row ul.plain.drisc-list li { font-size: 19px; line-height: 1.4; margin-bottom: 12px; }
+.reveal .caption.drisc-cap { margin-top: 4px; }
+.reveal .caption.drisc-cap .ref { font-size: 16px; }
 
 /* slide 18: synapses kept / neurons active */
 .reveal .row.sk-mid { align-items: center; min-height: 520px; }
@@ -593,18 +625,27 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .mix-anti { color: var(--u-anti); }
 .reveal .mix-dm { color: var(--u-dm); }
 .reveal .mix-ctx { color: var(--u-ctx); }
-.reveal .k50same { margin-top: 54px; }
-.reveal .k50same-row { display: flex; justify-content: center; gap: 70px; }
-.reveal .k50same-col { width: 340px; }
-.reveal .k50same-col img.fig { width: 340px; }
-.reveal .k50same-lab { font-size: 19px; color: var(--ink); text-align: center; margin: 0 0 6px 0; }
-.reveal .k50same-lab b { color: var(--u-memory); }
-.reveal .k50same-gif-lab { text-align: center; margin: 0 0 4px 0; }
-.reveal .k50same-gif img.fig { width: 720px; }
+.reveal .mix-mod { color: var(--u-mod1); }
+.reveal .mix-match { color: var(--u-match); }
+.reveal .mix-cat { color: var(--u-category); }
+.reveal .mix-nogo { color: var(--u-single); }
+/* premise bullets: ordinary ul.plain bullets, only spaced from the grid below */
+.reveal .slides .mix-wrap ul.plain.mix-list { align-self: flex-start; margin: 0 0 36px 40px; }
+.reveal .slides .mix-wrap ul.plain.mix-list li { font-size: 25px; margin-bottom: 8px; }
+/* slide "Same computation, more neurons": two stacked bar charts (fig_k50_pca.py bars2), same width so tasks line up */
+.reveal .k50same2 { margin-top: 6px; text-align: center; }
+.reveal .k50same2 p { margin: 0; }
+.reveal .k50same2 img.fig { width: 1000px; display: block; margin: 0 auto; }
+.reveal .k50same2 + .cost-q { margin-top: 2px; }
 .reveal .k50front { display: flex; flex-direction: column; justify-content: center; height: 600px; }
 .reveal .k50front-row { display: flex; justify-content: center; align-items: flex-end; gap: 22px; }
 .reveal .k50front-row img.fig { height: 320px; width: auto; max-width: none; margin: 0; }
 .reveal div.sk-legend.k50front-legend { font-size: 16px; color: var(--muted); text-align: center; margin-top: 14px; }
+.reveal .k50comp { display: flex; flex-direction: column; justify-content: center; height: 600px; }
+.reveal .k50comp-row { display: flex; justify-content: center; align-items: flex-end; gap: 10px; }
+.reveal .k50comp-row img.fig { height: 262px; width: auto; max-width: none; margin: 0; }
+.reveal .k50comp-row .k50comp-cbar img.fig { height: 262px; }
+.reveal p.k50comp-rest { font-family: Cambria, serif; font-size: 19px; color: var(--muted); text-align: center; margin: 18px 0 0; }
 
 /* wired E neurons co-fire (l2l_front_anim.js, data-plain): map + legend + takeaway centred */
 .reveal .hebbfront { display: flex; flex-direction: column; justify-content: center; height: 600px; }
@@ -639,21 +680,75 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .lesfam .trimap-lab span.E { color: var(--E); }
 .reveal .lesfam .trimap-lab span.I { color: var(--I); }
 .reveal .lesfam .pairmap-legend { line-height: 1.4; }
+/* rest of the family - other families (lesion_family_front_map.py --diff): one row, E and I maps with their own bars;
+   headers centred over the axes box (image x 0.207..0.897 of its width) */
+.reveal .lesdiff { --th: 330px; }
+.reveal .lesdiff .trimap-row { justify-content: center; }
+.reveal .lesdiff .thead { width: 100%; box-sizing: border-box; justify-content: center; padding: 0 10.3% 0 20.7%; }
+.reveal .lesdiff .tcode { font-size: 19px; white-space: nowrap; }
+.reveal .lesdiff .trimap-cbar { margin-left: 4px; margin-right: 22px; }
+.reveal .lesdiff .trimap-cbar:last-child { margin-right: 0; }
+.reveal .lesdiff .trimap-legend { margin-top: 14px; }
+.reveal .lesdiff .trimap-legend span.I { color: var(--I); }
 
-/* the optimised lesion behind k50 (k50_explain.js): gates sketch, three goals, the readout */
-.reveal .k50x { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 600px; }
-.reveal .k50x-gates { width: 1000px; }
-.reveal .k50x-gates svg, .reveal .k50x-ico svg { display: block; }
-.reveal .k50x-goals { display: flex; justify-content: center; gap: 24px; margin-top: 22px; }
+/* the optimised lesion behind k50 (k50_explain.js): gates sketch (widens while its theta inset is shown, hence 1206 px;
+   the entry layout is the centred 1000 px), the loss line (one term per goal click), three goals, the animated readout */
+.reveal .k50x { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 628px; }
+.reveal .k50x-gates { width: 1206px; }
+.reveal .k50x-gates svg, .reveal .k50x-ico svg, .reveal .k50x-rd svg { display: block; }
+.reveal .k50x-loss { margin-top: 14px; font-size: 21px; line-height: 1.3; color: var(--ink); text-align: center;
+                     white-space: nowrap; }
+.reveal .k50x-loss b { font-weight: 700; }
+.reveal .k50x-loss b.k50x-with { color: var(--les); }
+.reveal .k50x-loss .k50x-adam { font-size: 16px; color: var(--muted); margin-right: 4px; }
+.reveal .k50x-goals { display: flex; justify-content: center; gap: 24px; margin-top: 12px; }
 .reveal .k50x-goal { width: 300px; background: var(--card); border-radius: 14px; padding: 12px 16px 10px 16px; text-align: center; }
 .reveal .k50x-goal .k50x-ico { width: 230px; margin: 0 auto; }
-.reveal .k50x-goal p, .reveal .k50x-read p { font-size: 19px; line-height: 1.3; color: var(--ink); margin: 6px 0 0 0; }
+.reveal .k50x-goal p { font-size: 19px; line-height: 1.3; color: var(--ink); margin: 6px 0 0 0; }
 .reveal .k50x-goal b.k50x-with { color: var(--les); }
-.reveal .k50x-read { display: flex; align-items: center; gap: 22px; width: 948px; margin-top: 18px; background: var(--card);
-                     border-radius: 14px; padding: 12px 20px; }
-.reveal .k50x-read .k50x-ico { flex: none; width: 210px; }
-.reveal .k50x-read p { margin: 0; text-align: left; }
+.reveal .k50x-read { width: 948px; margin-top: 14px; background: var(--card); border-radius: 14px; padding: 8px 20px;
+                     box-sizing: border-box; }
+.reveal .k50x-rd { width: 908px; }
 .reveal div.sk-legend.k50x-legend { font-size: 16px; color: var(--muted); text-align: center; line-height: 1.4; margin-top: 14px; }
+
+/* takeaways (takeaway_front_map.py): the front with one region per click (r-stack of cumulative maps) + one line per
+   region; the region colours are the figure's (--les rate side, --both synaptic side, --I inhibition) */
+.reveal .tk-wrap { display: flex; justify-content: center; align-items: center; gap: 30px; height: 530px; }
+.reveal .tk-map { flex: none; width: 520px; }
+.reveal .tk-map p { margin: 0; }
+.reveal .tk-map img.fig { width: 520px; height: auto; max-width: none; margin: 0; }
+.reveal .tk-list { flex: none; width: 610px; }
+.reveal .tk-legend { font-size: 16px; color: var(--muted); line-height: 1.4; margin: 0 0 16px 40px; }
+.reveal .tk-item { display: flex; align-items: flex-start; gap: 14px; margin: 0 0 15px 0; }
+.reveal .tk-item p { margin: 0; }
+.reveal .tk-h { font-size: 19px; line-height: 1.3; color: var(--ink); font-weight: 600; }
+.reveal .tk-d { font-size: 16px; line-height: 1.35; color: var(--muted); }
+.reveal .tk-sw { flex: none; width: 26px; height: 18px; margin-top: 3px; border-radius: 4px; box-sizing: border-box;
+                 text-align: center; font-size: 21px; line-height: 16px; color: var(--ink); }
+.reveal .tk-sw.tk-rate { border: 2px solid var(--les); background: color-mix(in srgb, var(--les) 22%, var(--bg)); }
+.reveal .tk-sw.tk-syn { border: 2px solid var(--both); background: color-mix(in srgb, var(--both) 22%, var(--bg)); }
+.reveal .tk-sw.tk-inh { border: 2px dashed var(--I); }
+.reveal .tk-wrap + .cost-q { margin-top: 10px; }
+/* what it tells us / does not: direction plot left, limits right */
+.reveal .tk2 { display: flex; justify-content: center; align-items: center; gap: 30px; height: 540px; }
+.reveal .tk2-left { flex: none; width: 640px; }
+.reveal .tk2-left p { margin: 0; }
+.reveal .tk2-left img.fig { width: 640px; height: auto; max-width: none; margin: 0; }
+.reveal .tk2-right { flex: none; width: 540px; }
+.reveal .tk2-h { font-size: 15px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
+                 margin: 0 0 12px 0; }
+.reveal .tk2-left .tk2-h { text-align: center; margin-bottom: 6px; }
+.reveal .tk2-right .tk-item { margin-bottom: 18px; }
+.reveal div.sk-legend.tk2-legend { font-size: 16px; color: var(--muted); text-align: center; line-height: 1.4; margin-top: 8px; }
+.reveal .tk2 + .cost-q { margin-top: 10px; }
+.reveal .tk-bul { flex: none; width: 8px; height: 8px; margin-top: 9px; border-radius: 50%; background: var(--ei-grad); }
+/* future directions: four cards, one per click */
+.reveal .fut-wrap { display: flex; flex-direction: column; justify-content: center; height: 600px; }
+.reveal .fut { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin: 0 30px; }
+.reveal .fut .card { padding: 16px 22px 14px 22px; display: flex; flex-direction: column; }
+.reveal .fut .card p { font-size: 19px; line-height: 1.4; }
+.reveal .fut .card .ref { font-size: 16px; }
+.reveal .fut .card .fut-from { font-size: 16px; color: var(--muted); margin: auto 0 0 0; padding-top: 8px; }
 
 /* task-variance maps across the front (tv_front_anim.js): appendix hover slide; on "Groups of neurons" the line under
    the inset, empty until a point of the maps is hovered */
@@ -662,3 +757,24 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
                          white-space: nowrap; margin-top: 1px; }
 /* its silhouette-vs-k plot, left of the inset (tv_front_anim.js curvePlot) */
 .reveal .sil-curve { position: absolute; top: 4px; right: calc(100% + 12px); width: 132px; }
+
+/* appendix index ("## {#appendix .apx-index}"): six chapter cards in the order of the talk, each slide title a link;
+   every appendix slide ("{.apx data-apx=...}") gets a chapter chip at the top right linking back here (script on the index) */
+.reveal .apx-index .apx-title { font-size: 44px; margin: 4px 0 18px 0; }
+.reveal .apx-index .apx-title::after { content: ""; display: block; width: 110px; height: 4px; border-radius: 2px;
+                                       margin-top: 12px; background: var(--ei-grad); }
+.reveal .apx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-right: 26px; }
+.reveal .apx-card { background: var(--card); border-radius: 14px; padding: 14px 18px 10px 18px; }
+.reveal .apx-card .kicker { margin-bottom: 4px; }
+.reveal .apx-card ul { margin: 0; padding-left: 0; list-style: none; }
+.reveal .apx-card li { font-size: 19px; line-height: 1.3; margin: 0 0 8px 0; color: var(--card-ink); }
+.reveal .apx-card a { color: var(--card-ink); text-decoration: none; border-bottom: 1px solid var(--line2); }
+.reveal .apx-card a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.reveal .apx-old { font-size: 11px; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
+                   color: var(--tag-ink); background: var(--tag-bg); padding: 1px 7px; border-radius: 999px; margin-left: 4px; }
+.reveal .slides section.apx > .apx-back { position: absolute; top: -8px; right: 30px; z-index: 5; font-size: 12px;
+                   font-family: inherit; color: var(--muted); background: var(--bg); padding: 1px 9px; border-radius: 999px;
+                   border: 1px solid var(--line); text-decoration: none; white-space: nowrap; }
+.reveal .slides section.apx > .apx-back:hover { color: var(--accent); border-color: var(--accent); }
+.reveal .slides section.apx > .apx-back.short { padding: 1px 6px; }   /* long title under the chip: arrow only */
+.reveal .slides section.apx > .apx-back.short .apx-long { display: none; }

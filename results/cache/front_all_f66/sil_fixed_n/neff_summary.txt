@@ -1,0 +1,22 @@
+neff_fixed_n.py (CMC_FRONT=f66): 333 networks, 10 random subsets of 40 active E / 15 active I; k-means k = 2..min(20, n-1), k = highest local silhouette peak
+skipped (too few active): E 15, I 29 networks; points: 66 front points (5-seed means) + unconstrained (3 seeds)
+partial = Spearman on rank residuals; lr = log10 rate cost, lw = log10 synaptic cost; thirds = tertiles of the rate cost over the 66 points (tight = lowest rate cost)
+
+sK_E     median   0.28 [10-90%: 0.24-0.33]  rho rate -0.74 syn +0.10  partial rate|syn -0.77 syn|rate -0.34  unconstrained 0.21
+         tightest-rate third 0.31 vs loosest 0.26 (medians 0.31 vs 0.25);  seed SD within a point (median) 0.02 vs SD of point means 0.03;  per-seed rho rate -0.81 to -0.59
+neff_E   median   9.42 [10-90%: 7.63-10.73]  rho rate -0.59 syn +0.01  partial rate|syn -0.64 syn|rate -0.32  unconstrained 6.97
+         tightest-rate third 9.94 vs loosest 8.40 (medians 9.90 vs 8.56);  seed SD within a point (median) 1.59 vs SD of point means 1.28;  per-seed rho rate -0.50 to -0.23
+K_E      median  10.94 [10-90%: 9.02-12.41]  rho rate -0.58 syn +0.04  partial rate|syn -0.62 syn|rate -0.27  unconstrained 8.10
+         tightest-rate third 11.52 vs loosest 9.90 (medians 11.53 vs 10.01);  seed SD within a point (median) 1.81 vs SD of point means 1.35;  per-seed rho rate -0.47 to -0.24
+crisp_E  median   2.75 [10-90%: 1.93-3.31]  rho rate -0.84 syn +0.13  partial rate|syn -0.87 syn|rate -0.45  unconstrained 1.48
+         tightest-rate third 3.12 vs loosest 2.15 (medians 3.13 vs 2.11);  seed SD within a point (median) 0.50 vs SD of point means 0.54;  per-seed rho rate -0.69 to -0.53
+
+sK_I     median   0.28 [10-90%: 0.26-0.33]  rho rate -0.45 syn +0.05  partial rate|syn -0.47 syn|rate -0.17  unconstrained 0.24
+         tightest-rate third 0.30 vs loosest 0.28 (medians 0.30 vs 0.27);  seed SD within a point (median) 0.03 vs SD of point means 0.03;  per-seed rho rate -0.46 to -0.07
+neff_I   median   4.68 [10-90%: 4.32-5.07]  rho rate -0.04 syn -0.22  partial rate|syn -0.15 syn|rate -0.26  unconstrained 4.26
+         tightest-rate third 4.73 vs loosest 4.71 (medians 4.68 vs 4.68);  seed SD within a point (median) 0.62 vs SD of point means 0.38;  per-seed rho rate -0.27 to +0.16
+K_I      median   5.24 [10-90%: 4.84-5.60]  rho rate +0.11 syn -0.32  partial rate|syn -0.03 syn|rate -0.30  unconstrained 4.90
+         tightest-rate third 5.25 vs loosest 5.33 (medians 5.24 vs 5.36);  seed SD within a point (median) 0.67 vs SD of point means 0.35;  per-seed rho rate -0.18 to +0.24
+crisp_I  median   1.30 [10-90%: 1.16-1.51]  rho rate -0.39 syn -0.17  partial rate|syn -0.52 syn|rate -0.40  unconstrained 0.97
+         tightest-rate third 1.40 vs loosest 1.28 (medians 1.39 vs 1.28);  seed SD within a point (median) 0.19 vs SD of point means 0.14;  per-seed rho rate -0.33 to -0.26
+

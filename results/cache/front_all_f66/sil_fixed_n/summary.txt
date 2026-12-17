@@ -1,0 +1,49 @@
+sil_fixed_n.py (CMC_FRONT=f66)   host tuwzc1n-cortex   runtime 4.4 min with 16 workers
+networks 333 ({'front66': 330, 'l1front': 3}); fixed n: E 40, I 15; 20 random subsets; k = 2..min(20, n-1) clustered, mean silhouette over k = 3..min(20, n-1) (E 3-20, I 3-14; full 3-20)
+
+E: done 318, skipped (fewer than 40 active E) 15: front66/g0_19/s3, front66/g0_19/s4, front66/g1_20/s3, front66/g1_39/s3, front66/g4_09/s4, front66/g4_28/s0, front66/g4_28/s1, front66/g4_28/s2, front66/g4_28/s3, front66/g4_28/s4, front66/g4_35/s2, front66/g4_47/s0, front66/g5_06/s1, front66/g5_06/s2, front66/g5_28/s3; feasible among skipped 4
+   unexpected NaN: none
+I: done 304, skipped (fewer than 15 active I) 29: front66/g0_19/s0, front66/g0_19/s1, front66/g0_19/s2, front66/g0_19/s3, front66/g0_19/s4, front66/g1_39/s1, front66/g1_39/s2, front66/g1_39/s3, front66/g1_39/s4, front66/g4_06/s3, front66/g4_06/s4, front66/g4_09/s0, front66/g4_09/s1, front66/g4_09/s2, front66/g4_09/s3, front66/g4_09/s4, front66/g4_28/s0, front66/g4_28/s1, front66/g4_28/s2, front66/g4_28/s3, front66/g4_28/s4, front66/g4_35/s0, front66/g4_35/s2, front66/g4_47/s0, front66/g4_47/s1, front66/g4_47/s2, front66/g4_47/s3, front66/g4_47/s4, front66/g5_06/s2; feasible among skipped 11
+   unexpected NaN: none; sil_full_I NaN (fewer than 4 active, no k >= 3; empty curve in the tv cache too): front66/g0_19/s1, front66/g4_28/s1
+
+Full-population check (sil_full = mean over k = 3-20 of this run's curve vs the *_tv.json sil_curve):
+  E: max |diff| 1.11e-16, within 1e-6: 333/333
+  I: max |diff| 2.78e-16, within 1e-6: 331/333
+
+Costs: log10 rate (metabolic) cost and log10 synaptic (wiring) cost; low synaptic cost = tight budget.
+Points: 67 front points (66 front66 + the unconstrained network), metric = mean over the point's non-skipped seeds, costs from metrics_points.csv (seed means). Points with no valid seed drop out (E rand: 1, I rand: 4). Networks: the 278 feasible ones, own costs.
+partial = Spearman on rank residuals (x and y ranks each regressed on the ranks of the held variable).
+
+sil_full_E:
+  points       n =  67  rho(rate) -0.66 (p 1e-09)  rho(syn) -0.07 (p 0.6)  partial rate|syn -0.75 (p 4e-13)  partial syn|rate -0.47 (p 6e-05)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.257 0.218 0.222 0.266;  Q1 0.257 vs Q2-4 0.227 (diff +0.031, Mann-Whitney p 0.006)
+  feasible nets n = 278  rho(rate) -0.68 (p 2e-38)  rho(syn) +0.09 (p 0.2)  partial rate|syn -0.70 (p 7e-43)  partial syn|rate -0.29 (p 1e-06)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.228 0.218 0.220 0.254;  Q1 0.228 vs Q2-4 0.223 (diff +0.005, Mann-Whitney p 0.5)
+sil_mean_rand_E:
+  points       n =  66  rho(rate) -0.78 (p 7e-15)  rho(syn) +0.08 (p 0.5)  partial rate|syn -0.81 (p 2e-16)  partial syn|rate -0.36 (p 0.003)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.248 0.231 0.235 0.273;  Q1 0.248 vs Q2-4 0.237 (diff +0.011, Mann-Whitney p 0.3)
+  feasible nets n = 274  rho(rate) -0.73 (p 3e-46)  rho(syn) +0.17 (p 0.004)  partial rate|syn -0.73 (p 2e-46)  partial syn|rate -0.19 (p 0.002)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.229 0.232 0.229 0.257;  Q1 0.229 vs Q2-4 0.238 (diff -0.009, Mann-Whitney p 0.2)
+sil_mean_top_E:
+  points       n =  66  rho(rate) -0.51 (p 1e-05)  rho(syn) -0.36 (p 0.003)  partial rate|syn -0.74 (p 2e-12)  partial syn|rate -0.69 (p 3e-10)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.275 0.269 0.253 0.261;  Q1 0.275 vs Q2-4 0.261 (diff +0.014, Mann-Whitney p 0.02)
+  feasible nets n = 274  rho(rate) -0.35 (p 2e-09)  rho(syn) -0.27 (p 6e-06)  partial rate|syn -0.52 (p 1e-20)  partial syn|rate -0.48 (p 4e-17)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.265 0.266 0.241 0.242;  Q1 0.265 vs Q2-4 0.251 (diff +0.014, Mann-Whitney p 0.02)
+
+sil_full_I:
+  points       n =  67  rho(rate) -0.53 (p 4e-06)  rho(syn) +0.04 (p 0.7)  partial rate|syn -0.55 (p 1e-06)  partial syn|rate -0.20 (p 0.1)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.234 0.227 0.221 0.256;  Q1 0.234 vs Q2-4 0.226 (diff +0.009, Mann-Whitney p 0.4)
+  feasible nets n = 278  rho(rate) -0.40 (p 3e-12)  rho(syn) +0.02 (p 0.8)  partial rate|syn -0.43 (p 5e-14)  partial syn|rate -0.18 (p 0.003)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.236 0.220 0.220 0.234;  Q1 0.236 vs Q2-4 0.224 (diff +0.013, Mann-Whitney p 0.4)
+sil_mean_rand_I:
+  points       n =  63  rho(rate) -0.54 (p 5e-06)  rho(syn) -0.08 (p 0.5)  partial rate|syn -0.62 (p 9e-08)  partial syn|rate -0.36 (p 0.004)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.203 0.186 0.188 0.209;  Q1 0.203 vs Q2-4 0.188 (diff +0.015, Mann-Whitney p 0.008)
+  feasible nets n = 267  rho(rate) -0.35 (p 3e-09)  rho(syn) -0.01 (p 0.9)  partial rate|syn -0.40 (p 2e-11)  partial syn|rate -0.19 (p 0.001)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.195 0.186 0.189 0.197;  Q1 0.195 vs Q2-4 0.190 (diff +0.006, Mann-Whitney p 0.01)
+sil_mean_top_I:
+  points       n =  63  rho(rate) -0.21 (p 0.1)  rho(syn) -0.48 (p 6e-05)  partial rate|syn -0.48 (p 8e-05)  partial syn|rate -0.62 (p 8e-08)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.220 0.198 0.185 0.193;  Q1 0.220 vs Q2-4 0.192 (diff +0.028, Mann-Whitney p 4e-05)
+  feasible nets n = 267  rho(rate) -0.06 (p 0.3)  rho(syn) -0.29 (p 1e-06)  partial rate|syn -0.22 (p 0.0003)  partial syn|rate -0.35 (p 3e-09)
+               median by synaptic-cost quarter (Q1 tightest .. Q4 loosest): 0.216 0.196 0.182 0.181;  Q1 0.216 vs Q2-4 0.189 (diff +0.027, Mann-Whitney p 4e-05)
+
+Mean chosen k (feasible networks): k_full_E 11.9, k_rand_E 10.8, k_top_E 7.5, k_full_I 8.3, k_rand_I 5.3, k_top_I 5.1

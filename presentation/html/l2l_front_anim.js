@@ -263,19 +263,7 @@
     T(svg, HX1 - 238, 30, "unconnected");
     el(svg, "line", { x1: HX1 - 140, x2: HX1 - 116, y1: 25, y2: 25, stroke: "var(--ink)", "stroke-width": 2.6 });
     T(svg, HX1 - 110, 30, "connected");
-    function heading(y) {                                    // accent ring (= the map's selection) + the point's costs
-      el(svg, "circle", { cx: HX0 - 60, cy: y - 6, r: 7, fill: "none", stroke: "var(--accent)", "stroke-width": 2.6 });
-      const t = T(svg, HX0 - 46, y, "", { "font-size": 19 });
-      return p => {
-        while (t.firstChild) t.removeChild(t.firstChild);
-        if (p === D.points[unc]) { t.textContent = "unconstrained"; return; }
-        t.appendChild(document.createTextNode("C"));
-        el(t, "tspan", { "baseline-shift": "sub", "font-size": "70%" }, "rate");
-        t.appendChild(document.createTextNode(` ${sup(p.x)} · C`));
-        el(t, "tspan", { "baseline-shift": "sub", "font-size": "70%" }, "syn");
-        t.appendChild(document.createTextNode(` ${sup(p.y)}`));
-      };
-    }
+    const heading = () => () => {};                          // per-point cost headings removed (the map ring shows the point)
     function panel(q, px, py) {
       const g = el(svg, "g", {});
       const X = r => px + (r + 1) / 2 * PW;

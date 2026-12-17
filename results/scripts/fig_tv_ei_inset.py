@@ -1,6 +1,8 @@
 """Small "like Yang et al. 2019 Fig. 2, but ours" inset for the deck slide "Groups of neurons: ...": clustered
-task-variance maps, E and I separately, of ONE front66 network (g5_31 seed 0, the network of the slide's bar-strip
-sketch and of the Task variance slide). Rows = the 20 tasks, columns = active neurons sorted by k-means group,
+task-variance maps, E and I separately, of ONE front66 network: g5_31 (the point of the slide's bar-strip sketch and of
+the Task variance slide), at its representative seed: the seed whose chosen k is closest to the mean chosen k over its 5
+seeds, E and I jointly (tv_ei_front_data.py, read from its cache tv_ei_front.npz, so the static inset is the hover
+inset's g5_31 network). Rows = the 20 tasks, columns = active neurons sorted by k-means group,
 value = task variance divided by the neuron's largest (0-1, "hot"); a thin grey strip under each map marks the groups.
 
 Method from fig_tv_ei_fanin.py (analyse / cluster_pop, imported, not copied): active = total task variance > 1% of
@@ -23,7 +25,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import talk_style as ts
 from fig_tv_ei_fanin import RUNS, analyse
 
-POINT, SEED = "g5_31", 0
+POINT = "g5_31"
+_z = np.load(Path(__file__).resolve().parents[1] / "cache/front_all_f66/tv_ei_front.npz")
+SEED = int(_z["seed"][list(_z["point"]).index(POINT)])          # representative seed (tv_ei_front_data.py)
 
 # "hot" ends at white, so talk_style's dark conversion would flip it (white end -> background); it already reads on
 # a dark background (0 = black), so keep it in the dark twin.
@@ -34,7 +38,8 @@ ts._dark_cmap = lambda cm: cm if cm.name.startswith("hot") else _orig_dark_cmap(
 def main():
     R = analyse(RUNS["front66"] / POINT / f"seed_{SEED:02d}.pt", k_max_I=20)
     nE, nI = len(R["E"]["units"]), len(R["I"]["units"])
-    print(f"{POINT} seed {SEED}: E {nE} active, k = {R['E']['K']} (sil {R['E']['sil']:.2f}); "
+    print(f"{POINT} seed {SEED} (representative; mean k over seeds E {_z['kEmean'][list(_z['point']).index(POINT)]:.1f}, "
+          f"I {_z['kImean'][list(_z['point']).index(POINT)]:.1f}): E {nE} active, k = {R['E']['K']} (sil {R['E']['sil']:.2f}); "
           f"I {nI} active, k = {R['I']['K']} (sil {R['I']['sil']:.2f})")
     wI = max(nI, 0.32 * nE)                                     # I panel not narrower than ~1/3 of E
     fig = plt.figure(figsize=(2.5, 1.12))
@@ -56,7 +61,7 @@ def main():
         sx.set_xticks([]); sx.set_yticks([])
         sx.spines[:].set_visible(False)
         if j == 0:
-            sx.set_xlabel("neurons, by group", fontsize=7.5, color="#6e6e73", labelpad=1.5)
+            sx.set_xlabel("neurons, by cluster", fontsize=7.5, color="#6e6e73", labelpad=1.5)
     ts.save(fig, "tv_ei_inset_f66")
 
 

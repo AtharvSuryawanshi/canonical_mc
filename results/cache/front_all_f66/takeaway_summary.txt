@@ -1,0 +1,125 @@
+front66: 66 front points (+ unconstrained); rho(log rate, log syn) = -0.43
+
+Direction of growth (0 = tighter rate, 90 = tighter synaptic), rank regression on log costs; 95% bootstrap; rho / partial rho of the effect (sign as the label) with log rate and log syn cost
+  rate fewer E neurons active at a moment         n=66 angle    +1 [  -4,  +5] R2 0.98 | rate rho -0.99 partial -0.99 | syn rho +0.42 partial -0.10
+  rate E neurons take part in fewer tasks         n=66 angle   -13 [ -31,  -1] R2 0.68 | rate rho -0.81 partial -0.76 | syn rho +0.49 partial +0.27
+  rate more, crisper E clusters                   n=65 angle   +16 [  +7, +24] R2 0.76 | rate rho -0.84 partial -0.87 | syn rho +0.13 partial -0.45
+  rate lesion damage stays in the family          n=66 angle   +20 [ +11, +29] R2 0.80 | rate rho -0.83 partial -0.89 | syn rho +0.06 partial -0.59
+  rate memory in fewer neurons                    n=35 angle   +11 [  -3, +21] R2 0.77 | rate rho -0.87 partial -0.85 | syn rho +0.39 partial -0.29
+  syn  connected neurons share task profiles      n=66 angle   +85 [ +80, +90] R2 0.96 | rate rho +0.35 partial -0.38 | syn rho -0.98 partial -0.98
+  syn  connected E neurons co-fire                n=66 angle   +80 [ +74, +87] R2 0.92 | rate rho +0.27 partial -0.49 | syn rho -0.95 partial -0.96
+  syn  reciprocal E↔E pairs                       n=58 angle   +81 [ +73, +90] R2 0.92 | rate rho +0.25 partial -0.44 | syn rho -0.95 partial -0.95
+  syn  reciprocal I↔I pairs                       n=44 angle   +96 [ +86,+111] R2 0.87 | rate rho +0.51 partial +0.23 | syn rho -0.93 partial -0.91
+  syn  E triads with a reciprocal pair (111D)     n=64 angle   +80 [ +72, +90] R2 0.79 | rate rho +0.22 partial -0.32 | syn rho -0.87 partial -0.88
+  syn  single E neurons become necessary          n=66 angle   +72 [ +64, +82] R2 0.80 | rate rho +0.11 partial -0.53 | syn rho -0.85 partial -0.89
+  inh  E↔I reciprocal pairs avoided               n=49 angle  +151 [+128,+172] R2 0.80 | rate rho +0.83 partial +0.81 | syn rho -0.64 partial -0.60
+  inh  feedforward inhibition avoided             n=51 angle  +106 [ +99,+116] R2 0.94 | rate rho +0.58 partial +0.69 | syn rho -0.94 partial -0.96
+  inh  I synapses join opposing neurons           n=66 angle  +118 [+108,+131] R2 0.92 | rate rho +0.70 partial +0.77 | syn rho -0.89 partial -0.92
+  both fewer E neurons used in any task           n=66 angle   +57 [ +45, +68] R2 0.72 | rate rho -0.20 partial -0.72 | syn rho -0.65 partial -0.84
+  both lower worst-task accuracy                  n=66 angle   +45 [ +33, +56] R2 0.61 | rate rho -0.42 partial -0.73 | syn rho -0.41 partial -0.72
+
+Medians per third of each cost (rows: synaptic third, columns: rate third), front points; unconstrained
+  tasks_E  (unconstrained 5)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       3.257     3.167        3.55
+    syn mid         3.317     3.381        3.42
+    syn tight       2.872     3.384        3.90
+  crisp_E  (unconstrained 1.48)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       3.122     2.694       1.691
+    syn mid         3.111     2.659       2.097
+    syn tight       3.695     2.891       2.196
+  E10_diff  (unconstrained 2.77)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       7.959     4.928       3.437
+    syn mid         8.925     4.456       3.777
+    syn tight      11.915     8.192       3.435
+  memory k50 (10^mean log10)  (unconstrained 30.2)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       7.326    11.841      23.487
+    syn mid        11.084    13.340      20.544
+    syn tight         NaN     6.214      10.102
+  l2l_mean  (unconstrained 0.498)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       0.514     0.519       0.504
+    syn mid         0.599     0.570       0.552
+    syn tight       0.691     0.732       0.707
+  auc_EE  (unconstrained 0.529)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       0.541     0.544       0.529
+    syn mid         0.633     0.586       0.569
+    syn tight       0.753     0.770       0.713
+  cofire_EE  (unconstrained 0.617)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       0.645     0.646       0.633
+    syn mid         0.753     0.710       0.687
+    syn tight       0.816     0.845       0.826
+  ee_recip  (unconstrained 1.08)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       1.481     1.443       1.219
+    syn mid         3.542     3.425       2.937
+    syn tight       6.325     6.349       6.210
+  ii_recip  (unconstrained 1.09)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       1.341     1.491       1.475
+    syn mid         1.954     2.507       2.529
+    syn tight         NaN     2.600       4.132
+  t111D  (unconstrained 1.11)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       1.529     1.265       1.105
+    syn mid         3.573     3.512       2.604
+    syn tight       7.201     6.079       5.284
+  med_E  (unconstrained 0.833)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       0.945     0.734       0.648
+    syn mid         2.234     1.000       1.078
+    syn tight       4.469    11.234       9.219
+  ei_recip  (unconstrained 0.928)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       1.127     0.931       0.904
+    syn mid         1.049     0.817       0.509
+    syn tight         NaN     0.260       0.112
+  ffi  (unconstrained 0.953)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       1.005     0.884       0.869
+    syn mid         0.582     0.503       0.449
+    syn tight         NaN     0.180       0.144
+  oppose_IE  (unconstrained 0.663)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       0.653     0.670       0.676
+    syn mid         0.678     0.730       0.737
+    syn tight       0.714     0.824       0.861
+  n_act_E  (unconstrained 204)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       140.2     183.1       201.9
+    syn mid         110.0     161.8       191.0
+    syn tight        90.6      76.0        82.8
+  min_acc  (unconstrained 0.977)
+    rt         rate tight  rate mid  rate loose
+    st                                         
+    syn loose       0.853     0.971       0.974
+    syn mid         0.790     0.949       0.965
+    syn tight       0.493     0.740       0.807
+
+region rate: upper third of the composite, 22 points: g0_01 g0_14 g1_12 g1_16 g1_31 g1_32 g1_35 g1_39 g1_41 g2_13 g3_07 g3_09 g3_27 g3_32 g3_35 g3_40 g4_00 g4_06 g4_14 g4_35 g5_12 g5_29
+
+region syn: upper third of the composite, 22 points: g0_19 g0_41 g0_44 g1_07 g1_20 g1_32 g1_33 g1_35 g1_39 g4_06 g4_09 g4_13 g4_25 g4_28 g4_35 g4_43 g4_47 g5_06 g5_15 g5_28 g5_31 g5_47
+
+region inh: upper third of the composite, 22 points: g0_19 g0_41 g0_44 g1_07 g1_20 g1_33 g1_39 g3_39 g4_06 g4_09 g4_13 g4_21 g4_25 g4_28 g4_43 g4_47 g5_06 g5_15 g5_28 g5_31 g5_44 g5_47
+
+seeds feasible per point: {0: 4, 1: 2, 2: 2, 3: 5, 4: 11, 5: 42}; <= 2 of 5: g1_12 g1_32 g1_39 g1_41 g3_32 g4_28 g4_35 g4_47

@@ -1,8 +1,11 @@
 // Lesion matrices across the front (slide "Lesion matrices across the front"): hover (or click) a point of the front
 // on the left, its two 20 x 20 lesion matrices appear on the right (E groups of 10, I groups of 2; mean-clamped; mean
-// over the point's seeds). Tasks ordered by Yang's five families: family blocks framed on the diagonal, separator lines
+// over the point's seeds). Entry = SPECIFIC loss (2026-12-16): the top group's loss on the tested task minus the mean
+// loss of the 20 random groups of the same size on that task (data keys Es / Is; absolute E / I kept in the data), so
+// it can be negative: diverging scale, white at 0, --loss red = more loss than random groups, --gain blue = less.
+// Tasks ordered by Yang's five families: family blocks framed on the diagonal, separator lines
 // between the blocks, family brackets outside the task names (as the lesion explainer). Under the map: the chosen
-// point's mean loss on the rest of the clamped task's family vs on the other families. Data:
+// point's mean specific loss on the rest of the clamped task's family vs on the other families. Data:
 // assets/lesion_front_data_f66.js (build_figs.py lesion_front). SVG, no libraries; all colours are the deck's CSS
 // variables, so key D (dark mode) applies.
 (function () {
@@ -10,7 +13,8 @@
   const FONT = 'Cambria, "Cambria Math", Georgia, serif';
   const D0 = window.LESION_FRONT || {};                       // axes from the data (L2 or L1 front), L2 as fallback
   const XL = D0.xl || [-3.25, 0.1], YL = D0.yl || [-2.75, -1.2], XT = D0.xt || [-3, -2, -1, 0];  // log10 rate, synaptic cost
-  const CAP = 200;                                             // matrix colour cap: 20 % points (data in 0.1 pts)
+  const CAP = 200;                                             // matrix colour cap: ±20 % points (data in 0.1 pts)
+  const KEY = { E: "Es", I: "Is" };                            // specific loss (top group - random groups)
   const INK = "var(--ink)", MUTED = "var(--muted)", AX = "var(--ax)", GREY = "var(--grey)";
 
   function el(parent, tag, attrs, text) {
@@ -22,7 +26,7 @@
   }
   const txt = (p, x, y, s, o) => el(p, "text", Object.assign({ x, y, "font-size": 14, fill: MUTED, "font-family": FONT }, o), s);
   const set = (n, a) => { for (const k in a) n.setAttribute(k, a[k]); };
-  const heat = v => `color-mix(in srgb, var(--loss) ${(100 * Math.min(Math.max(v, 0) / CAP, 1)).toFixed(1)}%, var(--bg))`;
+  const heat = v => `color-mix(in srgb, var(${v < 0 ? "--gain" : "--loss"}) ${(100 * Math.min(Math.abs(v) / CAP, 1)).toFixed(1)}%, var(--bg))`;
   const vtitle = (p, x, y, s, o) => txt(p, x, y, s, Object.assign({ "text-anchor": "middle", "font-size": 13,
                                                                      transform: `rotate(-90 ${x} ${y})` }, o));
   const sup = v => {                                           // 10^v as text, 2 significant digits
@@ -71,7 +75,7 @@
 
     // under the map: the chosen point's mean loss by family (filled in by show)
     const FK = Y1 + 70;
-    txt(svg, X0 - 46, FK, "mean loss of the 20 groups", { "font-size": 13.5, fill: INK, "font-weight": 600 });
+    txt(svg, X0 - 46, FK, "specific loss of the 20 groups", { "font-size": 13.5, fill: INK, "font-weight": 600 });
     txt(svg, X0 + 120, FK + 24, "E groups", { "font-size": 13, "text-anchor": "end" });
     txt(svg, X0 + 200, FK + 24, "I groups", { "font-size": 13, "text-anchor": "end" });
     const famRows = [["rest of its family", "same"], ["other families", "other"]].map(([lab, k], i) => {
@@ -132,15 +136,15 @@
     });
     vtitle(svg, MXE - 176, MY + MW / 2, "neurons picked on task (row)");
     txt(svg, MC, MY + MW + 140, "tested task (column)", { "text-anchor": "middle", "font-size": 13 });
-    // matrix colour bar (vertical, right of the I matrix)
+    // matrix colour bar (vertical, right of the I matrix): more loss than random groups on top, less at the bottom
     const CBX = MXI + MW + 12;
     for (let k = 0; k < 40; k++) el(svg, "rect", { x: CBX, y: MY + k * MW / 40, width: 10, height: MW / 40 + 0.5,
-                                                   fill: heat(CAP * k / 39) });
-    [[0, "0"], [0.5, "−10"], [1, "≤ −20"]].forEach(([f, s]) => {
+                                                   fill: heat(CAP * (1 - 2 * k / 39)) });
+    [[0, "≥ 20"], [0.25, "10"], [0.5, "0"], [0.75, "−10"], [1, "≤ −20"]].forEach(([f, s]) => {
       el(svg, "line", { x1: CBX + 10, x2: CBX + 14, y1: MY + f * MW, y2: MY + f * MW, stroke: AX });
       txt(svg, CBX + 17, MY + f * MW + 4, s, { "font-size": 12 });
     });
-    vtitle(svg, CBX + 60, MY + MW / 2, "accuracy change (% points)",
+    vtitle(svg, CBX + 60, MY + MW / 2, "specific loss (% points)",
            { "font-size": 12.5 });
 
     function show(i) {
@@ -148,9 +152,10 @@
       set(sel, { cx: sx(p.x), cy: sy(p.y), opacity: 1 });
       head.textContent = (p.name || `front point ${p.key}`).replace(/^control/, "unconstrained");
       sub.textContent = `rate cost ${sup(p.x)} · synaptic cost ${sup(p.y)} · mean of ${p.n} networks`;
-      mats.forEach(m => { const v = p[m.k]; m.cells.forEach((c, j) => set(c, { fill: heat(v[j]) })); });
-      const fe = famMean(p.E), fi = famMean(p.I);
-      famRows.forEach(r => { r.e.textContent = `−${(fe[r.k] / 10).toFixed(1)}`; r.i.textContent = `−${(fi[r.k] / 10).toFixed(1)}`; });
+      mats.forEach(m => { const v = p[KEY[m.k]]; m.cells.forEach((c, j) => set(c, { fill: heat(v[j]) })); });
+      const fe = famMean(p[KEY.E]), fi = famMean(p[KEY.I]);
+      const num = v => (v < 0 ? "−" : "") + Math.abs(v / 10).toFixed(1);
+      famRows.forEach(r => { r.e.textContent = num(fe[r.k]); r.i.textContent = num(fi[r.k]); });
     }
     const start = D.points.findIndex(p => /^control/.test(p.name));    // start at the unconstrained network
     show(start >= 0 ? start : 0);
