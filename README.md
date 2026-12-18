@@ -227,10 +227,10 @@ L2 front (RULES.md section 4).
 
 | Data | Where | How to get it |
 |---|---|---|
-| front66 weights (330 networks, 3.3 GB) | `runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4/` on the laptop, the lab cluster and LRZ; `runs.csv` / `summary.json` in git | scp / rsync / USB; slim copies planned as a GitHub Release |
-| L1 front weights (210 networks, 132 MB) | `runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed/`; `runs.csv` in git | as above |
+| front66 weights (330 networks, 3.3 GB) | `runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4/` on the laptop, the lab cluster and LRZ; `runs.csv` / `summary.json` in git | slim weights: `python results/scripts/fetch_fronts.py` (GitHub release `fronts-v1`, 216 MB); full files with training history: scp / rsync / USB |
+| L1 front weights (210 networks, 132 MB) | `runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed/`; `runs.csv` in git | `python results/scripts/fetch_fronts.py l1front` (release `fronts-v1`, 138 MB) |
 | Filippo's 90-point front (450 networks, 4.5 GB) | `runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4/`; tables in git | scp / rsync (docs/LAB_CLUSTER_RUNS_filippo.md) |
-| older runs (lambda sweeps, zoom sets, searches) | in git, weights included | `git clone` |
+| older runs (lambda sweeps, zoom sets, searches) | tables in git; weights local on the laptop (untracked 2026-12-18, still in git history) | scp / USB from the laptop |
 | analysis caches (all fronts) | `results/cache/` in git | `git clone` |
 | activity-correlation matrices (`front_all.py` part hebb) | `runs/hebb_mats/` (local) | recompute |
 | paper PDFs | `papers/*.pdf` (local) | `papers/README.md` lists them |

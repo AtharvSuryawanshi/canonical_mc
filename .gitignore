@@ -271,3 +271,6 @@ results/unit_task_variance/
 notebooks/__marimo__/
 .pytest_cache/
 _tmp*.py
+
+# Release archives downloaded by results/scripts/fetch_fronts.py
+runs/*.tar

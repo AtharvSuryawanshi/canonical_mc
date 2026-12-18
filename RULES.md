@@ -36,8 +36,8 @@ Every training writes to `runs/` (`cmc/paths.py`; `CMC_ROOT` redirects it). Four
 
 | Tier | What | In git |
 |---|---|---|
-| Canonical fronts | **front66** = `runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4` (Filippo's L1 search, 66 front points x 5 seeds, 330 networks, 3.3 GB) and the **L1 front** = `runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed` (70 points x 3 seeds, 132 MB). Every deck analysis since 2026-12-15 runs on front66 (+ the 3 unconstrained seeds of the L1 front). | `runs.csv` / `summary.json` yes; weights no (slim weights planned as a GitHub Release, cleanup step 2) |
-| Older committed runs | `runs/lambda_pareto/`, `runs/lambda_zoom/`, `runs/moo/` searches, the 4- and 5-point `moo_zoom` sets, `runs/checkpoints/` | yes, weights included (committed before 2026-12-18) |
+| Canonical fronts | **front66** = `runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4` (Filippo's L1 search, 66 front points x 5 seeds, 330 networks, 3.3 GB) and the **L1 front** = `runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed` (70 points x 3 seeds, 132 MB). Every deck analysis since 2026-12-15 runs on front66 (+ the 3 unconstrained seeds of the L1 front). | `runs.csv` / `summary.json` yes; weights no; slim weights in the GitHub release `fronts-v1`, fetched with `python results/scripts/fetch_fronts.py`; full files on the laptop / lab storage |
+| Older committed runs | `runs/lambda_pareto/`, `runs/lambda_zoom/`, `runs/moo/` searches, the 4- and 5-point `moo_zoom` sets, `runs/checkpoints/` | tables yes; weights untracked on 2026-12-18 (kept locally on the laptop, still in git history) |
 | Large local runs | Filippo's 90-point front `..._front90_fanin_150k_yang_seeds1to4` (4.5 GB) and other big sets | tables only; weights by scp / rsync / USB |
 | Pilots and probes | e.g. `moo_zoom/pilot_l1_rate_150k_yang`, `probe_l1_lowwiring_150k_yang` | nothing, unless an analysis reads its table |
 
