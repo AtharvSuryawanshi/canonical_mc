@@ -3,8 +3,9 @@
 Per network: memory k50 from <CACHE>/front66/<point>_s<seed>_components.npz (lesion_components_k50.py; the unconstrained
 network from <CACHE>/l1front/control_s<seed>_components.npz). Feasible = min_task_acc >= 0.6. Per front point:
   median k50  : median of k50 over its feasible seeds where memory is separable
-  separable   : fraction of its feasible seeds where memory is separable
-grey x: no feasible seed (and, median panel, no separable feasible seed). Axes: log10 rate / synaptic cost of the
+  separable   : number of its feasible seeds (of 5; unconstrained: of 3) where memory is separable, discrete 0-5 bar
+grey x: no feasible seed (and, median panel, no separable feasible seed). Colours shared with k50_comp_front_map.py
+(K50_CMAP / K50_NORM for group size, SEP_CMAP / SEP_NORM for the seed count). Axes: log10 rate / synaptic cost of the
 point (metrics_points.csv), as every front map. Third figure: 5-seed mean of log10 k50 (separable feasible seeds) vs
 log10 rate budget, budgeted points with > MIN_ACTIVE active neurons (mean over those seeds); Spearman rho printed and
 shown. Below MIN_ACTIVE (the tiny synaptic budgets) the number of active neurons limits the group size and confounds
@@ -19,12 +20,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LogNorm, Normalize
+from matplotlib.colors import LogNorm
 from scipy.stats import spearmanr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from front_map_style import CACHE, FRONT, RUN, XLIM, YLIM, front_panel       # noqa: E402
 from talk_style import cost_arrows, save                                     # noqa: E402
+from k50_comp_front_map import K50_CMAP, K50_NORM, K50_TICKS, SEP_CMAP, SEP_NORM   # noqa: E402
 
 FEASIBLE, MIN_ACTIVE = 0.6, 180
 FIGSIZE = (3.5, 3.3)
@@ -47,7 +49,7 @@ def networks():
 def points(n):
     f = n[n.feas]
     s = f[f.sep]
-    p = pd.DataFrame({"n_feas": f.groupby("point").size(), "frac_sep": f.groupby("point").sep.mean(),
+    p = pd.DataFrame({"n_feas": f.groupby("point").size(), "frac_sep": f.groupby("point").sep.mean(), "n_sep": f.groupby("point").sep.sum(),
                       "med_k50": s.groupby("point").k50.median(), "lk": s.groupby("point").k50.agg(lambda v: np.log10(v).mean()),
                       "n_act": s.groupby("point").n_act.mean()})
     m = pd.read_csv(CACHE / "metrics_points.csv").set_index("point")
@@ -55,11 +57,12 @@ def points(n):
     return p
 
 
-def map_fig(p, col, cmap, norm, title, cb_label, ticks, fmt):
+def map_fig(p, col, cmap, norm, title, cb_label, ticks, fmt, levels=None):
     x, y = np.log10(p.metabolic_cost), np.log10(p.wiring_cost)
     fig, ax = plt.subplots(figsize=FIGSIZE)
     sc = front_panel(ax, x, y, p[col], cmap, norm, s=34, xlim=XLIM, ylim=YLIM,
-                     levels=np.geomspace(norm.vmin, norm.vmax, 15) if isinstance(norm, LogNorm) else None)
+                     levels=levels if levels is not None else
+                     np.geomspace(norm.vmin, norm.vmax, 15) if isinstance(norm, LogNorm) else None)
     ax.set_xlim(*XLIM); ax.set_ylim(*YLIM)
     ax.set_title(title, fontsize=13, pad=6)
     cost_arrows(ax, scale=0.85, short=True)
@@ -83,11 +86,11 @@ def main():
     print("no feasible seed:", list(p.index[p.n_feas.isna()]), "| feasible, never separable:",
           list(p.index[(p.n_feas > 0) & p.med_k50.isna()]))
 
-    f1 = map_fig(p, "med_k50", "viridis", LogNorm(5, 40), "memory group size", "neurons (median over seeds)",
-                 [5, 10, 20, 40], lambda t: f"{t:g}")
+    f1 = map_fig(p, "med_k50", K50_CMAP, K50_NORM, "memory group size", "neurons (median over seeds)",
+                 K50_TICKS, lambda t: f"{t:g}")
     save(f1, "k50_mem_k50", run=RUN)
-    f2 = map_fig(p, "frac_sep", "viridis", Normalize(0, 1), "memory separable", "fraction of seeds",
-                 [0, 0.5, 1], lambda t: f"{t:g}")
+    f2 = map_fig(p, "n_sep", SEP_CMAP, SEP_NORM, "memory separable", "seeds (of 5)",
+                 list(range(6)), lambda t: f"{t:g}", levels=np.arange(-0.5, 6))
     save(f2, "k50_mem_sep", run=RUN)
 
     q = p[(p.index != "control") & (p.n_act > MIN_ACTIVE) & p.lk.notna()]

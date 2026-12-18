@@ -1,4 +1,4 @@
-// The optimised lesion behind k50 (slide "Finding the smallest group: an optimised lesion"):
+// The optimised clamping behind k50 (appendix slide "Optimised clamping: how the group is found"):
 //   .k50x-gates                 animated: keep-gates partially clamp neurons and sharpen to 0 or 1 over training,
 //                               with a theta inset (keep = sigmoid(s*theta) steepening) while training is shown
 //                               (see gates() below; driven by the hidden fragment .k50x-gfrag and the first goal)
@@ -10,7 +10,11 @@
 //   .k50x-ico[data-ico=few]     gates, only two closed
 // Schematic, not data. SVG, no libraries; colours are the deck's CSS variables (key D works). The build-up is plain
 // Reveal fragments on the wrapper divs of the slide.
+// The readout is also the last panel of the main-deck slide "Is a computation modular?": every .k50x-rd on the page
+// gets its own instance, driven by its own slide and fragment. The script is included on both slides, so it runs once.
 (function () {
+  if (window.__k50x) return;
+  window.__k50x = true;
   const NS = "http://www.w3.org/2000/svg";
   const INK = "var(--ink)", MUTED = "var(--muted)", GREY = "var(--grey)", LES = "var(--les)", AX = "var(--ax)";
   const E = "var(--E)", I = "var(--I)";
@@ -377,13 +381,13 @@
     }
     const section = root.closest("section"), wrap = root.closest(".fragment") || root;
     const END = T1 + KS * DT + TW;
-    let vis = null, t0 = 0;
+    let vis = null, t0 = 0, fin = false;
     (function frame(now) {
       now = (now || performance.now()) / 1000;
       if (!section || section.classList.contains("present")) {
         const v = !section || wrap === root || wrap.classList.contains("visible");
-        if (v !== vis) { t0 = vis === null || REDUCED ? now - END : now; vis = v; }   // entering backwards: final state
-        if (v && now - t0 <= END + 0.1) render(now - t0);
+        if (v !== vis) { t0 = vis === null || REDUCED ? now - END : now; vis = v; fin = false; }   // entering backwards: final state
+        if (v && !fin) { render(Math.min(now - t0, END)); fin = now - t0 >= END; }   // the last frame lands on the end
         else if (!v) render(-1);
       } else vis = null;
       requestAnimationFrame(frame);

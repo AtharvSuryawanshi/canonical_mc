@@ -566,6 +566,12 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .rm-seg.cur .rm-line { height: 6px; border-radius: 3px; background: var(--ei-grad); }
 .reveal .rm-seg.todo .rm-line { border-top: 2px dotted var(--faint); }
 .reveal .rm-check { flex: none; }
+/* sub-item outline slides "## {.roadmap-slide .rm-N .rm-sub-K}": item K of column N in the accent, the column's other
+   items muted, no unveil animation (the column was already introduced) */
+.reveal .rm-col.cur .rm-item.hl { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.reveal .rm-col.cur .rm-item.hl .rm-lab { font-weight: 650; }
+.reveal .rm-col.cur .rm-item.dim { opacity: 0.35; }
+.reveal section.present .rm-has-sub .rm-col.cur::after { animation: none; }
 
 /* Driscoll et al. 2024 slide: own PCA sketch (roadmap.js) in the left card, bullets right */
 .reveal .rm-sketch-svg { display: block; width: 100%; height: auto; }
@@ -642,10 +648,27 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .k50front-row img.fig { height: 320px; width: auto; max-width: none; margin: 0; }
 .reveal div.sk-legend.k50front-legend { font-size: 16px; color: var(--muted); text-align: center; margin-top: 14px; }
 .reveal .k50comp { display: flex; flex-direction: column; justify-content: center; height: 600px; }
-.reveal .k50comp-row { display: flex; justify-content: center; align-items: flex-end; gap: 10px; }
-.reveal .k50comp-row img.fig { height: 262px; width: auto; max-width: none; margin: 0; }
-.reveal .k50comp-row .k50comp-cbar img.fig { height: 262px; }
+.reveal .k50comp-grid { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; align-items: end; column-gap: 12px; row-gap: 8px; }
+.reveal .k50comp-grid img.fig { width: auto; max-width: none; margin: 0; display: block; }
+/* native size (1 pt = 4/3 px): k50_comp_front_map.py panels; row 1 title + map, row 2 map + x arrows */
+.reveal .k50comp-size img.fig { height: 213px; }
+.reveal .k50comp-sep img.fig { height: 223px; }
+.reveal .k50comp-cbar.k50comp-size img.fig { height: 186px; }
+.reveal .k50comp-cbar.k50comp-sep { align-self: start; margin-top: 4px; }
+.reveal .k50comp-cbar.k50comp-sep img.fig { height: 198px; }
 .reveal p.k50comp-rest { font-family: Cambria, serif; font-size: 19px; color: var(--muted); text-align: center; margin: 18px 0 0; }
+/* overlap of the groups across the front (k50_overlap_front_map.py): 2 x 3 maps + one tall colour bar spanning both rows,
+   native size (1 pt = 4/3 px), gaps as .k50comp-grid; bar ends = top of the row-1 maps / bottom of the row-2 maps */
+.reveal .k50ovl { display: flex; flex-direction: column; justify-content: center; height: 600px; }
+.reveal .k50ovl-grid { display: grid; grid-template-columns: repeat(4, auto); grid-template-rows: 213px 245px;
+                       justify-content: center; align-items: start; justify-items: end; column-gap: 12px; row-gap: 8px; }
+.reveal .k50ovl-grid p { margin: 0; }
+.reveal .k50ovl-grid img.fig { width: auto; max-width: none; height: 213px; margin: 0; display: block; }
+.reveal .k50ovl-grid > div:nth-child(n+5) img.fig { height: 245px; }
+.reveal .k50ovl-grid .k50ovl-cbar { grid-column: 4; grid-row: 1 / span 2; justify-self: start; margin: 6.5px 0 0 6px; }
+.reveal .k50ovl-grid .k50ovl-cbar img.fig { height: 485px; }
+.reveal .k50ovl p.k50comp-rest { margin-top: 40px; }
+.reveal .k50ovl .cost-q { margin-top: 16px; }
 
 /* wired E neurons co-fire (l2l_front_anim.js, data-plain): map + legend + takeaway centred */
 .reveal .hebbfront { display: flex; flex-direction: column; justify-content: center; height: 600px; }
@@ -710,6 +733,23 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
                      box-sizing: border-box; }
 .reveal .k50x-rd { width: 908px; }
 .reveal div.sk-legend.k50x-legend { font-size: 16px; color: var(--muted); text-align: center; line-height: 1.4; margin-top: 14px; }
+/* "Is a computation modular?" (sep_explain.js): legend, two toy networks, two lines, takeaway, the k50_explain readout */
+.reveal .sepx { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 628px; }
+.reveal .sepx-legend { display: flex; align-items: center; font-size: 16px; color: var(--muted); }
+.reveal .sepx-dot, .reveal .sepx-ring { display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+                                        box-sizing: border-box; margin: 0 6px 0 18px; }
+.reveal .sepx-legend > span:first-child { margin-left: 0; }
+.reveal .sepx-mem { background: var(--u-memory); }
+.reveal .sepx-dm { background: var(--u-dm); }
+.reveal .sepx-oth { background: var(--grey); }
+.reveal .sepx-ring { border: 2px solid var(--les); }
+.reveal .sepx-row { display: flex; justify-content: center; gap: 56px; margin-top: 6px; }
+.reveal .sepx-net { width: 560px; }
+.reveal .sepx-net svg { display: block; }
+.reveal p.sepx-line { font-size: 20px; line-height: 1.35; color: var(--ink); text-align: center; margin: 8px 0 0 0; }
+.reveal .sepx .cost-q { margin-top: 10px; }
+.reveal .sepx .k50x-read { margin-top: 12px; }
+.reveal div.sk-legend.sepx-foot { font-size: 16px; color: var(--muted); text-align: center; margin-top: 6px; }
 
 /* takeaways (takeaway_front_map.py): the front with one region per click (r-stack of cumulative maps) + one line per
    region; the region colours are the figure's (--les rate side, --both synaptic side, --I inhibition) */
@@ -729,6 +769,18 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .tk-sw.tk-syn { border: 2px solid var(--both); background: color-mix(in srgb, var(--both) 22%, var(--bg)); }
 .reveal .tk-sw.tk-inh { border: 2px dashed var(--I); }
 .reveal .tk-wrap + .cost-q { margin-top: 10px; }
+/* takeaways: the front built up one region per click (tk-map stack) + one conclusion per region beside it */
+.reveal .tkc-wrap { display: flex; justify-content: center; align-items: center; gap: 36px; height: 500px; text-align: left; }
+.reveal .tkc-map { flex: none; width: 480px; }
+.reveal .tkc-map p { margin: 0; }
+.reveal .tkc-map img.fig { width: 480px; height: auto; max-width: none; margin: 0; }
+.reveal .tkc-list { flex: none; width: 660px; }
+.reveal .tkc-item { display: flex; align-items: flex-start; gap: 16px; margin: 0 0 20px 0; }
+.reveal .tkc-item p { margin: 0; }
+.reveal .tkc-item .tk-sw { margin-top: 6px; }
+.reveal p.tkc-h { font-size: 23px; line-height: 1.3; color: var(--ink); font-weight: 600; }
+.reveal p.tkc-d { font-size: 19px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
+.reveal .tkc-wrap + .cost-q { margin-top: 8px; }
 /* what it tells us / does not: direction plot left, limits right */
 .reveal .tk2 { display: flex; justify-content: center; align-items: center; gap: 30px; height: 540px; }
 .reveal .tk2-left { flex: none; width: 640px; }
@@ -778,3 +830,43 @@ html:not(.dark) .reveal .only-dark, html.dark .reveal .only-light { display: non
 .reveal .slides section.apx > .apx-back:hover { color: var(--accent); border-color: var(--accent); }
 .reveal .slides section.apx > .apx-back.short { padding: 1px 6px; }   /* long title under the chip: arrow only */
 .reveal .slides section.apx > .apx-back.short .apx-long { display: none; }
+
+/* slide "What separability tells us about the computations": two chip groups, then overlap and caveats */
+.reveal .sep-wrap { display: flex; flex-direction: column; align-items: flex-start; width: 1120px; margin: 4px auto 0 auto; }
+.reveal .sep-wrap p.sep-h { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 25px; font-weight: 600;
+  color: var(--ink); margin: 0 0 4px 0; }
+.reveal .sep-wrap p.sep-h .sep-verb { margin-left: 6px; }
+.reveal .slides .sep-wrap ul.plain.sep-list { margin: 0 0 14px 1.1em; }
+.reveal .slides .sep-wrap ul.plain.sep-list li { font-size: 23px; line-height: 1.3; margin-bottom: 2px; }
+.reveal .sep-int { color: var(--u-multi); }
+.reveal .sep-wrap + .cost-q { margin-top: 4px; }
+
+/* ROC / AUC toy explainer (roc_explain.js), slide "Comparing two distributions: ROC and AUC" */
+.reveal .anim-roc { width: 1040px; margin: 24px auto 0 auto; }
+.reveal .anim-roc svg { display: block; }
+.reveal .roc-formula { text-align: center; font-size: 32px; color: var(--ink); margin-top: 6px; line-height: 1.3; }
+.reveal .roc-formula .roc-tie { color: var(--muted); font-size: 22px; }
+.reveal .roc-formula .roc-def { display: block; color: var(--muted); font-size: 16px; margin-top: 4px; }
+
+/* slide "The 20 tasks": two plain tables (Yang 2019 families), legend below */
+.reveal .task-table { display: flex; gap: 24px; align-items: flex-start; margin: 0; width: 1244px; }
+.reveal .task-table table { border-collapse: collapse; margin: 0; font-size: 16px; line-height: 1.25; flex: 1 1 0; }
+.reveal .task-table td, .reveal .task-table th { border: 0; border-bottom: 1px solid var(--line); padding: 3px 10px 3px 0;
+  vertical-align: top; text-align: left; }
+.reveal .task-table td { white-space: nowrap; }
+.reveal .task-table td:nth-child(2) { white-space: normal; }
+.reveal .task-table td:first-child { font-weight: 650; white-space: nowrap; color: var(--ink); }
+.reveal .task-table td:last-child { padding-right: 0; color: var(--card-ink); }
+.reveal .task-table tr.hd th { font-size: 16px; font-weight: 400; color: var(--muted); border-bottom: 1px solid var(--line2); }
+.reveal .task-table tr.fam th { font-size: 16px; font-weight: 650; color: var(--muted); padding-top: 10px; }
+.reveal .task-table tr.fam th span { font-weight: 400; color: var(--ink); margin-left: 12px; }
+.reveal .task-legend { margin-top: 14px; width: 1244px; }
+.reveal .task-legend p { font-size: 16px; line-height: 1.35; color: var(--muted); margin: 0 0 4px 0; }
+
+/* slide "The tasks in action" (task_demo_anim.js): five core5 trial sketches, one column per click */
+.reveal .anim-td { margin-top: -4px; }
+.reveal .anim-td svg { display: block; overflow: visible; }
+.reveal .anim-td .td-fade { transition: opacity 0.45s; }
+.reveal .anim-td .td-col { cursor: pointer; }
+.reveal .td-legend { width: 1244px; margin-top: 6px; }
+.reveal .td-legend p { font-size: 16px; line-height: 1.35; color: var(--muted); margin: 0; }

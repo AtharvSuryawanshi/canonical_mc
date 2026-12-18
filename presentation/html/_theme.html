@@ -82,3 +82,19 @@
     })();
   })();
 </script>
+<script>
+// Mouse: left click = next, right click = previous (links, buttons and the on-screen controls keep their own click).
+window.addEventListener('load', function () {
+  if (!window.Reveal) return;
+  var skip = function (t) { return t.closest && t.closest('a, button, input, select, textarea, .controls, .slide-menu-button'); };
+  document.addEventListener('click', function (e) {
+    if (e.button !== 0 || skip(e.target)) return;
+    Reveal.next();
+  });
+  document.addEventListener('contextmenu', function (e) {
+    if (skip(e.target)) return;
+    e.preventDefault();
+    Reveal.prev();
+  });
+});
+</script>

@@ -76,7 +76,7 @@ format:
 - Recordings cannot show every neuron and every synapse; a trained network can. No details yet: tasks, model and costs come in the setup part.
 :::
 
-## Do cortical motifs emerge?
+## What network motifs emerge
 
 ::: motif-stack
 ::: {.motif-c}
@@ -105,7 +105,7 @@ format:
 :::
 
 ::: notes
-- Part 1, previous research: four papers, each gives one ingredient. Yang 2019: one network, 20 tasks, task variance (our task battery and analyses). Song 2016: E and I neurons (Dale's law). Fakhar & Astle 2026: costs and Pareto fronts (budgets, NSGA-III). Driscoll 2024: shared dynamical motifs (lesions and PCA at the end).
+- Part 1, previous research: four papers, each gives one ingredient. Yang 2019: one network, 20 tasks, task variance (our task battery and analyses). Song 2016: E and I neurons (Dale's law). Fakhar & Astle 2026: costs and Pareto fronts (budgets, NSGA-III). Driscoll 2024: shared dynamical motifs (clamping and PCA at the end).
 - The lines show which later part builds on which.
 :::
 
@@ -199,7 +199,7 @@ $$
 - Left, Fig. 3a: one network (128 units, softplus) trained on 15 tasks. Variance matrix: rows are task periods (colour on the left: first stimulus, second stimulus, first memory, second memory, response), columns are units; each entry is a unit's variance across stimulus conditions, normalised per unit. Rows and columns sorted by similarity. Blocks of high variance belong to the same period type across different tasks, so tasks share groups of units per computation (like Yang's clusters, but by task period). The orange and red boxes mark the two task pairs of the next panels.
 - Click 1, Fig. 3d,e: same network, memory period, PCA of the state trajectories of both tasks. d (orange box): ReactCategoryPro and ReactCategoryAnti share point attractors: trajectories for eight stimulus directions (colour = direction; black = task 1, white = task 2) end on the same fixed points. e (red box): IntegrationModality1 and IntegrationModality2 share a ring attractor. The filled circles are fixed points while the rule input is interpolated from task 1 (yellow) to task 2 (purple): the structure stays, so both tasks use the same motif.
 - Click 2: one RNN on many tasks; tasks reuse shared dynamical motifs (fixed points, rings); found with PCA of the population activity and fixed-point analysis.
-- Why it matters here: if tasks are built from shared computations, then removing the neurons of one computation should hurt every task that uses it and spare the rest (their Fig. 5 does this with unit-cluster lesions). That is the test of the last part (k50 lesions and PCA).
+- Why it matters here: if tasks are built from shared computations, then removing the neurons of one computation should hurt every task that uses it and spare the rest (their Fig. 5 does this with unit-cluster lesions). That is the test of the last part (k50 clamping and PCA).
 :::
 
 ## Real neurons pay for activity and for synapses
@@ -235,6 +235,90 @@ $$
 
 ::: notes
 - Part 2, setup: our network, the two budgets, the NSGA-III front, and the retraining of every front point with 5 seeds, which gives the networks every later slide uses.
+:::
+
+## The 20 tasks {.task-slide}
+
+<div class="task-table">
+<table>
+<tr class="hd"><th>Short</th><th>Full name</th><th>What the network must do</th></tr>
+<tr class="fam"><th colspan="3">Go<span>saccade toward the stimulus</span></th></tr>
+<tr><td>Go</td><td>Go</td><td>stimulus stays on, respond at the go cue</td></tr>
+<tr><td>RT Go</td><td>Reaction-time Go</td><td>respond as soon as the stimulus appears</td></tr>
+<tr><td>Dly Go</td><td>Delayed Go</td><td>brief stimulus, remember it over a delay</td></tr>
+<tr class="fam"><th colspan="3">Anti<span>saccade opposite the stimulus (180° away)</span></th></tr>
+<tr><td>Anti</td><td>Anti</td><td>stimulus stays on, respond at the go cue</td></tr>
+<tr><td>RT Anti</td><td>Reaction-time Anti</td><td>respond as soon as the stimulus appears</td></tr>
+<tr><td>Dly Anti</td><td>Delayed Anti</td><td>brief stimulus, remember it over a delay</td></tr>
+<tr class="fam"><th colspan="3">Decision making<span>two stimuli at once, saccade to the stronger</span></th></tr>
+<tr><td>DM 1</td><td>Decision Making 1</td><td>both on ring 1</td></tr>
+<tr><td>DM 2</td><td>Decision Making 2</td><td>both on ring 2</td></tr>
+<tr><td>Ctx DM 1</td><td>Context-dependent Decision Making 1</td><td>use ring 1, ignore ring 2</td></tr>
+<tr><td>Ctx DM 2</td><td>Context-dependent Decision Making 2</td><td>use ring 2, ignore ring 1</td></tr>
+<tr><td>MultSen DM</td><td>Multisensory Decision Making</td><td>add up both rings</td></tr>
+</table>
+<table>
+<tr class="hd"><th>Short</th><th>Full name</th><th>What the network must do</th></tr>
+<tr class="fam"><th colspan="3">Delayed decision making<span>two stimuli in sequence, saccade to the stronger</span></th></tr>
+<tr><td>Dly DM 1</td><td>Delayed Decision Making 1</td><td>both on ring 1</td></tr>
+<tr><td>Dly DM 2</td><td>Delayed Decision Making 2</td><td>both on ring 2</td></tr>
+<tr><td>Ctx Dly DM 1</td><td>Context-dependent Delayed Decision Making 1</td><td>use ring 1, ignore ring 2</td></tr>
+<tr><td>Ctx Dly DM 2</td><td>Context-dependent Delayed Decision Making 2</td><td>use ring 2, ignore ring 1</td></tr>
+<tr><td>MultSen Dly DM</td><td>Multisensory Delayed Decision Making</td><td>add up both rings</td></tr>
+<tr class="fam"><th colspan="3">Matching<span>sample, delay, test; go = saccade to the test, no-go = keep fixating</span></th></tr>
+<tr><td>DMS</td><td>Delayed Match-to-Sample</td><td>go if the test has the sample's direction</td></tr>
+<tr><td>DNMS</td><td>Delayed Non-Match-to-Sample</td><td>go if the test direction differs</td></tr>
+<tr><td>DMC</td><td>Delayed Match-to-Category</td><td>go if the test is in the same category</td></tr>
+<tr><td>DNMC</td><td>Delayed Non-Match-to-Category</td><td>go if the test is in the other category</td></tr>
+</table>
+</div>
+
+<div class="task-legend">
+<p>Every trial: hold fixation; stimuli are directions on ring 1 or ring 2 (two modalities); the go cue is the fixation input turning off; the answer is a saccade, a direction on the output ring. Category = half of the ring (0–180° or 180–360°).</p>
+<p>RT = reaction time, Dly = delayed, DM = decision making, Ctx = context-dependent, MultSen = multisensory, DMS / DNMS = delayed match / non-match to sample, DMC / DNMC = delayed match / non-match to category</p>
+</div>
+
+[Yang, Joglekar, Song, Newsome & Wang (2019). *Nat. Neurosci.* 22, 297–306.]{.cite-line}
+
+::: notes
+- Premise: the battery everything is trained on, read once so the task names on later slides make sense. Five families (Yang 2019), 20 tasks; a one-hot rule input tells the network which task the trial is.
+- Every trial: a fixation input, two stimulus rings (two modalities, 16 directions each), the rule input. Output: a fixation unit (high = hold) and a 16-unit response ring. Responding = releasing fixation and pointing the ring at a direction (a "saccade"). Correct = fixation held until the go cue, then a direction within 36° of the target; on no-go trials fixation is held to the end.
+- Go: one stimulus on ring 1 or 2 (random per batch), it stays on; when the fixation input turns off (after 500–1500 ms), saccade to its direction. RT Go: the fixation input never turns off; the stimulus onset itself is the go signal, respond immediately. Dly Go: the stimulus is shown for 200–600 ms and switched off; after a 200–1600 ms delay the fixation input turns off and the network saccades to the remembered direction.
+- Anti, RT Anti, Dly Anti: identical trials, but the target is the opposite direction (stimulus + 180°).
+- DM 1 / DM 2: two stimuli at once on one ring (at least 90° apart) with slightly different strengths; they stay on 400–1600 ms; at the go cue saccade to the stronger. Evidence has to be integrated over time (noisy input, small strength differences).
+- Ctx DM 1 / Ctx DM 2: both rings show the same two directions, each ring with its own independent strengths. Only the ring named by the rule counts, the other is a distractor. MultSen DM: the answer is the direction with the larger summed strength over both rings.
+- Dly DM 1 / 2, Ctx Dly DM 1 / 2, MultSen Dly DM: same rules, but the two stimuli come one after the other (each 200–600 ms) with a 200–1600 ms delay between, so the first strength has to be held in memory and compared with the second; go cue 100–300 ms after the second.
+- Matching: a sample stimulus, a 200–1600 ms delay, then a test stimulus that stays on; sample and test can be on different rings. There is no separate go cue: the test is the moment to decide. Go = saccade to the test direction; no-go = keep fixating until the end of the trial.
+- DMS: go if the test has the same direction as the sample (non-matches differ by at least 20°). DNMS: the reverse, go on non-match, no-go on match.
+- DMC / DNMC: directions come from 10 fixed positions; category = which half of the ring (below or above 180°). DMC: go if sample and test are in the same half; DNMC: go if they are in different halves.
+:::
+
+## The tasks in action
+
+<script src="task_demo_anim.js"></script>
+
+::: {.anim-td}
+<div class="anim-svg"></div>
+<span class="fragment td-frag" data-fragment-index="1"></span>
+<span class="fragment td-frag" data-fragment-index="2"></span>
+<span class="fragment td-frag" data-fragment-index="3"></span>
+<span class="fragment td-frag" data-fragment-index="4"></span>
+:::
+
+<div class="td-legend fragment fade-in" data-fragment-index="4">
+<p>Other tasks of the 20: RT = answer at stimulus onset, no go cue; Dly = brief stimulus, answer after a delay; delayed decision making = the DM rules with the two stimuli one after the other; DNMS, DMC, DNMC = other match rules.</p>
+</div>
+
+::: notes
+- Premise: a quick refresher of what the tasks ask, with the five core5 tasks as examples (one per family; decision making gets two, delayed decision making none). Schematic trials: timings picked inside the generator ranges (cmc/task.py), one shared time axis.
+- How to read a column: inner circle = ring 1, outer = ring 2 (two input modalities); a stimulus is a bump on its ring, height = strength; dashed = shown earlier, now off. Centre dot = fixation input (hollow once it turns off = go cue). Arrow = the correct saccade. Below: the same trial over time.
+- Go: one stimulus that stays on; when the fixation input turns off, saccade to it. (Ring 1 here; in training the ring is random, ring 1 or 2.)
+- Anti: the same trial, saccade to the opposite direction (stimulus + 180°).
+- DM 1: two stimuli on ring 1 at once, at least 90° apart, strengths around 1 differing by 0.2 to 0.4; they switch off at the go cue; saccade to the stronger.
+- Ctx DM 1: both rings show the same two directions, each ring with its own strengths; here they disagree. Only ring 1 counts, so the answer follows ring 1 even though ring 2 favours the other direction.
+- DMS: sample, delay, then a test that stays on. The fixation input never turns off: the test is the moment to decide. Match = saccade to the test; non-match = keep fixating to the end (the column alternates a match and a non-match trial). Sample and test can be on different rings in training.
+- Bottom line (last click): RT versions have no go cue (stimulus onset is the signal); Dly versions remove the stimulus before a delay; delayed decision making shows the two stimuli one after the other with a delay between; DNMS reverses the match rule, DMC / DNMC compare categories (halves of the ring).
+- Clicking a column replays its trial.
 :::
 
 ## The setup
@@ -445,7 +529,7 @@ $$c_j = \begin{cases} 1 & j \in \color{#1F8AD0}{\text{E}}\\ n_{\text{E}}/n_{\tex
 - Caveats: all 66 points of one seed were trained in one batched job sharing one trial stream. Seeds disagree ~2.5× more than on the earlier LRZ L1 front (median seed SD of worst-task accuracy 0.068 vs 0.026), mostly because these points sit closer to the edges. So the maps show 5-seed means, and seed agreement is reported where it matters.
 :::
 
-## {.roadmap-slide .rm-3}
+## {.roadmap-slide .rm-3 .rm-sub-1 .rm-sub-2}
 
 ::: roadmap
 :::
@@ -518,6 +602,15 @@ $$F_P = \Big\langle \frac{1}{n_P} \sum_{i \in P} \mathbf{1}\big[r_i > \theta_P\b
 - Takeaway: a rate budget lowers rates and makes them unequal, silencing some E; a synaptic budget leaves fewer, stronger synapses and silences I.
 :::
 
+## {.roadmap-slide .rm-3 .rm-sub-3}
+
+::: roadmap
+:::
+
+::: notes
+- Next in basic trends: inhibition vs excitation.
+:::
+
 ## Trends across the front: inhibition vs excitation
 
 <div style="display:flex;flex-direction:column;justify-content:center;height:600px">
@@ -542,13 +635,38 @@ I neurons fire faster than E at 61 of 67 points (median 2.2×). A looser synapti
 - Caveats: the drive is a product of means and ignores timing (whether I and E are active at the same moments); medians over neurons hide the spread. Maps onto I neurons: appendix "Inhibition vs excitation: all five maps".
 :::
 
-## {.roadmap-slide .rm-4}
+## {.roadmap-slide .rm-4 .rm-sub-1}
 
 ::: roadmap
 :::
 
 ::: notes
-- Part 4, complex properties: do wired neurons co-fire, which wiring motifs appear, task variance and shared task profiles of connected neurons, groups of neurons, and finally lesions and PCA: which neurons are necessary for which computation. Each builds on a basic trend from part 3 (lines on the roadmap).
+- Part 4, complex properties: do wired neurons co-fire, which wiring motifs appear, task variance and shared task profiles of connected neurons, groups of neurons, and finally clamping and PCA: which neurons are necessary for which computation. Each builds on a basic trend from part 3 (lines on the roadmap).
+:::
+
+## Comparing two distributions: ROC and AUC
+
+<script src="roc_explain.js"></script>
+
+::: {.anim-roc}
+<div class="anim-svg"></div>
+<span class="fragment roc-frag" data-fragment-index="1"></span>
+<span class="fragment roc-frag" data-fragment-index="2"></span>
+<span class="fragment roc-frag" data-fragment-index="3"></span>
+<span class="fragment roc-frag" data-fragment-index="4"></span>
+:::
+
+<div class="roc-formula fragment fade-in" data-fragment-index="3">$\mathrm{AUC} = P(X_1 > X_2)$<span class="roc-tie">$\;+\;\tfrac{1}{2}\,P(X_1 = X_2)$</span><span class="roc-def">$X_1$: a random draw from distribution 1, $X_2$: a random draw from distribution 2</span></div>
+
+::: notes
+- Premise: the next slides compare two distributions by one number, the AUC. A general toy model first.
+- On entering: two histograms of some value: distribution 1 (blue line) and distribution 2 (grey bars), 1 shifted to the right.
+- Click 1: a threshold sweeps from right to left. At each position the dot on the ROC panel is at x = fraction of distribution 2 above the threshold (false alarms), y = fraction of distribution 1 above it (hits). It traces the ROC curve.
+- Click 2: the area under the curve is the AUC, here 0.80.
+- Click 3: the formula. AUC = the chance that a random draw from distribution 1 is larger than a random draw from distribution 2 (ties count half). The scale: 1 = distribution 1 always larger, 0.5 = no difference, 0 = distribution 2 always larger.
+- Click 4: distribution 1 slides onto distribution 2 (identical); the sweep traces the diagonal, AUC = 0.50.
+- Toy data: Gaussians, sd 0.25, means +0.2 and −0.1 (roc_explain.js).
+- Next slide: distribution 1 = connected pairs of neurons, distribution 2 = unconnected pairs, value = co-firing correlation $r$.
 :::
 
 ## Connected neurons and their firing across the front
@@ -572,6 +690,15 @@ I neurons fire faster than E at 61 of 67 points (median 2.2×). A looser synapti
 - Numbers: E→E 0.62 (unconstrained) to 0.88; I→E 0.34 (unconstrained) down to 0.01. Unconstrained E→E is already above chance (shuffle p = 0.002). Both follow the synaptic cost (Spearman with log synaptic cost −0.95 for E→E, +0.89 for I→E); the rate cost matters little.
 - Click: takeaway: under a tighter synaptic budget, neurons linked by E synapses become positively correlated, those linked by I synapses negatively correlated (kept short on the slide as E-linked / I-linked).
 - Caveat: correlation, not causation: an E synapse itself makes its target co-fire, an I synapse makes it anti-fire. The appendix tests two alternatives: shared input, and structure already there before training.
+:::
+
+## {.roadmap-slide .rm-4 .rm-sub-2}
+
+::: roadmap
+:::
+
+::: notes
+- Next in complex properties: wiring motifs.
 :::
 
 ## Connectivity motifs: 2 and 3 neurons
@@ -814,6 +941,15 @@ Their 3–7× under the old shuffle were hub neurons.
 - Takeaway (slide): tighter synaptic budget, more E triads with reciprocal pairs (up to the 10× clip; fully connected median 9.6×); the rest, the feedforward triangle and the cycle, stay near chance.
 :::
 
+## {.roadmap-slide .rm-4 .rm-sub-3}
+
+::: roadmap
+:::
+
+::: notes
+- Next in complex properties: task variance, from wiring to activity: what the neurons do across the 20 tasks.
+:::
+
 ## Task variance
 
 <script src="assets/tv_data_f66.js"></script>
@@ -828,11 +964,21 @@ Their 3–7× under the old shuffle were hub neurons.
 [Task variance (Yang et al. 2019)]{.cite-line style="font-size:20px"}
 
 ::: notes
+- Bridge from the wiring part: now which neurons take part in which tasks.
 - Premise: back to Yang's question, which neurons take part in which tasks. The tool is task variance; this slide builds it on two real neurons.
 - Math: $\mathrm{TV}_i(a)$ = the variance of neuron $i$'s rate across trials of task $a$ at each time step from the end of the fixation period on, averaged over time (Yang et al. 2019). Noise-free evaluation trials. A neuron that responds the same way on every trial carries no information about the trial and gets TV ≈ 0.
 - Network: front66 point g5_31, seed 0 (median rate cost, synaptic cost below the median, 2.1% of synapses kept, worst task 0.93 for this seed); neurons 192 and 202, both E.
 - Clicks: (0) Ctx DM 1 (attend modality 1), 6 trials: both neurons respond differently from trial to trial (one dot per trial = mean rate after fixation). (1) Ctx DM 2: the same stimuli, attend modality 2: neuron 1 is silent on every trial, no spread, TV ≈ 0; neuron 2 still varies. (2) TV for every task, divided by the neuron's largest: its profile over the 20 tasks. Neuron 1 is a specialist (Ctx DM 1 only), neuron 2 is broad (14 of 20 tasks above 10% of its maximum).
 - No caption on purpose: say it.
+:::
+
+## {.roadmap-slide .rm-4 .rm-sub-4}
+
+::: roadmap
+:::
+
+::: notes
+- Next in complex properties: do connected neurons share task profiles.
 :::
 
 ## Do connected neurons share task profiles?
@@ -911,6 +1057,15 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 - Caveat: at tight budgets the connected set is a small, selected subset (0.1% to 72% of pairs are connected across the front). The same test with a fixed fraction of strongest synapses: appendix.
 :::
 
+## {.roadmap-slide .rm-4 .rm-sub-5}
+
+::: roadmap
+:::
+
+::: notes
+- Next in complex properties: groups of neurons.
+:::
+
 ## Clustering based on task variance across the front
 
 <script src="sil_explain.js"></script>
@@ -952,7 +1107,16 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 - Hover / click a point on either map (after its click): accent ring on it, and the inset redraws for that point's representative seed (same rule; seed 0 at only 8 of the 67 points, unconstrained: seed 2), full active population (same method; data assets/tv_ei_front_data_f66.js, results/scripts/tv_ei_front_data.py); a line under the inset names the seed and gives that network's own chosen k (E, I). Mismatch on purpose: the map colour is $N_\mathrm{eff}$ on 40-neuron (I: 15) subsets, mean over 10 subsets and 5 seeds; the inset is one seed, all its active neurons, at its own chosen k. Off the map the last choice stays. Bigger version: appendix "Task-variance maps across the front".
 :::
 
-## Lesions: clamp a task's top neurons, test all 20 tasks
+## {.roadmap-slide .rm-4 .rm-sub-6}
+
+::: roadmap
+:::
+
+::: notes
+- Next in complex properties: clamping and PCA.
+:::
+
+## Clamping a task's top neurons, test all 20 tasks
 
 <script src="assets/lesion_data_f66.js"></script>
 <script src="lesion_anim.js"></script>
@@ -962,19 +1126,21 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 <span class="fragment les-frag"></span><span class="fragment les-frag"></span><span class="fragment les-frag"></span>
 :::
 
-<p class="cost-q fragment">Allows us to compare how a lesion on one task spreads to other tasks.</p>
+<p class="cost-q fragment">Allows us to compare how damage from clamping one task's neurons spreads to other tasks.</p>
+
+[Yang et al. (2019), *Nat. Neurosci.*]{.cite-line style="font-size:16px;line-height:1;top:22px;bottom:auto;left:auto;right:60px;text-align:right"}
 
 ::: notes
-- Premise: shared task profiles and groups are correlations. Lesions ask which neurons are necessary, and for which tasks.
-- Lesion = mean-clamping: a neuron's rate is replaced by its trial-averaged time course (the mean over trials of that task at each time step), not silenced. The rest of the network still receives its average output, so the clamp removes trial-specific information without the large shift in input that silencing would cause.
+- Premise: shared task profiles and groups are correlations. Clamping asks which neurons are necessary, and for which tasks.
+- Clamping is mean-clamping: a neuron's rate is replaced by its trial-averaged time course (the mean over trials of that task at each time step), not silenced. The rest of the network still receives its average output, so the clamp removes trial-specific information without the large shift in input that silencing would cause.
 - Tasks are ordered by Yang et al.'s (2019) five families: Go (Go, RT Go, Dly Go), Anti (Anti, RT Anti, Dly Anti), DM (DM 1, DM 2, Ctx DM 1, Ctx DM 2, MultSen DM), Dly DM (Dly DM 1, Dly DM 2, Ctx Dly DM 1, Ctx Dly DM 2, MultSen Dly DM), Matching (DMS, DNMS, DMC, DNMC).
-- Clicks, network g2_21 seed 4 (front66), task DMS: (0) pick: every E neuron drawn by its task variance on DMS; the top 5% (10 of 204 E) get orange rings; no clustering. (1) Clamp: three of them shown, their trial-by-trial rates collapse onto the trial average. (2) Test all 20 tasks with the group clamped, tasks grouped by family: DMS loses 39 points; the rest of the Matching family 34 on average (DNMS 44, DMC 28, DNMC 30); the other families 14 on average, but not evenly: the delay tasks lose 21–49 points (Dly Go 21, Dly Anti 22, the Dly DM family 28–49), Go, Anti, RT and the DM family nothing; random groups of 10 E cost 3 points on average (dashed line). (3) Repeat for every task: the 20 × 20 matrix, family blocks framed on the diagonal, coloured by specific loss (top group's loss minus the mean loss of the 20 random groups on that tested task; diverging, white = 0, red = more loss than random, blue = less, ±20 points, same scale as appendix "Lesion matrices across the front"). Mean absolute loss over the 20 groups (right): own task −21, rest of its family −14, other families −12, random groups −3. (4) Takeaway (slide): this lets us compare how a lesion on one task spreads to other tasks. No caption on the slide: the step pills and legends carry it, say the rest.
-- Reading: the damage is largest inside the family, but leaks out of it, here into every task with a delay. The next slide checks this across the front (every point's matrices: appendix "Lesion matrices across the front").
+- Clicks, network g2_21 seed 4 (front66), task DMS: (0) pick: every E neuron drawn by its task variance on DMS; the top 5% (10 of 204 E) get orange rings; no clustering. (1) Clamp: three of them shown, their trial-by-trial rates collapse onto the trial average. (2) Test all 20 tasks with the group clamped, tasks grouped by family: DMS loses 39 points; the rest of the Matching family 34 on average (DNMS 44, DMC 28, DNMC 30); the other families 14 on average, but not evenly: the delay tasks lose 21–49 points (Dly Go 21, Dly Anti 22, the Dly DM family 28–49), Go, Anti, RT and the DM family nothing; random groups of 10 E cost 3 points on average (dashed line). (3) Repeat for every task: the 20 × 20 matrix, family blocks framed on the diagonal, coloured by specific loss (top group's loss minus the mean loss of the 20 random groups on that tested task; diverging, white = 0, red = more loss than random, blue = less, ±20 points, same scale as appendix "Clamping matrices across the front"). Mean absolute loss over the 20 groups (right): own task −21, rest of its family −14, other families −12, random groups −3. (4) Takeaway (slide): this lets us compare how damage from clamping one task's neurons spreads to other tasks. No caption on the slide: the step pills and legends carry it, say the rest.
+- Reading: the damage is largest inside the family, but leaks out of it, here into every task with a delay. The next slide checks this across the front (every point's matrices: appendix "Clamping matrices across the front").
 - Say at the last step (no longer on the slide): the bars and the numbers are absolute loss, because raw drops are intuitive; the matrix colour is already the specific loss, and from the next slide on every number is too: the top group's loss on a tested task minus the mean loss of the 20 random groups of the same size on that task. That removes how fragile a network is to clamping any group of that size (random groups cost more at tight budgets), so what is left is what the task's own top neurons do.
 - Caveat: families are labels from the task design (Yang et al.), not something the network was told.
 :::
 
-## Lesion damage stays in the family, more so under a tighter rate budget
+## Clamping damage stays in the family, more so under a tighter rate budget
 
 ::: {.trimap .pairmap .lesfam .lesdiff}
 ::: {.trimap-row}
@@ -1002,13 +1168,13 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 :::
 
 ::: notes
-- Premise: the damage matrix of the previous slide, for every point of the front (all matrices: appendix "Lesion matrices across the front"), boiled down to one number per point: how much more a task's top group damages the rest of its own family than the other families, beyond what a random group of the same size costs. Specific loss (top group − random groups) removes how fragile a network is to clamping any group; the difference then asks whether the damage stays in the family.
+- Premise: the damage matrix of the previous slide, for every point of the front (all matrices: appendix "Clamping matrices across the front"), boiled down to one number per point: how much more a task's top group damages the rest of its own family than the other families, beyond what a random group of the same size costs. Specific loss (top group − random groups) removes how fragile a network is to clamping any group; the difference then asks whether the damage stays in the family.
 - Math, per network: $D[a,t] = \max(0, -\Delta\mathrm{acc}_t)$ in % points with task $a$'s top group mean-clamped; $R[g,t]$ the same for random group $g$ (20 random groups of the same size from the same population's active neurons). Specific loss $S[a,t] = D[a,t] - \frac{1}{20}\sum_g R[g,t]$ (baseline per tested task $t$). Rest of the family = mean over the 20 clamped tasks $a$ of the mean of $S[a,t]$ over the other tasks $t$ of $a$'s family ($t \ne a$); other families = the same over the tasks of the other four families (Yang et al.'s five: Go, Anti, DM, Dly DM, Matching). Plotted: rest of the family − other families. Point = mean over its 5 networks (unconstrained: 3).
-- Figure: left E groups of 10 (top 10 of 204 E by task variance), right I groups of 2 (top 2 of 52 I); separate colour scales, E 0–12, I 0–6 points (white = 0; no point above the top: E max 11.9, I 5.6). Clipped at 0: one point (I, g4_06, −0.17). Hollow: the 4 points with fewer than 10 active I (5-seed mean; g0_19, g4_09, g4_28, g4_47): their random pairs often include the top 2, so the specific loss there is a lower bound. Maps: CMC_FRONT=f66 results/scripts/lesion_family_front_map.py --diff (lesion caches only, no simulation).
+- Figure: left E groups of 10 (top 10 of 204 E by task variance), right I groups of 2 (top 2 of 52 I); separate colour scales, E 0–12, I 0–6 points (white = 0; no point above the top: E max 11.9, I 5.6). Clipped at 0: one point (I, g4_06, −0.17). Hollow: the 4 points with fewer than 10 active I (5-seed mean; g0_19, g4_09, g4_28, g4_47): their random pairs often include the top 2, so the specific loss there is a lower bound. Maps: CMC_FRONT=f66 results/scripts/lesion_family_front_map.py --diff (clamping caches only, no simulation).
 - Build: both maps, click: takeaway.
 - Numbers, E (66 front points, median [10–90%]): 6.1 points [3.2–9.6], above 0 at 66 of 66 points (99% of networks); unconstrained 2.8. Spearman with log rate cost −0.83 (partial, synaptic held fixed: −0.89); tightest vs loosest rate third 8.2 vs 3.5. Seed SD within a point 1.8 vs SD between points 2.6.
 - Numbers, I: 2.8 [1.0–4.7], above 0 at 65 of 66 points (90% of networks); unconstrained 2.0. Spearman with log rate −0.72 (partial −0.66); rate thirds 4.0 vs 1.6. Noisy: seed SD 1.8 vs between-point SD 1.4, so single I points mean little; the trend is across the front.
-- As a ratio: the rest of the family loses 2.0× more than the other families (E, median; I 1.7×); tightest vs loosest rate third E 2.9× vs 2.0×. The two parts: rest of the family 11.3, other families 4.9 points (E medians; I 6.8, 3.6): appendix "Specific lesion loss: rest of the family and other families".
+- As a ratio: the rest of the family loses 2.0× more than the other families (E, median; I 1.7×); tightest vs loosest rate third E 2.9× vs 2.0×. The two parts: rest of the family 11.3, other families 4.9 points (E medians; I 6.8, 3.6): appendix "Specific clamping loss: rest of the family and other families".
 - Absolute loss (no random-group subtraction), same difference: E median 6.2, I 2.9, nearly the same as the specific version: the random-group loss is about equal on both sides and cancels in the difference.
 - Synaptic budget: do not read an effect off these maps. The raw Spearman with log synaptic cost is ~0 for E (+0.06), and the partial (rate held fixed) −0.59 says a tighter synaptic budget raises the difference; but the family / other ratio goes the other way (E 1.8× at the tightest vs 3.0× at the loosest synaptic third), because a tight synaptic budget raises all losses, other families included. So difference and ratio disagree; no claim.
 - Takeaway (slide): a tighter rate budget keeps more of the damage inside the family.
@@ -1019,9 +1185,9 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 
 ::: {.mix-wrap}
 <ul class="plain mix-list">
-<li class="fragment fade-in" data-fragment-index="1">Task families are labels we chose; the network does not know them.</li>
+<li class="fragment fade-in" data-fragment-index="1">Task families are labels from the task design (Yang et al. 2019); the network does not know them.</li>
 <li class="fragment fade-in" data-fragment-index="2">So a family's top neurons also hurt other families.</li>
-<li class="fragment fade-in" data-fragment-index="3">Family lesions cannot isolate a computation.</li>
+<li class="fragment fade-in" data-fragment-index="3">Clamping a family's top neurons cannot isolate a computation.</li>
 </ul>
 
 ::: {.fragment .fade-in data-fragment-index="4"}
@@ -1038,71 +1204,50 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 <p class="cost-q fragment fade-in" data-fragment-index="5">What is the smallest group of neurons that breaks one computation and spares the rest?</p>
 :::
 
+[Yang, Joglekar, Song, Newsome & Wang (2019). *Nat. Neurosci.* 22, 297–306.]{.cite-line style="font-size:16px"}
+
 ::: notes
-- Clicks 1-3, one bullet each (premise): the lesions so far clamp a task's top neurons and score the damage by task family. Families are labels we chose (Yang et al.'s grouping), not something the network knows, so a family's top neurons also hurt other families, and family lesions cannot isolate a computation (previous slide: beyond random groups of the same size, a task's top group damages the rest of its family 6.1 points more than the other families (E, median), but the other families still lose 4.9 points above random groups at almost every point; appendix "Specific lesion loss: rest of the family and other families").
+- Clicks 1-3, one bullet each (premise): so far we clamp a task's top neurons and score the damage by task family. Families are labels we chose (Yang et al.'s grouping), not something the network knows, so a family's top neurons also hurt other families, and clamping a family's top neurons cannot isolate a computation (previous slide: beyond random groups of the same size, a task's top group damages the rest of its family 6.1 points more than the other families (E, median), but the other families still lose 4.9 points above random groups at almost every point; appendix "Specific clamping loss: rest of the family and other families").
 - Click 4: each task mixes computations from its design (lesion_components_k50.py): Dly Go = memory; Anti = anti; Dly Anti = memory + anti; Ctx Dly DM 1 = memory + decision + context + modality 1 (attends ring 1; Ctx Dly DM 2 is the same with modality 2); DNMC = memory + match + category + no-go. Two different four-computation tasks that share only memory.
 - Click 5: the question for the rest of the talk: the smallest group of neurons that breaks one computation and spares the rest.
 
 - Computations from the task design (lesion_components_k50.py): memory in 11 of the 20 tasks, decision 10, anti 3,
   context 4, match 4, modality 4 (ring 1 tasks vs their ring 2 twins), no-go 2, integration 2.
 - So a family's top neurons also hit other families that share a computation (e.g. DMS's group breaks every delay
-  task, the lesion explainer); the next test is per computation, not per family. Next slide: how the group is found.
+  task, the clamping explainer); the next test is per computation, not per family. Next slide: how the group is found.
 :::
 
-## Finding the smallest group: an optimised lesion
+## Is a computation modular? Finding its smallest group {#finding-the-smallest-group-optimised-clamping}
 
+<script src="sep_explain.js"></script>
 <script src="k50_explain.js"></script>
 
-::: {.k50x}
-<div class="k50x-gates"></div>
-<span class="fragment k50x-gfrag" data-fragment-index="1"></span>
+::: {.sepx}
+<div class="sepx-legend"><span class="sepx-dot sepx-mem"></span>memory<span class="sepx-dot sepx-dm"></span>decision<span class="sepx-dot sepx-oth"></span>other computations<span class="sepx-ring"></span>clamped: rate held at its trial mean</div>
+<div class="sepx-row">
+<div class="sepx-panel"><div class="sepx-net" data-kind="mod"></div><span class="fragment sepx-frag" data-fragment-index="1"></span></div>
+<div class="sepx-panel"><div class="sepx-net" data-kind="mix"></div><span class="fragment sepx-frag" data-fragment-index="2"></span></div>
+</div>
+<p class="sepx-line fragment fade-in" data-fragment-index="3"><b>Separable</b>: clamping one group of neurons breaks every task that uses the computation and spares the rest.</p>
+<p class="sepx-line fragment fade-in" data-fragment-index="4">The smaller that group, the more modular the computation; trying every group is impossible (10 of 256 neurons: ≈ 3 × 10<sup>17</sup> groups).</p>
+<p class="cost-q fragment fade-in" data-fragment-index="5">So we let an optimiser find the smallest group.</p>
 
-<div class="k50x-loss"><span class="fragment" data-fragment-index="2"><span class="k50x-adam">Adam:</span> min<sub>θ</sub> <i>L</i>(<i>θ</i>) = − <b class="k50x-with">break</b></span><span class="fragment" data-fragment-index="3"> &#43; <b>spare</b></span><span class="fragment" data-fragment-index="4"> &#43; <i>λ</i> · <b>#clamped</b></span></div>
-
-::: {.k50x-goals}
-::: {.k50x-goal .fragment data-fragment-index="2"}
-<div class="k50x-ico" data-ico="break"></div>
-<p><b class="k50x-with">Break</b> the tasks that use<br>the computation</p>
-:::
-::: {.k50x-goal .fragment data-fragment-index="3"}
-<div class="k50x-ico" data-ico="spare"></div>
-<p><b>Spare</b> the other tasks</p>
-:::
-::: {.k50x-goal .fragment data-fragment-index="4"}
-<div class="k50x-ico" data-ico="few"></div>
-<p><b>Clamp</b> as few neurons<br>as possible</p>
-:::
-:::
-
-::: {.k50x-read .fragment data-fragment-index="5"}
+::: {.k50x-read .fragment data-fragment-index="6"}
 <div class="k50x-rd"></div>
 :::
-<div class="sk-legend k50x-legend fragment" data-fragment-index="6">margin = intact accuracy − accuracy with all active neurons clamped</div>
+<div class="sk-legend sepx-foot fragment fade-in" data-fragment-index="6">margin = intact accuracy − accuracy with all active neurons clamped; how the optimiser works: appendix</div>
 :::
 
 ::: notes
-- Premise: the question of the previous slide needs a search over groups of neurons: too many groups to try them all, so we let an optimiser find the group, then read off its size.
-- Build. On entry (auto): a small frozen network, nodes light up with their rate as trial time runs (the dotted cursor loops); one neuron is circled, and on the right is its firing rate $r$ over the trial on 5 trials of one task (thin blue lines; different stimulus directions, so different shapes) and their mean $\bar r$ (dashed; the mean over that task's trials at each time step: the clamp target). Every gate is at keep = 1: each trial keeps its own trace, so the neuron still tells the trials apart.
-- Click 1 (training): every active neuron gets a keep gate (the bars). They all start at 0.5 (theta = 0): every neuron is half clamped, $r \rightarrow keep\cdot r + (1-keep)\cdot\bar r$, so every trial trace moves halfway towards $\bar r$. The left card widens and shows the inset: keep $= \sigma(s\,\theta)$, one dot per gate on that curve. Then the optimiser runs (step counter 0 → 200): the network stays frozen, only the $\theta$ (one per neuron) are trained, by Adam; $s$ grows 1 → 100, so the curve turns into a step and every dot (gate) is pushed to 0 or 1 as its $\theta$ moves left or right of 0. Most end at 1 (kept), a few at 0 (orange, ringed: clamped to their mean). The circled neuron (ringed dot) is one of the clamped: its gate slides to 0 and all its trial traces collapse onto $\bar r$ (blue → orange): it still fires, at the task's average rate, but no longer carries which trial it is.
-- Clicks 2-4: the loss the optimiser (Adam) minimises over $\theta$, one term per click, with its goal panel: (2) the inset fades out and the cards slide back; $\min_\theta L(\theta) = -$break: break the tasks that use the computation; (3) $+$spare: spare the others; (4) $+\lambda\cdot$#clamped: clamp as few neurons as possible. The weights and tolerances (0.2, 2, 2 points, λ) are constants, in the full method below.
-- Click 5 (readout, animated): the neurons ranked by their gate (most clamped first), the top k = 1, 2, 3 clamped hard on held-out trials (bracket); the Break bars (tasks that use the computation) fall towards the dashed half-margin line, the Spare bars (other tasks) stay in the grey 5-point band; it stops at the first k with two ticks: the smallest group (k50). Click 6: margin legend.
-- Math: keep$_i = \mathrm{sigmoid}(\theta_i s)$, $s$ annealed 1 → 100 so every gate ends near 0 or 1; 200 Adam steps (lr 0.1), 32 noise-free trials per task. Objective: break the with-tasks ($-\mathrm{mean}_{with}\min(dA_t/m_t, 1)$ plus a small loss-based term), protect the others ($2\sum_{without}\mathrm{relu}(dA_t - 0.02)$), clamp few ($\lambda\sum_i(1 - keep_i)$, $\lambda \in \{0.0005, 0.008, 0.03\}$: three rankings, k50 = the minimum over them).
-- k50(C) = the smallest $k$ such that clamping the top-$k$ neurons gives $\mathrm{mean}_{t \in with(C)}\min\big((acc0_t - acc_t)/margin_t,\,1\big) \ge 0.5$ and $\max_{t \notin with(C)}(acc0_t - acc_t) \le 0.05$; $margin_t = acc0_t - $ accuracy with all active neurons clamped; tasks with margin < 0.1 are left out. None up to all active neurons: not separable.
-- Caveat: an optimiser's ranking, so k50 is an upper bound on the truly smallest group.
-
-- FULL METHOD (if asked; lesion_components_k50.py, per network, network frozen, noise-free dynamics):
-- Computations C: memory, anti, decision, no-go, match, context, modality, integration, from the task design table. with(C) = tasks that need C; without(C) = every other task. Modality: with = the ring 1 tasks (DM 1, Ctx DM 1, Dly DM 1, Ctx Dly DM 1), so their ring 2 twins are protected.
-- Baselines on held-out trials (10 eval seeds × 64 = 640 trials per task): acc0_t intact; chance_t = accuracy with ALL active neurons clamped; margin_t = acc0_t − chance_t. Tasks with margin < 0.1 are dropped from both lists; C with no task left is undefined. Null check: clamping nothing must flip 0 trials.
-- Lesion = mean-clamp: after every time step, $r_i(t) \rightarrow keep_i\,r_i(t) + (1 - keep_i)\,\bar r_i(t)$, $\bar r_i(t)$ = intact rate of neuron i at time t averaged over that task's trials ($r$ = the rate, $h$ in the code). Only active neurons get a gate; the rest stay free.
-- Gates: $keep_i = \sigma(s\,\theta_i)$, $\theta_i = 0$ at start (keep 0.5), $s = 100^{step/199}$ (1 → 100) so the gates end near 0 or 1. One gate vector per (C, λ), all optimised together.
-- Optimisation trials: 32 noise-free trials per task, seeds 20000+ (never the eval trials). Per task: soft-accuracy drop $dA_t$ and normalised loss damage $dn_t = (L_t - L^0_t)/(L^{all}_t - L^0_t)$; $m_t$ = the hard accuracy margin on these trials (floor 0.05).
-- Soft accuracy (differentiable copy of the scoring rule): go trials $\sigma((\pi/5 - |\text{angle error}|)/0.2)\cdot\sigma((0.5 - \text{fixation output})/0.05)$; no-go trials $\sigma((\text{fixation output} - 0.5)/0.05)$.
-- Objective: $J(\theta) = -\frac{1}{|with|}\sum_{t \in with}\big[\min(dA_t/m_t, 1) + 0.2\min(dn_t, 1)\big] + 2\sum_{t \in without}\mathrm{relu}(dA_t - 0.02) + \lambda\sum_i(1 - keep_i)$. Adam, 200 steps, lr 0.1, $\lambda \in \{0.0005, 0.008, 0.03\}$ (three rankings).
-- Ranking: neurons sorted by $-\theta_i$ (most clamped first). The gates are only used to order the neurons.
-- Readout on the held-out trials, hard clamp of the top k: $D_t(k) = acc0_t - acc_t(k)$; $on(k) = \mathrm{mean}_{t \in with}\min(D_t/margin_t, 1)$; $off(k) = \max_{t \in without} D_t$. k50(C) = the smallest k where any of the 3 rankings gives $on \ge 0.5$ and $off \le 0.05$ ("50" = half the margin). None up to all active neurons: not separable.
-- k grid: 1–16 every k, then 18–32 step 2, 36–64 step 4, 72–128 step 8, then step 16, plus all active; above 16, k50 is only known to the grid step. A ranking stops early once it succeeds, or once every without-task loses > 5 points at two k in a row.
-- Controls at k50: 20 random groups with the same E/I numbers; and the k neurons that hurt the with-tasks most one at a time (single-lesion fingerprint).
-- Limits: non-convex search, 3 rankings, no restarts (upper bound); the soft score is trained on 32 trials but judged with the hard rule on 640; noise-free trials.
+- Premise: the previous slide asked for the smallest group of neurons that breaks one computation and spares the rest. Why that question, and why it needs an optimiser. Toy networks, not data.
+- On entry: two toy networks; colour = the computation a neuron carries (memory purple, decision green, other computations grey); below each, six tasks (bold purple = uses memory), dashed bar = intact accuracy.
+- Click 1, modular: memory has its own neurons. Clamp them (orange rings; clamping = rate held at its trial mean at each time step, not silenced): Dly Go, Dly Anti, Dly DM 1 break, Go, Anti, DM 1 are untouched. Memory is separable.
+- Click 2, mixed: the neurons that carry memory also carry decision. Clamping every memory neuron breaks the memory tasks, but DM 1 (decision, no memory) breaks too. No group breaks memory alone: not separable.
+- Click 3, definition: separable = some group whose clamp breaks every task that uses the computation and spares the rest.
+- Click 4: the size of the smallest such group measures how modular (concentrated) the computation is: small = its own few neurons, none = mixed into neurons shared with other computations. Ranking by task variance does not find it (top neurons are active in many tasks, the family slides). Trying every group is impossible: 256 neurons (204 E, 52 I), C(256, 10) ≈ 2.8 × 10^17 groups for size 10 alone, and the size is not known in advance.
+- Click 5, takeaway: an optimiser learns which neurons to clamp (one keep-gate per active neuron, network frozen).
+- Click 6, readout (animated, schematic): neurons ranked by the optimiser (most clamped first), the top k clamped, k = 1, 2, 3; Break = tasks that use the computation lose at least half their margin (dashed line), Spare = every other task within 5 points (grey band); it stops at the first k with two ticks: the smallest group. Margin = intact accuracy minus accuracy with all active neurons clamped.
+- If asked how the optimiser works: appendix "Optimised clamping: how the group is found" (gates, loss, readout, full method).
 :::
 
 ## The smallest group that breaks one computation: k50
@@ -1116,11 +1261,11 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 :::
 
 ::: notes
-- Premise: the optimised lesion of the previous slide, run per computation, on every network. First on one network.
-- Network: front point g3_35, seed 0 (tight rate budget). Groups from the keep-gates (previous slide), neurons ranked by gate, top k clamped on held-out trials, k = 1, 2, 3, …; k50 = the smallest k over the 3 rankings. Front numbers (if asked): the 66 budgeted points, seed 0; all seeds: 333 networks in all.
+- Premise: the optimised clamping of the previous slide (method: appendix "Optimised clamping: how the group is found"), run per computation, on every network. First on one network.
+- Network: front point g3_35, seed 0 (tight rate budget). Groups from the keep-gates (appendix method slide), neurons ranked by gate, top k clamped on held-out trials, k = 1, 2, 3, …; k50 = the smallest k over the 3 rankings. Front numbers (if asked): the 66 budgeted points, seed 0; all seeds: 333 networks in all.
 - Math: $\mathrm{k50}(C)$ = the smallest $k$ such that clamping the top-$k$ neurons gives $\mathrm{mean}_{t \in with(C)}\min\big((acc0_t - acc_t)/margin_t,\,1\big) \ge 0.5$ and $\max_{t \notin with(C)}(acc0_t - acc_t) \le 0.05$. $margin_t = acc0_t - $ accuracy with all active neurons clamped; tasks with margin < 0.1 are left out. Held-out trials (eval seeds × 64).
 - Ranking: one keep-gate per active neuron, keep $= \mathrm{sigmoid}(\theta s)$, $s$ annealed 1 → 100, 200 Adam steps (lr 0.1), network frozen, 32 noise-free trials per task. Objective: break the with-tasks ($-\mathrm{mean}_{with}\min(dA_t/m_t, 1)$ plus a small loss-based term), protect the others ($2\sum_{without}\mathrm{relu}(dA_t - 0.02)$), clamp few ($\lambda\sum_i(1 - keep_i)$, $\lambda \in \{0.0005, 0.008, 0.03\}$). k50 = the minimum over the 3 rankings.
-- Animation, g3_35 seed 0 (202 active neurons): (0) memory is needed by 11 of the 20 tasks (orange), not by the other 9 (grey); intact; lesion = clamp a neuron's rate to its trial average. (1) Clamp the optimiser's neurons one more at a time; bars = share of each task's margin lost; two gauges = the two conditions; stops at k50 = 9. (2) Decision: after 6 neurons another task already loses more than 5 points; at the end of the sweep (22 neurons) other tasks have lost up to 66 points: not separable (decision has no neurons of its own).
+- Animation, g3_35 seed 0 (202 active neurons): (0) memory is needed by 11 of the 20 tasks (orange), not by the other 9 (grey); intact; clamping = a neuron's rate held at its trial average. (1) Clamp the optimiser's neurons one more at a time; bars = share of each task's margin lost; two gauges = the two conditions; stops at k50 = 9. (2) Decision: after 6 neurons another task already loses more than 5 points; at the end of the sweep (22 neurons) other tasks have lost up to 66 points: not separable (decision has no neurons of its own).
 - If asked, across the front (seed 0 of the 66 points): memory separable at 57 (median k50 10), anti 33 (11), no-go 20 (6), match 9 (10); decision, context, modality, integration 0.
 
 - k50(C): the smallest group of active neurons whose joint clamp removes at least half of the margin (intact minus
@@ -1140,7 +1285,7 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
   context, modality, integration: 0 of 333.
 - Source: results/cache/front_all_f66/lesion_components_f66_summary.txt; lesion_components_k50.py.
 
-- Caveats: the ranking comes from an optimiser, so k50 is an upper bound on the truly smallest group, and "not separable" means none was found with these rankings up to all active neurons. Seed noise is large (see the memory-groups slide).
+- Caveats: the ranking comes from an optimiser, so k50 is an upper bound on the truly smallest group, and "not separable" means none was found with these rankings up to all active neurons. Seed noise is large (see the memory-front slide).
 :::
 
 ## Clamping the 9 memory neurons breaks only memory tasks
@@ -1172,8 +1317,6 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 ![](assets/k50_bars_g3_35.svg){.fig}
 :::
 :::
-
-<p class="cost-q fragment fade-in" data-fragment-index="5">Nine neurons carry memory: clamping them breaks the memory tasks and spares the rest.</p>
 
 <script>
 /* k50 step slide: each GIF starts from its first frame when its step appears (a fresh blob URL per restart: a data:
@@ -1217,13 +1360,12 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 - Click 2: DM 1, intact (no delay, no memory needed): 16/16; all test trials 100%. The 9 neurons are active here too, so this is a real test, not a clamp of silent neurons.
 - Click 3: DM 1 with the same 9 clamped: the trajectories shift a little, the answers stay: 15/16; all test trials 100% → 99.8%.
 - Click 4: all 20 tasks with the 9 clamped, on all held-out test trials, grouped by family (Go, Anti, DM, Dly DM, Matching); bars go down by the loss in accuracy (% points), redder = larger loss; bold names = tasks that need memory. The 9 tasks without memory lose 0 to 2 points (Ctx DM 2 −1.9, MultSen DM −1.1, Ctx DM 1 −0.5, DM 1 −0.2, the rest 0). The memory tasks lose 41 to 52 points (Dly Anti −52, Dly DM 1 −49, Dly DM 2 −44, Ctx Dly DM 1 −43, Ctx Dly DM 2 −44, MultSen Dly DM −44, DMS −41, DMC −41); Dly Go, DNMS and DNMC 22 to 24 (−24, −24, −23).
-- Click 5: takeaway: nine neurons carry memory; clamping them breaks the memory tasks and spares the rest.
 - Why not Anti as the control: all 9 neurons are silent in Anti (rate and task variance 0), so clamping them there does nothing by construction.
 
 - Source: CMC_FRONT=f66 results/scripts/fig_k50_pca.py steps:delayanti steps:dm1 bars (+ CMC_THEME=dark for the twins): re-simulates the 16 fixed noise-free trials; the 16 shown trials are clamped to their own trial mean. Test-trial accuracies and the 20-task bars from results/cache/front_all_f66/front66/g3_35_s0_components.npz (k50 readout, 640 held-out trials per task).
 :::
 
-## Same computation, more neurons
+## Optimised clamping for memory across the front {#k50-same}
 
 ::: {.k50same2}
 ![](assets/k50_bars2_g3_35.svg){.fig}
@@ -1233,13 +1375,13 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 :::
 :::
 
-<p class="cost-q fragment fade-in" data-fragment-index="2">Similar synapses, looser rate budget: memory spreads over 4× more neurons.</p>
+<p class="cost-q fragment fade-in" data-fragment-index="2">A tighter rate budget confines the computation to fewer neurons.</p>
 
 ::: notes
 - Premise: does the rate budget change how many neurons carry memory? Two networks with a similar synaptic budget and a different rate budget; in each, its memory group (k50) is clamped and we look at all 20 tasks, drawn as on the previous slide (bars down by the loss in accuracy, % points, on all held-out test trials; redder = larger loss; bold names = needs memory; same y range and colour scale in both).
 - On entry: tighter rate budget (g3_35 seed 0, rate budget 0.011, synaptic 0.024; 202 active neurons): the 9 memory neurons of the previous slide (5 E, 4 I). Memory tasks −22 to −52, the rest 0 to −2.
 - Click 1: looser rate budget (g0_31 seed 3, rate budget 0.090, synaptic 0.021; 256 active neurons): its memory group is 36 neurons (30 E, 6 I). Same pattern: memory tasks −11 (Dly Go) to −60 (DMS), −39 on average; the other tasks −0.07 on average.
-- Click 2: takeaway: similar synapses, looser rate budget: memory spreads over 4× more neurons.
+- Click 2: takeaway: a tighter rate budget confines the computation to fewer neurons (similar synapses; 9 vs 36 neurons).
 
 - Not one lucky seed: g0_31 seeds 1–4 give 36–48 (seed 0: 13).
 - If asked (not on the slide): Dly Anti in state space with the 36 clamped (assets/k50_pca_delayanti_g0_31.gif): 16/16 → 5/16 of the shown trials, all test trials 100% → 63%; top 3 PCs 73% of the variance.
@@ -1248,7 +1390,7 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 - Source: CMC_FRONT=f66 results/scripts/fig_k50_pca.py bars2 (+ CMC_THEME=dark for the twins), from results/cache/front_all_f66/front66/{g3_35_s0,g0_31_s3}_components.npz. Clamp = mean-clamping (rates held at their trial-averaged time course).
 :::
 
-## Memory groups across the front {#k50-memory}
+## Optimised clamping for memory across the front {#k50-memory}
 
 ::: {.k50front}
 ::: {.k50front-row}
@@ -1262,14 +1404,14 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 ![](assets/k50_mem_rate_f66.svg){.fig .nostretch}
 :::
 :::
-<div class="sk-legend k50front-legend"><span class="fragment fade-in" data-fragment-index="1">Point: 5 seeds; feasible = worst task ≥ 60%. Group size: median over the seeds where memory is separable. ×: no feasible (left: no separable) seed.</span><span class="fragment fade-in" data-fragment-index="3"> Right: mean of log group size over seeds, points with > 180 active neurons; ρ: Spearman.</span></div>
+<div class="sk-legend k50front-legend"><span class="fragment fade-in" data-fragment-index="1">Point: 5 seeds; feasible = worst task ≥ 60%. Group size: median over the seeds where memory is separable. Middle: number of feasible seeds where memory is separable. ×: no feasible (left: no separable) seed.</span><span class="fragment fade-in" data-fragment-index="3"> Right: mean of log group size over seeds, points with > 180 active neurons; ρ: Spearman.</span></div>
 
-<p class="cost-q fragment fade-in" data-fragment-index="4">Memory has its own neurons almost everywhere; looser rate budgets spread it over more neurons.</p>
+<p class="cost-q fragment fade-in" data-fragment-index="4">Memory is a modular computation all over the front; a tighter rate budget confines it to a few neurons.</p>
 :::
 
 ::: notes
 - Premise: is "looser rate budget, bigger memory group" a front-wide trend?
-- Clicks: (1) median memory k50 per point, over its feasible seeds where memory is separable; (2) fraction of feasible seeds where memory is separable; (3) 5-seed mean of $\log_{10}$ k50 vs $\log_{10}$ rate budget, points with > 180 active neurons, Spearman ρ; (4) takeaway.
+- Clicks: (1) median memory k50 per point, over its feasible seeds where memory is separable; (2) number of feasible seeds (of 5, discrete 0–5 bar; unconstrained of 3; points with fewer feasible seeds count only those) where memory is separable; (3) 5-seed mean of $\log_{10}$ k50 vs $\log_{10}$ rate budget, points with > 180 active neurons, Spearman ρ; (4) takeaway.
 
 - Separable in 256 of 275 feasible budgeted networks (93%); 17 of the 19 failures at synaptic budget ≤ 0.008. k50 2–56,
   median 11. Unconstrained: 24–36, 3 of 3.
@@ -1285,31 +1427,47 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 ## Each computation's own group across the front
 
 ::: {.k50comp}
-::: {.k50comp-row}
-::: {.fragment .fade-in data-fragment-index="1"}
-![](assets/k50_comp_memory_f66.svg){.fig .nostretch}
+::: {.k50comp-grid}
+::: {.fragment .fade-in .k50comp-size data-fragment-index="1"}
+![](assets/k50_comp_memory_size_f66.svg){.fig .nostretch}
 :::
-::: {.fragment .fade-in data-fragment-index="2"}
-![](assets/k50_comp_anti_f66.svg){.fig .nostretch}
+::: {.fragment .fade-in .k50comp-size data-fragment-index="2"}
+![](assets/k50_comp_anti_size_f66.svg){.fig .nostretch}
 :::
-::: {.fragment .fade-in data-fragment-index="3"}
-![](assets/k50_comp_nogo_f66.svg){.fig .nostretch}
+::: {.fragment .fade-in .k50comp-size data-fragment-index="3"}
+![](assets/k50_comp_nogo_size_f66.svg){.fig .nostretch}
 :::
-::: {.fragment .fade-in data-fragment-index="4"}
-![](assets/k50_comp_match_f66.svg){.fig .nostretch}
+::: {.fragment .fade-in .k50comp-size data-fragment-index="4"}
+![](assets/k50_comp_match_size_f66.svg){.fig .nostretch}
 :::
-::: {.fragment .fade-in .k50comp-cbar data-fragment-index="1"}
-![](assets/k50_comp_cbar_f66.svg){.fig .nostretch}
+::: {.fragment .fade-in .k50comp-cbar .k50comp-size data-fragment-index="1"}
+![](assets/k50_comp_sizecbar_f66.svg){.fig .nostretch}
+:::
+::: {.fragment .fade-in .k50comp-sep data-fragment-index="1"}
+![](assets/k50_comp_memory_sep_f66.svg){.fig .nostretch}
+:::
+::: {.fragment .fade-in .k50comp-sep data-fragment-index="2"}
+![](assets/k50_comp_anti_sep_f66.svg){.fig .nostretch}
+:::
+::: {.fragment .fade-in .k50comp-sep data-fragment-index="3"}
+![](assets/k50_comp_nogo_sep_f66.svg){.fig .nostretch}
+:::
+::: {.fragment .fade-in .k50comp-sep data-fragment-index="4"}
+![](assets/k50_comp_match_sep_f66.svg){.fig .nostretch}
+:::
+::: {.fragment .fade-in .k50comp-cbar .k50comp-sep data-fragment-index="1"}
+![](assets/k50_comp_sepcbar_f66.svg){.fig .nostretch}
 :::
 :::
-<p class="k50comp-rest fragment fade-in" data-fragment-index="5">decision · context · modality · integration: no own group in any network</p>
+<p class="k50comp-rest fragment fade-in" data-fragment-index="5">decision, context, modality, integration: no own group in any network</p>
 
-<p class="cost-q fragment fade-in" data-fragment-index="6">Memory gets its own neurons almost everywhere; anti mostly under a looser synaptic budget; no-go and match only in some networks; decisions never.</p>
+<p class="cost-q fragment fade-in" data-fragment-index="6">Some computations get their own neurons; others have none.</p>
 :::
 
 ::: notes
 - Premise: memory has its own group; which other computations do, how big, and where on the front?
-- Each point: 5 seeds; colour = median group size (smallest set whose clamping removes half the computation's margin, other tasks within 5 pp) over the feasible seeds where it separates; dot size = fraction of feasible seeds that separate; grey ×: none. Same colour scale in every panel. 275 feasible budgeted networks.
+- Each point: 5 seeds. Top row: colour = median group size (smallest set whose clamping removes half the computation's margin, other tasks within 5 pp) over the feasible seeds where it separates, same log scale and colours as the memory map on the previous slide; grey ×: no seed separates it. Bottom row: number of feasible seeds (of 5) where it separates, discrete 0–5 (grey = 0; same bar as the previous slide); grey ×: no feasible seed. Unconstrained point: of 3 seeds; points with fewer feasible seeds count only those. 275 feasible budgeted networks.
+- Each click shows one computation (column): group size on top, seeds separable below.
 - Click 1, memory: 256 of 275 networks, 58 of 62 points, median 11 neurons; unconstrained 3 of 3. Lost only at the tightest synaptic budgets.
 - Click 2, anti: 137 of 275 networks, 50 points but on average only ~60% of seeds there; median 12. Seed-noisy: neighbouring seeds disagree. Trend: more often with a looser synaptic budget (frac separable 0.12 → 0.72 from tight to loose; Spearman +0.69) and a tighter rate budget (−0.41). Unconstrained 1 of 3.
 - Click 3, no-go: 81 of 275 networks, 48 points, ~1 in 3 seeds; median 8, the smallest groups. No budget trend.
@@ -1319,43 +1477,107 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 - Source: CMC_FRONT=f66 results/scripts/k50_comp_front_map.py (k50 caches only). The memory-only maps (incl. the rate trend) are on the previous slide.
 :::
 
-## Clamping 11 other neurons breaks only the anti tasks
+## Do computational groups overlap in neurons?
 
-::: {.r-stack .k50st}
-::: {.k50st-item .fragment .fade-out data-fragment-index="1"}
-<p class="k50st-task">Anti<span>respond opposite to the stimulus</span></p>
-
-![](assets/k50_pca_fdanti_f66_anti_intact.gif){.fig}
+::: {.k50ovl}
+::: {.k50ovl-grid}
+::: {.fragment .fade-in data-fragment-index="1"}
+![](assets/k50_ovl_memory_anti_f66.svg){.fig .nostretch}
 :::
-::: {.k50st-item .fragment .fade-in-then-out data-fragment-index="1"}
-<p class="k50st-task">Anti<span>respond opposite to the stimulus</span></p>
-
-![](assets/k50_pca_fdanti_f66_anti_clamped.gif){.fig}
+::: {.fragment .fade-in data-fragment-index="1"}
+![](assets/k50_ovl_memory_nogo_f66.svg){.fig .nostretch}
 :::
-::: {.k50st-item .k50st-bars .fragment .fade-in data-fragment-index="2"}
-<p class="k50st-task">All 20 tasks<span>same 11 neurons clamped</span></p>
-
-![](assets/k50_bars_g3_35_anti.svg){.fig}
+::: {.fragment .fade-in data-fragment-index="1"}
+![](assets/k50_ovl_memory_match_f66.svg){.fig .nostretch}
+:::
+::: {.fragment .fade-in .k50ovl-cbar data-fragment-index="1"}
+![](assets/k50_ovl_cbar_f66.svg){.fig .nostretch}
+:::
+::: {.fragment .fade-in data-fragment-index="2"}
+![](assets/k50_ovl_anti_nogo_f66.svg){.fig .nostretch}
+:::
+::: {.fragment .fade-in data-fragment-index="2"}
+![](assets/k50_ovl_anti_match_f66.svg){.fig .nostretch}
+:::
+::: {.fragment .fade-in data-fragment-index="2"}
+![](assets/k50_ovl_nogo_match_f66.svg){.fig .nostretch}
 :::
 :::
 
-<p class="cost-q fragment fade-in" data-fragment-index="3">Not just memory: anti has its own neurons too, and clamping them spares the other tasks.</p>
+<p class="k50comp-rest fragment fade-in" data-fragment-index="1">Colour: shared neurons vs chance.</p>
+
+<p class="cost-q fragment fade-in" data-fragment-index="3">Memory and anti stay apart; memory and match share more under a tighter synaptic budget.</p>
+:::
 
 ::: notes
-- Premise: the previous slide says other computations get their own group in some networks. One example, in the same network as the memory slides (g3_35 seed 0, tighter rate budget 0.011, synaptic 0.024): its anti group is 11 neurons (all E), none of them among the 9 memory neurons.
-- On entry: Anti, intact: 16/16 correct; all test trials 100%. Top 3 PCs 61% of the variance.
-- Click 1: the same trials with the 11 anti neurons clamped (mean-clamping, as before): 4/16 correct; all test trials 100% → 31%.
-- Click 2: all 20 tasks with the 11 clamped, on all held-out test trials: Anti −69, RT Anti −73 points; every other task within 1.1 points (Dly DM tasks −0.5 to −1.1). Bold = anti tasks. Dly Anti is not hit (0): with a delay the network solves the anti step another way (its memory group, previous slides, does break it).
-- Click 3: takeaway.
-- Control: 11 random active neurons clamped cost anti tasks only 0.2 points on average.
+- Premise: when two computations each have their own group in the same network, are they the same neurons, and does that change across the front?
+- Each point = one budget point; it pools its feasible seeds (of 5; unconstrained of 3) where BOTH computations have their own group. Per network: shared = neurons in both smallest groups; chance = k_a · k_b / L (L = active neurons: two random groups of those sizes; this corrects for bigger groups on the looser-rate side). Point ratio = (Σ shared + 0.5) / (Σ chance + 0.5). 1× = chance, blue below, red above, clipped at ¼× and 4×. Grey ×: the pair never has a group in the same seed there. Faint field: interpolation between the points with a value.
+- Click 1: the three memory pairs (with the colour bar). Click 2: the other three pairs. Click 3: takeaway.
+- Per pair (points with a value; partial Spearman of the point ratio with each budget, holding the other fixed; pooled ratio by budget thirds, tight / mid / loose):
+  - memory–anti: 48 points, below chance at 43; 0.17× / 0.37× / 0.46× by rate third, 0.36× / 0.43× / 0.28× by synaptic third; no budget trend (rate +0.13, synaptic −0.22, n.s.).
+  - memory–match: 36 points; synaptic −0.44 (p 0.007): 3.3× at the tightest synaptic third → 2.1× → 1.0× at the loosest; rate n.s.
+  - no-go–match: 24 points, above chance at 22; 6.6× / 5.1× / 5.6× by rate third (partial rate −0.42, p 0.04: a little more sharing with a tighter rate budget); 18.7× / 5.7× / 5.2× by synaptic third, but the partial synaptic effect is n.s. (+0.31).
+  - anti–match: 24 points, about or below chance (0.75×); synaptic −0.39 (p 0.06, n.s.).
+  - memory–no-go (45 points, 1.7×) and anti–no-go (32 points, 0.86×): no trend.
+- Pooled over the whole front (all 278 feasible networks): memory–anti 0.35×, memory–no-go 1.7×, memory–match 1.9×, anti–no-go 0.86×, anti–match 0.73×, no-go–match 5.6×.
+- Left out: decision (own group in 1 network only); context, modality, integration (in none).
+- Caveats: ≤ 5 seeds per point (often 1–2 with both groups), so single points are noisy; read the trends, not the points. The task design nests the lists: every match task is a memory task and the no-go tasks (DNMS, DNMC) are match tasks, so memory–match and no-go–match overlap is partly expected; memory–anti is not nested and is below chance. Groups are optimiser upper bounds (smallest set found, not the true minimum), so shared counts are approximate.
+- Source: CMC_FRONT=f66 results/scripts/k50_overlap_front_map.py (k50 caches only; pooled numbers: k50_overlap_matrix.py).
+:::
 
-- Source: CMC_FRONT=f66 CMC_K50_COMP=anti results/scripts/fig_k50_pca.py steps:fdanti bars (+ CMC_THEME=dark for the twins), from results/cache/front_all_f66/front66/g3_35_s0_components.npz.
+## What separability tells us about the computations
+
+::: {.sep-wrap}
+::: {.fragment .fade-in data-fragment-index="1"}
+<p class="sep-h"><span class="mix-chip mix-mem">memory</span><span class="mix-chip mix-anti">anti</span><span class="mix-chip mix-nogo">no-go</span><span class="mix-chip mix-match">match</span><span class="sep-verb">have their own neurons</span></p>
+<ul class="plain sep-list">
+<li>each adds one step to seeing a stimulus and responding: hold it, invert it, withhold, compare</li>
+<li>they act like add-on modules on a shared core</li>
+</ul>
+:::
+::: {.fragment .fade-in data-fragment-index="2"}
+<p class="sep-h"><span class="mix-chip mix-dm">decision</span><span class="mix-chip mix-ctx">context</span><span class="mix-chip mix-mod">modality</span><span class="mix-chip sep-int">integration</span><span class="sep-verb">have none</span></p>
+<ul class="plain sep-list">
+<li>each is part of how a task reads its inputs: which stimulus is stronger, which modality counts, adding both</li>
+<li>they live in the shared dynamics, so breaking them breaks other tasks too</li>
+</ul>
+:::
+::: {.fragment .fade-in data-fragment-index="3"}
+<p class="sep-h">Modules follow the task structure</p>
+<ul class="plain sep-list">
+<li>unrelated ones stay apart: memory and anti share fewer neurons than chance</li>
+<li>related ones reuse neurons: no-go sits inside match</li>
+</ul>
+:::
+::: {.fragment .fade-in data-fragment-index="4"}
+<p class="sep-h">Caveats</p>
+<ul class="plain sep-list">
+<li>the labels are ours: in one network the anti group breaks Anti, but not Dly Anti</li>
+<li>"none" means none found; these computations also share input and output rings with every task</li>
+</ul>
+:::
+:::
+
+<p class="cost-q fragment fade-in" data-fragment-index="5">Distinct add-on steps get their own neurons;<br>how inputs are read and weighed stays shared.</p>
+
+::: notes
+- Premise: the last two slides say which computations have their own group of neurons, and whether the groups overlap. What does that say about the tasks and how the network computes them? This is interpretation; the data are the previous slides.
+- Method recap: the optimised clamping (to the trial mean) looks for the smallest group whose clamp removes at least half the margin of the tasks that need a computation, while every other task stays within 5 points. The search goes up to all active neurons; it gives an upper bound.
+- Click 1, own neurons (of 275 feasible budgeted networks): memory 256 (11 of 20 tasks need it; median ~11 neurons; lost only at the tightest synaptic budgets), anti 137 (~12; seed-noisy, more often with a looser synaptic budget), no-go 81 (~8), match 63 (~18). Each adds one distinct operation on top of the shared stimulus-to-response mapping (Go: see a direction, point at it): hold the stimulus over a delay (memory), point the other way (anti), withhold the response (no-go), compare two stimuli (match). They can be removed without touching the rest: add-on modules.
+- Click 2, no own neurons: decision (10 tasks) 1 of 333 networks; context, modality (ring 1 tasks vs their ring 2 twins) and integration (multisensory) 0 of 333. Even the best group that spares the other tasks removes a median 1-3% of the margin (at most 8-33%). These are part of how every task reads its inputs: which of two stimuli is stronger (decision), which modality to attend (context), ring 1 vs ring 2 (modality), adding the two modalities (integration). They are spread over the shared dynamics, so any group that breaks them breaks other tasks too.
+- Click 3, overlap: memory and anti share fewer neurons than chance (below chance at 43 of 48 points). Memory-match about 2x chance, more under a tighter synaptic budget. No-go sits largely inside match (about 5x chance): the no-go tasks (DNMS, DNMC) are match tasks. Related computations reuse neurons; unrelated ones keep apart. Partly by design: the task lists nest (every match task is a memory task).
+- Click 4, caveats:
+  - The computation labels come from our task design (lesion_components_k50.py DESIGN), not from the network. Same network as the memory slides (g3_35 seed 0): memory group 9 neurons, anti group 11 (all E), sharing 0 neurons; clamping the anti group breaks Anti and RT Anti but not Dly Anti: with a delay the network does the anti step another way. The same label can be implemented differently depending on the task.
+  - "No own group" means none found (upper-bound search), not proof that none exists.
+  - Confound: decision, context, modality and integration tasks use the same input and output rings as the tasks they must spare, and their protected sets include close twins (Ctx DM vs DM, ring 1 vs ring 2), so the test is strict; "no own group" may also mean the computation is embedded in the shared input-to-ring mapping.
+- Click 5: takeaway. Distinct add-on steps get their own neurons; how inputs are read and weighed stays shared.
+- Sources: results/cache/front_all_f66/lesion_components_f66_summary.txt, k50_comp_front_map.py, k50_overlap_front_map.py (k50 caches only).
 :::
 
 ## Takeaways: what each budget does, and where
 
-::: {.tk-wrap}
-::: {.tk-map}
+::: {.tkc-wrap}
+::: {.tkc-map}
 ::: r-stack
 ![](assets/takeaway_map_L0_f66.svg){.fig .nostretch}
 
@@ -1376,111 +1598,42 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 :::
 :::
 :::
-::: {.tk-list}
-<div class="tk-legend">● front point, 5 seeds<br>◆ unconstrained, 3 seeds</div>
-<div class="tk-item fragment fade-in" data-fragment-index="1"><span class="tk-sw tk-rate"></span><div><p class="tk-h">Tighter rate budget: what neurons do</p><p class="tk-d"><span class="E">E</span> neurons take part in fewer tasks, form more and crisper clusters;<br>lesion damage stays in the task family; memory sits in fewer neurons</p></div></div>
-<div class="tk-item fragment fade-in" data-fragment-index="2"><span class="tk-sw tk-syn"></span><div><p class="tk-h">Tighter synaptic budget: how neurons are wired</p><p class="tk-d">connected neurons share task profiles and co-fire;<br>reciprocal <span class="E">E</span>↔<span class="E">E</span>, <span class="I">I</span>↔<span class="I">I</span> pairs and <span class="E">E</span> triads up to 10× chance;<br>single neurons become necessary</p></div></div>
-<div class="tk-item fragment fade-in" data-fragment-index="3"><span class="tk-sw tk-inh"></span><div><p class="tk-h">Tight synapses, looser rate: inhibition avoids its drivers</p><p class="tk-d">few <span class="E">E</span>↔<span class="I">I</span> pairs, little feedforward inhibition (down to 0.1×);<br><span class="I">I</span> synapses join opposing neurons</p></div></div>
-<div class="tk-item fragment fade-in" data-fragment-index="4"><span class="tk-sw">×</span><div><p class="tk-h">The edge: networks fail a task</p><p class="tk-d">×: most seeds fail, ○: some seeds fail<br>at the rate wall and the synaptic floor</p></div></div>
-<div class="tk-item fragment fade-in" data-fragment-index="5"><span class="tk-sw">◆</span><div><p class="tk-h">Unconstrained: none of this</p><p class="tk-d">broad <span class="E">E</span> neurons, motifs and shared profiles at chance,<br>memory spread over 24–36 neurons</p></div></div>
+::: {.tkc-list}
+<div class="tkc-item fragment fade-in" data-fragment-index="1"><span class="tk-sw tk-rate"></span><div><p class="tkc-h">Tighter rate budget: more modular</p><p class="tkc-d">specialised <span class="E">E</span> neurons, crisper clusters, memory in a few neurons,<br>clamping damage stays inside the task family</p></div></div>
+<div class="tkc-item fragment fade-in" data-fragment-index="2"><span class="tk-sw tk-syn"></span><div><p class="tkc-h">Tighter synaptic budget: wiring follows function</p><p class="tkc-d">connected neurons share tasks and form reciprocal pairs,<br>no backup, related computations reuse the same neurons</p></div></div>
+<div class="tkc-item fragment fade-in" data-fragment-index="3"><span class="tk-sw tk-inh"></span><div><p class="tkc-h">Tight synapses, loose rate: inhibition avoids its drivers</p><p class="tkc-d">it joins opposing neurons, suggesting competition, not feedback</p></div></div>
+<div class="tkc-item fragment fade-in" data-fragment-index="4"><span class="tk-sw">×</span><div><p class="tkc-h">Both tighter: fewer neurons, then tasks fail</p><p class="tkc-d">fewer <span class="E">E</span> neurons used in any task, until a task is lost</p></div></div>
+<div class="tkc-item fragment fade-in" data-fragment-index="5"><span class="tk-sw">◆</span><div><p class="tkc-h">Unconstrained: none of this</p><p class="tkc-d">broad <span class="E">E</span> neurons, wiring at chance, memory over ~30 neurons</p></div></div>
 :::
 :::
 
-<p class="cost-q fragment fade-in" data-fragment-index="6">The rate budget mostly shapes what neurons do,<br>the synaptic budget how they are wired.</p>
+<p class="cost-q fragment fade-in" data-fragment-index="6">A rate budget makes computation more modular;<br>a synaptic budget makes wiring follow function.</p>
 
 ::: notes
-- Premise: the whole talk on one map. Same axes as every map ($\log C_\text{rate}$ × $\log C_\text{syn}$, arrows to higher cost): grey dot = a front point (66, 5 seeds each), ◆ = the unconstrained network (3 seeds, top right). Each click adds one region and its line.
-- Regions: per group, every property of its main slide as a percentile rank over the 66 points, averaged; a thin-plate fit over the front (as the maps' background); outlined where the fit is in the group's top third (22 points). A summary for the eye; the claims rest on the per-property numbers below and on the next slide. Data: results/scripts/takeaway_front_map.py (caches only, nothing re-simulated) → results/cache/front_all_f66/takeaway_summary.txt. "Rate third" / "synaptic third" = thirds of the 66 points by measured cost; partial ρ = Spearman with the other cost held fixed (the two costs are anti-correlated along the front, ρ −0.43).
-- Click 1, rate side (orange, left strip). Each holds inside every synaptic third, so it is not the anti-correlation:
+- Premise: the whole talk on one map, sorted by which budget does it. Same axes as every map ($\log C_\text{rate}$ × $\log C_\text{syn}$, arrows to higher cost); grey points = the 66 front points, ◆ = unconstrained (top right). Each click adds one region on the map and its conclusion. All of it is correlational across the front: partial correlations with the other budget held fixed, nothing varied alone or intervened on ("suggests" below = interpretation; next slide: what the front cannot say).
+- Regions: per group, every property of its main slide as a percentile rank over the 66 points, averaged; a thin-plate fit over the front; outlined where the fit is in the group's top third. A summary for the eye; the claims rest on the numbers below. Data: results/scripts/takeaway_front_map.py (caches only) → results/cache/front_all_f66/takeaway_summary.txt. "Rate third" / "synaptic third" = thirds of the 66 points by measured cost; partial ρ = Spearman with the other cost held fixed (the two costs are anti-correlated along the front, ρ −0.43).
+- Click 1, tighter rate budget (orange, left). Each holds inside every synaptic third:
   - E active at a moment: 50% unconstrained down to 6% (partial ρ with rate −0.99).
   - Tasks per E neuron (normalised task variance > 0.5): tightest vs loosest rate third 3.3 vs 3.7, unconstrained 5.0 (partial −0.76).
-  - Clusters at 40 neurons (silhouette × effective number, "crisp"): 3.1 vs 2.2, unconstrained 1.5 (partial −0.87; in each synaptic third 3.1→1.7, 3.1→2.1, 3.7→2.2).
-  - Lesions, rest of the family − other families (specific loss, E groups of 10): 8.2 vs 3.5 points, unconstrained 2.8 (partial −0.89; per synaptic third 8.0→3.4, 8.9→3.8, 11.9→3.4).
-  - Memory k50: 9 vs 36 in the two examples; ρ +0.86 over the 35 points with > 180 active neurons; at the loosest synaptic third 7 vs 23 neurons (geometric mean). Seed-noisy (seed SD 0.21 vs front SD 0.23 in log10 k50): a trend, not per point.
-- Click 2, synaptic side (green, bottom strip). Each holds inside every rate third:
-  - Shared task profiles (AUC, mean of the four types): 0.50–0.52 at the loosest synaptic third, 0.69–0.73 at the tightest; unconstrained 0.50; E→E up to 0.82 (partial −0.98).
-  - E→E co-firing AUC 0.63–0.65 → 0.82–0.85; unconstrained 0.62.
-  - Reciprocal E↔E 1.2–1.5× → 6.2–6.3× chance (up to 10×); I↔I 1.3–1.5× → 2.6–4.1× (up to 6×); E triads with a reciprocal pair (111D) 1.1–1.5× → 5.3–7.2×; fully connected triads up to the 10× clip (motif slide). Unconstrained 1.1×. Weighted, degree-preserving null.
-  - Single-neuron lesions: median damage per active E neuron 0.6–0.9 → 4.5–11 points, unconstrained 0.8 (partial −0.89): no backup.
-  - Secondary: holding the synaptic cost fixed, a tighter rate budget adds to these (partials −0.3 to −0.5; −0.6 to −0.7 among feasible points), hence "mostly" in the takeaway.
-- Click 3, inhibition (red dashed outline, bottom right; it lies inside or right of the green strip): weighted E↔I reciprocal pairs 0.11× at the tightest synaptic + loosest rate third, 0.26× at the middle rate third, 0.9–1.1× at loose synaptic budgets; feedforward inhibition 0.14× / 0.18×; I→E opposition (1 − AUC) 0.86 at tight synapses + loose rate vs 0.71 at tight synapses + tight rate. Partial ρ with the rate cost +0.81 (E↔I), +0.69 (feedforward inhibition), +0.77 (I→E): at a fixed synaptic budget, a looser rate budget makes it stronger. So this is the synaptic budget plus a loose rate budget; the motif slide's takeaway names only the synaptic part. At tight synapses + tight rate there are too few E↔I pairs to tell. Cortex has many E↔I pairs (e.g. Fino & Yuste 2011): a difference from cortex.
-- Click 4, the edge: × = at most 2 of the 5 seeds do every task (8 points: g1_12, g1_32, g1_39, g1_41, g3_32, g4_28, g4_35, g4_47); ○ = 3 or 4 of 5 (16 points); 42 points 5 of 5. Worst-task accuracy falls with both budgets (partials +0.73 rate, +0.72 synaptic; median 0.49 where both are in their tightest third). The rate wall at a mean rate of ~0.014, the synaptic floor at ~0.0018; DNMS is the worst task in ~60% of the search's networks. The regions reach into the edge, but every claim above also holds over the 53 points where at least 4 of 5 seeds do every task (rate-side partials −0.73 to −0.99, synaptic-side −0.88 to −0.98).
-- Click 5, unconstrained: E active at a moment 50%, 5.0 tasks per E neuron, crisp clusters 1.5 (effective number 7.0, the fewest), lesion family − other 2.8 points, shared-profile AUC 0.50, E↔E 1.1×, E↔I 0.9×, single-neuron damage 0.8 points, memory k50 24–36 (3 of 3 separable). None of the structure; it appears only with a budget.
-- Click 6, takeaway: the rate budget mostly shapes what neurons do (specialists, crisper clusters, family-bound damage, compact memory); the synaptic budget mostly shapes how they are wired (who connects to whom, reciprocity, no backup). Next slide: how separate the two are, and what the front cannot say.
-- Not claimed here (said on their slides or checked and dropped): a synaptic effect on clusters (a small-n artefact: gone at a fixed number of neurons); a synaptic effect on family-bound lesions (difference and ratio disagree); I clusters (≈ 4.7 everywhere, no direction, R² 0.07); broader E neurons at tight synapses (tasks per E 3.6 vs 3.3, partial only +0.27); fewer neurons used at all (both budgets, partials −0.72 rate, −0.84 synaptic).
-:::
-
-## What the front tells us, and what it does not
-
-::: {.tk2}
-::: {.tk2-left}
-<div class="tk2-h">Tells us: most properties follow one budget</div>
-
-![](assets/takeaway_dirs_f66.svg){.fig .nostretch}
-
-<div class="sk-legend tk2-legend">direction on the front in which the property grows<br>bar: 95% over resampled points; dot size: fit R²</div>
-:::
-::: {.tk2-right}
-<div class="tk2-h">Does not tell us</div>
-<div class="tk-item fragment fade-in"><span class="tk-bul"></span><div><p class="tk-h">Why</p><p class="tk-d">correlations along one front: the two costs move together (ρ −0.43),<br>no budget was varied alone, nothing intervened on</p></div></div>
-<div class="tk-item fragment fade-in"><span class="tk-bul"></span><div><p class="tk-h">Whether the structure helps the tasks</p><p class="tk-d">reciprocal pairs, shared profiles, clusters:<br>used by the tasks, or left behind by the budget?</p></div></div>
-<div class="tk-item fragment fade-in"><span class="tk-bul"></span><div><p class="tk-h">How close to cortex</p><p class="tk-d">no space (a synapse has no length), no cell subtypes, rate units;<br>inhibition avoids its drivers here, cortex has many <span class="E">E</span>↔<span class="I">I</span> pairs</p></div></div>
-<div class="tk-item fragment fade-in"><span class="tk-bul"></span><div><p class="tk-h">How general</p><p class="tk-d">one task battery, one network size;<br>clusters are soft, and seeds differ as much as front points for some trends</p></div></div>
-:::
-:::
-
-<p class="cost-q fragment fade-in">A map of where structure appears, not yet of why.</p>
-
-::: notes
-- Premise: the previous slide drew regions; this one asks how separate the two budgets really are, and what the front cannot say.
-- Left figure: every property of the main slides as one row. x = the direction on the front in which it grows: ranks of the property regressed on the ranks of log rate cost and log synaptic cost over the 66 front points (standardised); the coefficient vector, turned towards tighter budgets, gives an angle: 0° (←) = grows as the rate budget tightens, 90° (↓) = as the synaptic budget tightens, 45° (↙) = both alike, beyond 90° (↘) = tighter synaptic but looser rate. Bar = 2.5–97.5% of 2000 bootstrap resamples of the points; dot size = R² of the fit (0.61–0.98). results/scripts/takeaway_front_map.py, numbers in results/cache/front_all_f66/takeaway_summary.txt.
-- Reading, "tells us": two bundles that do not overlap. Rate (orange), −13° to +20°: E active at a moment +1° (R² 0.98), tasks per E neuron −13°, crisp E clusters +16°, family-bound lesions +20°, memory group +11° (35 points with > 180 active neurons). Synaptic (green), +72° to +96°: shared task profiles +85° (R² 0.96), E co-firing +80°, E↔E +81°, I↔I +96°, 111D triads +80°, single-neuron necessity +72°. No interval of one bundle reaches the other. Inhibition (red), +106° to +151°: needs tight synapses and grows with a looser rate budget (E↔I +151°, partial ρ with rate +0.81). Both (grey), +45° to +57°: fewer E neurons used in any task, lower worst-task accuracy: the edge.
-- So: the two costs leave dissociable marks. Cortex-like wiring (reciprocal E pairs, Song et al. 2005 ~4×; triads with reciprocal pairs) and shared task profiles of connected neurons appear only under a synaptic budget; specialist neurons, crisper clusters and family-bound lesion damage under a rate budget; the unconstrained network shows neither.
-- Click 1, why: everything is correlational along one front. Partial correlations and the per-third medians separate the costs statistically, but the search placed the points (costs anti-correlated, ρ −0.43), no budget was varied with the other held fixed, and nothing was intervened on (lesions test necessity, not origin).
-- Click 2, whether the structure helps: the L1 projection keeps strong synapses between co-active neurons, so reciprocity and shared profiles could be what pruning leaves behind rather than what the tasks need. The appendix controls (not shared input, not there at initialisation, also in the strongest 1% of synapses) exclude simple artefacts, not a by-product.
-- Click 3, cortex: L1 of the weights counts synapse number and strength, not wire length (no spatial embedding); one E and one I type (no PV / SOM / VIP); rate units, no spikes; the inhibition result is the opposite of cortex, where E↔I connections are dense and often reciprocal (Fino & Yuste 2011).
-- Click 4, how general: one battery (Yang et al.'s 20 tasks), 256 neurons, one training recipe (150k steps; the 66 points of a seed trained in one batch on one trial stream). Seed noise is as large as the front-wide spread for some trends: E effective number of clusters (seed SD 1.59 vs 1.28 between points), I lesions (1.8 vs 1.4), memory group size (0.21 vs 0.23 in log10 k50); these are trends across the front, not per point. Clusters are soft (silhouette ≈ 0.3; k-means always returns clusters). Lesion = mean-clamping; k50 comes from one optimiser and is an upper bound.
-- Takeaway: a map of where structure appears, not yet of why.
-:::
-
-## Future directions
-
-::: {.fut-wrap}
-::: {.grid2 .fut}
-::: {.card .fragment .fade-in}
-[From correlation to cause]{.kicker}
-
-<p>Vary one budget with the other fixed. Rewire trained networks to chance, keeping every neuron's degrees, and retrain: do reciprocal pairs and shared task profiles help the tasks?</p>
-<p class="fut-from">answers: why, and whether the structure helps</p>
-:::
-::: {.card .fragment .fade-in}
-[Space and cell types]{.kicker}
-
-<p>A wiring cost that grows with distance, and inhibitory subtypes. Does inhibition still avoid the neurons that drive it? <span class="ref">Khona et al. 2023; Achterberg et al. 2023</span></p>
-<p class="fut-from">answers: how close to cortex</p>
-:::
-::: {.card .fragment .fade-in}
-[How a rate budget makes specialists]{.kicker}
-
-<p>Where the activity goes within a trial, which neurons carry the output, feature-specific inhibition, and what it costs in robustness to noise.</p>
-<p class="fut-from">answers: how the rate side works</p>
-:::
-::: {.card .fragment .fade-in}
-[Connectivity geometry and degeneracy]{.kicker}
-
-<p>Does a tighter synaptic budget lower the dimensionality of the wiring and compress task representations? Which properties are shared by all seeds of a point, and which differ? <span class="ref">Chakravarthula et al. 2026; Santhosh &amp; Narayanan 2026</span></p>
-<p class="fut-from">answers: how general; seed differences as data</p>
-:::
-:::
-:::
-
-::: notes
-- Premise: four next steps, each answering one gap of the previous slide. One per click.
-- 1, from correlation to cause (gap: why, whether it helps). (a) A factorial set: a few rate budgets × a few synaptic budgets, 5 seeds each, so each budget varies with the other fixed (the front placed its points itself, ρ −0.43). (b) Intervention: take trained networks with a tight synaptic budget, rewire them to the degree-preserving null of the motif slides (destroys reciprocity and shared profiles, keeps every neuron's degrees and out-strengths), fine-tune under the same budgets, compare accuracy and retraining time with an unrewired copy. If the structure is needed, rewired networks do worse; if it is a by-product of pruning, they recover it or do as well. Cheap: existing networks, short retraining.
-- 2, space and cell types (gap: cortex). Distance-dependent wiring cost with neurons placed in space (Khona et al. 2023, Neural Comput.; Achterberg et al. 2023, Nat. Mach. Intell.: a spatial cost alone gives modularity and mixed selectivity). Our L1 counts synapses, not length. Inhibitory subtypes (e.g. PV-, SOM-, VIP-like by connectivity) were deferred on purpose (E/I first). Test: does the "inhibition avoids its drivers" result, the clearest difference from cortex, survive?
-- 3, how the rate budget makes specialists (gap: mechanism on the rate side; reports/IDEAS.md §D). An L1 rate cost counts activity, not neurons, so it should pick few, cheap neurons and fire them only when needed. Measures from one simulation per network: activity per trial period (fixation, stimulus, delay, response) and E vs I; the share of the output drive carried by the top neurons; direction tuning width; effective E→I→E inhibition vs tuning similarity (feature-specific inhibition); then the price: accuracy vs evaluation noise and lesion size (redundancy).
-- 4, connectivity geometry and degeneracy (two recent papers). Chakravarthula, Ito, Tzalavras & Cole (Nat. Neurosci. 2026): in human cortex the dimensionality of connectivity predicts whether task representations are compressed or expanded; their dimensionality is the similarity of connection patterns, not sparsity. Here: participation ratio of the rows of $W_\text{rec}$ across the front vs the dimensionality of the task-variance profiles; shared task profiles under a synaptic budget suggest compression. Santhosh & Narayanan (iScience 2026): many networks reach the same performance by different means (degeneracy), with strong network-to-network variability, memory tasks the most sensitive. Here: treat the 5 seeds of a point as a population; which properties are invariant (shared profiles, reciprocity: small seed SD) and which degenerate (cluster number, memory group size: seed SD ≈ front spread).
-- Not chosen for the talk: more tasks / transfer to a new task (Driscoll et al. 2024 motif reuse; needs new training), inhibition-stabilisation and E/I balance tests, $\rho(W_\text{rec})$ drift during training, an L0 / connection-probability formulation of the synaptic cost.
+  - Clusters at 40 neurons ("crisp"): 3.1 vs 2.2, unconstrained 1.5 (partial −0.87). I clusters ≈ 4.7 everywhere, no direction (R² 0.07): this is an E-neuron effect.
+  - Clamping, rest of the family − other families (E groups of 10): 8.2 vs 3.5 points, unconstrained 2.8 (partial −0.89).
+  - Memory group (k50): ρ +0.86 over the 35 points with > 180 active neurons; at the loosest synaptic third 7 vs 23 neurons. Seed-noisy: a trend, not per point.
+  - Anti gets its own group more often with a tighter rate budget (−0.41).
+  - Conclusion (suggests): computation becomes more modular, mostly among E neurons: specialist neurons, task families kept apart, damage contained. Not claimed: less overlap between computational groups with a tighter rate budget (the overlap slide shows no rate trend, except a little more no-go–match sharing).
+- Click 2, tighter synaptic budget (green, bottom). Each holds inside every rate third:
+  - E/I balance of the drive onto E tips towards excitation; at loose synaptic budgets towards inhibition (E/I balance slide).
+  - Shared task profiles (AUC, mean of the four types): 0.50–0.52 → 0.69–0.73 from loosest to tightest synaptic third; unconstrained 0.50 (partial −0.98).
+  - E→E co-firing AUC 0.63–0.65 → 0.82–0.85 (unconstrained 0.62); I-linked neurons oppose (I→E 1 − AUC up to 0.86).
+  - Reciprocal E↔E 1.2–1.5× → 6.2–6.3× chance (up to 10×); I↔I 1.3–1.5× → 2.6–4.1×; E triads with a reciprocal pair (111D) 1.1–1.5× → 5.3–7.2×. Unconstrained 1.1×.
+  - Single-neuron clamping: median damage per active E neuron 0.6–0.9 → 4.5–11 points, unconstrained 0.8 (partial −0.89): no backup.
+  - Memory loses its own group only at the very tightest synaptic budgets; anti gets its own group less often (separable 0.72 → 0.12 from loose to tight).
+  - Memory–match overlap: partial synaptic ρ −0.44 (p 0.007), 3.3× chance at the tightest synaptic third → 1.0× at the loosest. Partly expected (every match task is a memory task); the trend with the budget is the result.
+  - Secondary: holding the synaptic cost fixed, a tighter rate budget adds to the wiring effects (partials −0.3 to −0.5).
+  - Conclusion (suggests): connectivity becomes structured around function (who is wired to whom follows what they do), with less redundancy and more reuse of the same neurons for related computations.
+- Click 3, inhibition (red dashed, bottom right, inside or right of the green strip): weighted E↔I reciprocal pairs 0.11× at the tightest synaptic + loosest rate third, 0.9–1.1× at loose synaptic budgets; feedforward inhibition 0.14× / 0.18×. Partial ρ +0.81 with the rate cost, −0.60 with the synaptic cost. I synapses join neurons with opposing activity. Interpretation (suggests): inhibition is used between competing groups rather than as feedback onto the neurons that drive it. Cortex has many E↔I pairs (e.g. Fino & Yuste 2011): a difference from cortex.
+- Click 4, both budgets and the edge: fewer E neurons used in any task (partials −0.72 rate, −0.84 synaptic). × = at most 2 of 5 networks at that point do every task (8 points), ○ = 3 or 4 of 5 (16 points). Worst-task accuracy falls with both (partials +0.73 rate, +0.72 synaptic). Every claim above also holds over the 53 points where at least 4 of 5 do every task.
+- Click 5, unconstrained: E active 50%, 5.0 tasks per E neuron, crisp clusters 1.5, clamping family − other 2.8 points, shared-profile AUC 0.50, E↔E 1.1×, single-neuron damage 0.8 points, memory group 24–36 neurons. None of the structure; it appears only with a budget.
+- Click 6, takeaway: the two budgets act on different levels. The rate budget shapes what neurons do (activity, specialisation, modularity); the synaptic budget shapes how they are wired (structure follows function, reuse, no backup).
 :::
 
 ## {.ty-slide}
@@ -1495,8 +1648,8 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 :::
 
 ::: notes
-- Recap, if there is time: (1) each budget controls its own basic quantity: synapses kept follow the synaptic budget, active neurons the rate budget. (2) A synaptic budget makes wired neurons co-fire (E) or oppose (I), makes connected neurons share task profiles, and raises reciprocal E↔E and I↔I pairs and E triads above chance. (3) A rate budget makes groups of neurons more distinct (still soft, silhouette ≤ 0.3), keeps more lesion damage inside the task family (specific damage, top group minus random groups, on the rest of the family minus on the other families: E 8.2 vs 3.5 points, tightest vs loosest rate third; above 0 at every point) and concentrates memory into fewer neurons (9 vs 36 in the examples). (4) Memory has its own neurons almost everywhere; decision, context, modality and integration nowhere.
-- Appendix (index slide, six chapters in the order of the talk): (1) budgets in detail and the earlier 3-seed L1 front, (2) all five E/I maps, (3) co-firing for all four types and its controls, (4) the motif null and counted motifs, (5) shared-task-profile histograms and strongest synapses, task-variance maps, groups at a fixed number of neurons, (6) lesion matrices, the specific lesion loss split into rest of the family and other families, single-neuron lesions (a synaptic budget removes redundancy) and the earlier memory-ring lesion.
+- Recap, if there is time: (1) each budget controls its own basic quantity: synapses kept follow the synaptic budget, active neurons the rate budget. (2) A synaptic budget makes wired neurons co-fire (E) or oppose (I), makes connected neurons share task profiles, and raises reciprocal E↔E and I↔I pairs and E triads above chance. (3) A rate budget makes groups of neurons more distinct (still soft, silhouette ≤ 0.3), keeps more clamping damage inside the task family (specific damage, top group minus random groups, on the rest of the family minus on the other families: E 8.2 vs 3.5 points, tightest vs loosest rate third; above 0 at every point) and concentrates memory into fewer neurons (9 vs 36 in the examples). (4) Memory has its own neurons almost everywhere; decision, context, modality and integration nowhere.
+- Appendix (index slide, six chapters in the order of the talk): (1) budgets in detail and the earlier 3-seed L1 front, (2) all five E/I maps, (3) co-firing for all four types and its controls, (4) the motif null and counted motifs, (5) shared-task-profile histograms and strongest synapses, task-variance maps, groups at a fixed number of neurons, (6) clamping matrices, the specific clamping loss split into rest of the family and other families, single-neuron clamping (a synaptic budget removes redundancy) and the earlier memory-ring clamping.
 :::
 
 ## {#appendix .apx-index}
@@ -1544,12 +1697,14 @@ $$r_{ij} = \mathrm{corr}(x_i, x_j)$$
 :::
 
 ::: apx-card
-[6 · Lesions and memory]{.kicker}
+[6 · Clamping and memory]{.kicker}
 
-- [Lesion matrices across the front](#apx-lesion-matrices)
-- [Specific lesion loss: rest of the family and other families](#apx-lesion-specific)
+- [Clamping matrices across the front](#apx-lesion-matrices)
+- [Specific clamping loss: rest of the family and other families](#apx-lesion-specific)
 - [A synaptic budget removes redundancy: single neurons become necessary](#apx-single-neuron)
 - [Memory sits in a few neurons under both budgets, spread out when unconstrained](#apx-memory-ring) <span class="apx-old">old L1 front</span>
+- [Optimised clamping: how the group is found](#apx-optimised-clamp)
+- [Clamping 11 other neurons breaks only the anti tasks](#apx-k50-anti)
 :::
 :::
 
@@ -1577,8 +1732,81 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 
 ::: notes
-- Backup slides for questions, in the order of the talk: setup, basic trends, co-firing, motifs, task profiles and groups, lesions and memory. Click a title to jump; the chip at the top right of every appendix slide comes back here.
+- Backup slides for questions, in the order of the talk: setup, basic trends, co-firing, motifs, task profiles and groups, clamping and memory. Click a title to jump; the chip at the top right of every appendix slide comes back here.
 - Main-deck answers come from front66. From the earlier 3-seed L1 front (the notes say so): "The front, 3 seeds per point", the two "Wired neurons co-fire" controls, and "Memory sits in a few neurons" (marked "old L1 front" in this index).
+:::
+
+## What the front tells us, and what it does not
+
+::: {.tk2}
+::: {.tk2-left}
+<div class="tk2-h">Tells us: most properties follow one budget</div>
+
+![](assets/takeaway_dirs_f66.svg){.fig .nostretch}
+
+<div class="sk-legend tk2-legend">direction on the front in which the property grows<br>bar: 95% over resampled points; dot size: fit R²</div>
+:::
+::: {.tk2-right}
+<div class="tk2-h">Does not tell us</div>
+<div class="tk-item fragment fade-in"><span class="tk-bul"></span><div><p class="tk-h">Why</p><p class="tk-d">correlations along one front: the two costs move together (ρ −0.43),<br>no budget was varied alone, nothing intervened on</p></div></div>
+<div class="tk-item fragment fade-in"><span class="tk-bul"></span><div><p class="tk-h">Whether the structure helps the tasks</p><p class="tk-d">reciprocal pairs, shared profiles, clusters:<br>used by the tasks, or left behind by the budget?</p></div></div>
+<div class="tk-item fragment fade-in"><span class="tk-bul"></span><div><p class="tk-h">How close to cortex</p><p class="tk-d">no space (a synapse has no length), no cell subtypes, rate units;<br>inhibition avoids its drivers here, cortex has many <span class="E">E</span>↔<span class="I">I</span> pairs</p></div></div>
+<div class="tk-item fragment fade-in"><span class="tk-bul"></span><div><p class="tk-h">How general</p><p class="tk-d">one task battery, one network size;<br>clusters are soft, and seeds differ as much as front points for some trends</p></div></div>
+:::
+:::
+
+<p class="cost-q fragment fade-in">A map of where structure appears, not yet of why.</p>
+
+::: notes
+- Premise: the previous slide drew regions; this one asks how separate the two budgets really are, and what the front cannot say.
+- Left figure: every property of the main slides as one row. x = the direction on the front in which it grows: ranks of the property regressed on the ranks of log rate cost and log synaptic cost over the 66 front points (standardised); the coefficient vector, turned towards tighter budgets, gives an angle: 0° (←) = grows as the rate budget tightens, 90° (↓) = as the synaptic budget tightens, 45° (↙) = both alike, beyond 90° (↘) = tighter synaptic but looser rate. Bar = 2.5–97.5% of 2000 bootstrap resamples of the points; dot size = R² of the fit (0.61–0.98). results/scripts/takeaway_front_map.py, numbers in results/cache/front_all_f66/takeaway_summary.txt.
+- Reading, "tells us": two bundles that do not overlap. Rate (orange), −13° to +20°: E active at a moment +1° (R² 0.98), tasks per E neuron −13°, crisp E clusters +16°, family-bound clamping damage +20°, memory group +11° (35 points with > 180 active neurons). Synaptic (green), +72° to +96°: shared task profiles +85° (R² 0.96), E co-firing +80°, E↔E +81°, I↔I +96°, 111D triads +80°, single-neuron necessity +72°. No interval of one bundle reaches the other. Inhibition (red), +106° to +151°: needs tight synapses and grows with a looser rate budget (E↔I +151°, partial ρ with rate +0.81). Both (grey), +45° to +57°: fewer E neurons used in any task, lower worst-task accuracy: the edge.
+- So: the two costs leave dissociable marks. Cortex-like wiring (reciprocal E pairs, Song et al. 2005 ~4×; triads with reciprocal pairs) and shared task profiles of connected neurons appear only under a synaptic budget; specialist neurons, crisper clusters and family-bound clamping damage under a rate budget; the unconstrained network shows neither.
+- Click 1, why: everything is correlational along one front. Partial correlations and the per-third medians separate the costs statistically, but the search placed the points (costs anti-correlated, ρ −0.43), no budget was varied with the other held fixed, and nothing was intervened on (clamping tests necessity, not origin).
+- Click 2, whether the structure helps: the L1 projection keeps strong synapses between co-active neurons, so reciprocity and shared profiles could be what pruning leaves behind rather than what the tasks need. The appendix controls (not shared input, not there at initialisation, also in the strongest 1% of synapses) exclude simple artefacts, not a by-product.
+- Click 3, cortex: L1 of the weights counts synapse number and strength, not wire length (no spatial embedding); one E and one I type (no PV / SOM / VIP); rate units, no spikes; the inhibition result is the opposite of cortex, where E↔I connections are dense and often reciprocal (Fino & Yuste 2011).
+- Click 4, how general: one battery (Yang et al.'s 20 tasks), 256 neurons, one training recipe (150k steps; the 66 points of a seed trained in one batch on one trial stream). Seed noise is as large as the front-wide spread for some trends: E effective number of clusters (seed SD 1.59 vs 1.28 between points), I clamping (1.8 vs 1.4), memory group size (0.21 vs 0.23 in log10 k50); these are trends across the front, not per point. Clusters are soft (silhouette ≈ 0.3; k-means always returns clusters). Clamping is to the trial mean, not silencing; k50 comes from one optimiser and is an upper bound.
+- Takeaway: a map of where structure appears, not yet of why.
+:::
+
+## Future directions
+
+::: {.fut-wrap}
+::: {.grid2 .fut}
+::: {.card .fragment .fade-in}
+[From correlation to cause]{.kicker}
+
+<p>Vary one budget with the other fixed. Rewire trained networks to chance, keeping every neuron's degrees, and retrain: do reciprocal pairs and shared task profiles help the tasks?</p>
+<p class="fut-from">answers: why, and whether the structure helps</p>
+:::
+::: {.card .fragment .fade-in}
+[Space and cell types]{.kicker}
+
+<p>A wiring cost that grows with distance, and inhibitory subtypes. Does inhibition still avoid the neurons that drive it? <span class="ref">Khona et al. 2023; Achterberg et al. 2023</span></p>
+<p class="fut-from">answers: how close to cortex</p>
+:::
+::: {.card .fragment .fade-in}
+[How a rate budget makes specialists]{.kicker}
+
+<p>Where the activity goes within a trial, which neurons carry the output, feature-specific inhibition, and what it costs in robustness to noise.</p>
+<p class="fut-from">answers: how the rate side works</p>
+:::
+::: {.card .fragment .fade-in}
+[Connectivity geometry and degeneracy]{.kicker}
+
+<p>Does a tighter synaptic budget lower the dimensionality of the wiring and compress task representations? Which properties are shared by all seeds of a point, and which differ? <span class="ref">Chakravarthula et al. 2026; Santhosh &amp; Narayanan 2026</span></p>
+<p class="fut-from">answers: how general; seed differences as data</p>
+:::
+:::
+:::
+
+::: notes
+- Premise: four next steps, each answering one gap of the previous slide. One per click.
+- 1, from correlation to cause (gap: why, whether it helps). (a) A factorial set: a few rate budgets × a few synaptic budgets, 5 seeds each, so each budget varies with the other fixed (the front placed its points itself, ρ −0.43). (b) Intervention: take trained networks with a tight synaptic budget, rewire them to the degree-preserving null of the motif slides (destroys reciprocity and shared profiles, keeps every neuron's degrees and out-strengths), fine-tune under the same budgets, compare accuracy and retraining time with an unrewired copy. If the structure is needed, rewired networks do worse; if it is a by-product of pruning, they recover it or do as well. Cheap: existing networks, short retraining.
+- 2, space and cell types (gap: cortex). Distance-dependent wiring cost with neurons placed in space (Khona et al. 2023, Neural Comput.; Achterberg et al. 2023, Nat. Mach. Intell.: a spatial cost alone gives modularity and mixed selectivity). Our L1 counts synapses, not length. Inhibitory subtypes (e.g. PV-, SOM-, VIP-like by connectivity) were deferred on purpose (E/I first). Test: does the "inhibition avoids its drivers" result, the clearest difference from cortex, survive?
+- 3, how the rate budget makes specialists (gap: mechanism on the rate side; reports/IDEAS.md §D). An L1 rate cost counts activity, not neurons, so it should pick few, cheap neurons and fire them only when needed. Measures from one simulation per network: activity per trial period (fixation, stimulus, delay, response) and E vs I; the share of the output drive carried by the top neurons; direction tuning width; effective E→I→E inhibition vs tuning similarity (feature-specific inhibition); then the price: accuracy vs evaluation noise and the number of neurons clamped (redundancy).
+- 4, connectivity geometry and degeneracy (two recent papers). Chakravarthula, Ito, Tzalavras & Cole (Nat. Neurosci. 2026): in human cortex the dimensionality of connectivity predicts whether task representations are compressed or expanded; their dimensionality is the similarity of connection patterns, not sparsity. Here: participation ratio of the rows of $W_\text{rec}$ across the front vs the dimensionality of the task-variance profiles; shared task profiles under a synaptic budget suggest compression. Santhosh & Narayanan (iScience 2026): many networks reach the same performance by different means (degeneracy), with strong network-to-network variability, memory tasks the most sensitive. Here: treat the 5 seeds of a point as a population; which properties are invariant (shared profiles, reciprocity: small seed SD) and which degenerate (cluster number, memory group size: seed SD ≈ front spread).
+- Not chosen for the talk: more tasks / transfer to a new task (Driscoll et al. 2024 motif reuse; needs new training), inhibition-stabilisation and E/I balance tests, $\rho(W_\text{rec})$ drift during training, an L0 / connection-probability formulation of the synaptic cost.
 :::
 
 ## Synaptic budget: a hard limit {#apx-syn-budget .apx data-apx="1 · Budgets and the front"}
@@ -1990,7 +2218,7 @@ down to 0.25).
 - Data: CMC_FRONT=f66 results/scripts/neff_fixed_n.py → results/cache/front_all_f66/sil_fixed_n/neff_fixed_n.csv and neff_summary.txt; figure results/scripts/neff_front_map.py (assets/neff_grid_f66.svg).
 :::
 
-## Lesion matrices across the front {#apx-lesion-matrices .apx data-apx="6 · Lesions and memory"}
+## Clamping matrices across the front {#apx-lesion-matrices .apx data-apx="6 · Clamping and memory"}
 
 <script src="assets/lesion_front_data_f66.js"></script>
 <script src="lesion_front_anim.js"></script>
@@ -2000,14 +2228,14 @@ down to 0.25).
 :::
 
 ::: notes
-- Premise: the damage matrix of the main-deck slide "Lesions: clamp a task's top neurons, test all 20 tasks", for every point of the front, now as specific loss.
+- Premise: the damage matrix of the main-deck slide "Clamping a task's top neurons, test all 20 tasks", for every point of the front, now as specific loss.
 - Interaction: hover or click a point; right: its two 20 × 20 matrices. Left matrix: E groups of 10 (top 10 of 204 E by task variance per task); right: I groups of 2 (top 2 of 52 I). Row = the task whose group is clamped (mean-clamped), column = the tested task. Entry = specific loss: $D[a,t] - \frac{1}{20}\sum_g R[g,t]$, with $D$, $R$ = max(0, −accuracy change) in % points for the top group of task $a$ and random group $g$ (20 random groups of the same size from the same population's active neurons; baseline per tested task); per network, then the mean over the point's networks. Diverging scale, white = 0, red = more loss than random groups, blue = less (−20 to 20 points, clipped). Diagonal = own task. Tasks ordered by family, family blocks framed on the diagonal. Under the map: that point's mean specific loss on the rest of the clamped task's family and on the other families, E and I. Starts at the unconstrained network.
 - What to show: unconstrained (pale everywhere: E rest of family 5.5, other families 2.7; I 3.9, 1.9), a point at a tight rate budget (the family blocks stand out most), a point at a tight synaptic budget (more red outside the blocks on average, E other families 5.2 vs 3.3 at the loosest third, mostly in the delay tasks; some of these points also show large blue areas, where random groups already cost a lot, e.g. g1_39).
 - Blue cells: about a quarter of the off-diagonal entries are below 0 (the task's top group hurts that task less than a random group would; mostly small, 9% below −2 points for E). The averages are above 0 at every point but one (I, other families, g0_41: −0.4).
-- Reading: the blocks are the darkest part at every point, but the damage does not stay inside them; it leaks into other families, most of all into tasks with the same kind of computation (delay tasks). Main deck "Lesion damage stays in the family, more so under a tighter rate budget": the difference of the two numbers under the map (rest of the family − other families), for every point.
+- Reading: the blocks are the darkest part at every point, but the damage does not stay inside them; it leaks into other families, most of all into tasks with the same kind of computation (delay tasks). Main deck "Clamping damage stays in the family, more so under a tighter rate budget": the difference of the two numbers under the map (rest of the family − other families), for every point.
 :::
 
-## Specific lesion loss: rest of the family and other families {#apx-lesion-specific .apx data-apx="6 · Lesions and memory"}
+## Specific clamping loss: rest of the family and other families {#apx-lesion-specific .apx data-apx="6 · Clamping and memory"}
 
 ::: {.trimap .pairmap .lesfam}
 ::: {.trimap-rows}
@@ -2052,9 +2280,9 @@ down to 0.25).
 :::
 
 ::: notes
-- Shows: the two maps behind the main-deck slide "Lesion damage stays in the family, more so under a tighter rate budget" (that slide plots their difference, rest of the family − other families). Premise: does a task's top group damage mainly its own family, beyond what any group of that size would cost? Raw losses (main deck, the lesion explainer) mix two things: what the top group does specifically, and how fragile a network is to clamping any group. So here: specific loss = the top group's loss minus that of random groups of the same size.
+- Shows: the two maps behind the main-deck slide "Clamping damage stays in the family, more so under a tighter rate budget" (that slide plots their difference, rest of the family − other families). Premise: does a task's top group damage mainly its own family, beyond what any group of that size would cost? Raw losses (main deck, the clamping explainer) mix two things: what the top group does specifically, and how fragile a network is to clamping any group. So here: specific loss = the top group's loss minus that of random groups of the same size.
 - Math, per network: $D[a,t] = \max(0, -\Delta\mathrm{acc}_t)$ in % points with task $a$'s top group clamped (mean-clamped); $R[g,t]$ the same with random group $g$ clamped (20 random groups of the same size, drawn from the same population's active neurons). Specific loss $S[a,t] = D[a,t] - \frac{1}{20}\sum_g R[g,t]$, baseline per tested task $t$. Rest of the family = mean over the 20 clamped tasks $a$ of the mean of $S[a,t]$ over the other tasks $t$ of $a$'s family ($t \ne a$); other families = the same over the tasks of the other four families (Yang et al.'s five: Go, Anti, DM, Dly DM, Matching). Point = mean of its 5 networks (unconstrained: 3).
-- Figure: top row E groups of 10 (top 10 of 204 E by task variance), bottom row I groups of 2 (top 2 of 52 I); separate colour scales, E 0 to ≥ 20 points, I 0 to ≥ 10 (white = no specific loss; clipped at the top: E rest of family reaches 24.4, I 11.2). Clipped at 0 at the bottom: only one point is below 0 (I, other families, g0_41: −0.4). Hollow: the 4 points with fewer than 10 active I (5-seed mean; g0_19, g4_09, g4_28, g4_47): their random pairs, drawn from 3–9 active I, often include the top 2, so the specific loss there is a lower bound. Maps: CMC_FRONT=f66 results/scripts/lesion_family_front_map.py --specific (lesion caches only, no simulation).
+- Figure: top row E groups of 10 (top 10 of 204 E by task variance), bottom row I groups of 2 (top 2 of 52 I); separate colour scales, E 0 to ≥ 20 points, I 0 to ≥ 10 (white = no specific loss; clipped at the top: E rest of family reaches 24.4, I 11.2). Clipped at 0 at the bottom: only one point is below 0 (I, other families, g0_41: −0.4). Hollow: the 4 points with fewer than 10 active I (5-seed mean; g0_19, g4_09, g4_28, g4_47): their random pairs, drawn from 3–9 active I, often include the top 2, so the specific loss there is a lower bound. Maps: CMC_FRONT=f66 results/scripts/lesion_family_front_map.py --specific (clamping caches only, no simulation).
 - Build: E row (with colour bar and legend), click: I row (with its bar), click: takeaway.
 - Numbers, E (median over the 66 front points [10–90%]; unconstrained): own task 20.4 [10.7–30.6] (9.1); rest of the family 11.3 [5.8–17.6] (5.5); other families 4.9 [2.3–10.0] (2.7). Family / other 2.0× [1.6–3.3] (unconstrained 2.0), family > other at 66 of 66 points and in 99% of the networks. All values above 0.
 - Numbers, I: own task 12.0 [5.7–15.7] (7.9); rest of the family 6.8 [3.6–9.3] (3.9); other families 3.6 [2.2–5.3] (1.9). Family / other 1.7× [1.3–2.2] (unconstrained 2.1), family > other at 65 of 66 points (90% of networks). Two I neurons do about 60–70% of the specific damage of ten E.
@@ -2064,7 +2292,7 @@ down to 0.25).
 - Caveats: families are our labels; the specific loss on other families is small but above 0 at almost every point, so the damage still leaks, mostly into tasks that share a computation (delay tasks, the explainer). Random groups are drawn from active neurons; the baseline is per tested task, not matched to the clamped task.
 :::
 
-## A synaptic budget removes redundancy: single neurons become necessary {#apx-single-neuron .apx data-apx="6 · Lesions and memory"}
+## A synaptic budget removes redundancy: single neurons become necessary {#apx-single-neuron .apx data-apx="6 · Clamping and memory"}
 
 ![](assets/lesion_fp_redundancy_f66.svg){.fig .nostretch style="height:440px;margin-top:0px"}
 
@@ -2089,7 +2317,7 @@ medians of the tightest vs loosest third of synaptic cost.]{.cite-line style="le
 - Caveat: part of this is fewer neurons sharing the same load; necessary is not the same as "what the neuron computes".
 :::
 
-## Memory sits in a few neurons under both budgets, spread out when unconstrained [old L1 front]{.tag} {#apx-memory-ring .apx data-apx="6 · Lesions and memory"}
+## Memory sits in a few neurons under both budgets, spread out when unconstrained [old L1 front]{.tag} {#apx-memory-ring .apx data-apx="6 · Clamping and memory"}
 
 <script src="assets/lesion_ring_data.js"></script>
 <script src="lesion_ring_anim.js"></script>
@@ -2109,3 +2337,91 @@ Clamp the most memory-specific neurons first. **Both budgets:** 6 of 108 <span c
 - The earlier version of the memory result (ranked by a score, not optimised; one seed). Use when asked how it looked before k50; the k50 slides supersede it.
 :::
 
+## Optimised clamping: how the group is found {#apx-optimised-clamp .apx data-apx="6 · Clamping and memory"}
+
+<script src="k50_explain.js"></script>
+
+::: {.k50x}
+<div class="k50x-gates"></div>
+<span class="fragment k50x-gfrag" data-fragment-index="1"></span>
+
+<div class="k50x-loss"><span class="fragment" data-fragment-index="2"><span class="k50x-adam">Adam:</span> min<sub>θ</sub> <i>L</i>(<i>θ</i>) = − <b class="k50x-with">break</b></span><span class="fragment" data-fragment-index="3"> &#43; <b>spare</b></span><span class="fragment" data-fragment-index="4"> &#43; <i>λ</i> · <b>#clamped</b></span></div>
+
+::: {.k50x-goals}
+::: {.k50x-goal .fragment data-fragment-index="2"}
+<div class="k50x-ico" data-ico="break"></div>
+<p><b class="k50x-with">Break</b> the tasks that use<br>the computation</p>
+:::
+::: {.k50x-goal .fragment data-fragment-index="3"}
+<div class="k50x-ico" data-ico="spare"></div>
+<p><b>Spare</b> the other tasks</p>
+:::
+::: {.k50x-goal .fragment data-fragment-index="4"}
+<div class="k50x-ico" data-ico="few"></div>
+<p><b>Clamp</b> as few neurons<br>as possible</p>
+:::
+:::
+
+::: {.k50x-read .fragment data-fragment-index="5"}
+<div class="k50x-rd"></div>
+:::
+<div class="sk-legend k50x-legend fragment" data-fragment-index="6">margin = intact accuracy − accuracy with all active neurons clamped</div>
+:::
+
+::: notes
+- Premise: the question of the main-deck slide "Tasks are mixtures of computations" needs a search over groups of neurons: too many groups to try them all, so we let an optimiser find the group, then read off its size.
+- Build. On entry (auto): a small frozen network, nodes light up with their rate as trial time runs (the dotted cursor loops); one neuron is circled, and on the right is its firing rate $r$ over the trial on 5 trials of one task (thin blue lines; different stimulus directions, so different shapes) and their mean $\bar r$ (dashed; the mean over that task's trials at each time step: the clamp target). Every gate is at keep = 1: each trial keeps its own trace, so the neuron still tells the trials apart.
+- Click 1 (training): every active neuron gets a keep gate (the bars). They all start at 0.5 (theta = 0): every neuron is half clamped, $r \rightarrow keep\cdot r + (1-keep)\cdot\bar r$, so every trial trace moves halfway towards $\bar r$. The left card widens and shows the inset: keep $= \sigma(s\,\theta)$, one dot per gate on that curve. Then the optimiser runs (step counter 0 → 200): the network stays frozen, only the $\theta$ (one per neuron) are trained, by Adam; $s$ grows 1 → 100, so the curve turns into a step and every dot (gate) is pushed to 0 or 1 as its $\theta$ moves left or right of 0. Most end at 1 (kept), a few at 0 (orange, ringed: clamped to their mean). The circled neuron (ringed dot) is one of the clamped: its gate slides to 0 and all its trial traces collapse onto $\bar r$ (blue → orange): it still fires, at the task's average rate, but no longer carries which trial it is.
+- Clicks 2-4: the loss the optimiser (Adam) minimises over $\theta$, one term per click, with its goal panel: (2) the inset fades out and the cards slide back; $\min_\theta L(\theta) = -$break: break the tasks that use the computation; (3) $+$spare: spare the others; (4) $+\lambda\cdot$#clamped: clamp as few neurons as possible. The weights and tolerances (0.2, 2, 2 points, λ) are constants, in the full method below.
+- Click 5 (readout, animated): the neurons ranked by their gate (most clamped first), the top k = 1, 2, 3 clamped hard on held-out trials (bracket); the Break bars (tasks that use the computation) fall towards the dashed half-margin line, the Spare bars (other tasks) stay in the grey 5-point band; it stops at the first k with two ticks: the smallest group (k50). Click 6: margin legend.
+- Math: keep$_i = \mathrm{sigmoid}(\theta_i s)$, $s$ annealed 1 → 100 so every gate ends near 0 or 1; 200 Adam steps (lr 0.1), 32 noise-free trials per task. Objective: break the with-tasks ($-\mathrm{mean}_{with}\min(dA_t/m_t, 1)$ plus a small loss-based term), protect the others ($2\sum_{without}\mathrm{relu}(dA_t - 0.02)$), clamp few ($\lambda\sum_i(1 - keep_i)$, $\lambda \in \{0.0005, 0.008, 0.03\}$: three rankings, k50 = the minimum over them).
+- k50(C) = the smallest $k$ such that clamping the top-$k$ neurons gives $\mathrm{mean}_{t \in with(C)}\min\big((acc0_t - acc_t)/margin_t,\,1\big) \ge 0.5$ and $\max_{t \notin with(C)}(acc0_t - acc_t) \le 0.05$; $margin_t = acc0_t - $ accuracy with all active neurons clamped; tasks with margin < 0.1 are left out. None up to all active neurons: not separable.
+- Caveat: an optimiser's ranking, so k50 is an upper bound on the truly smallest group.
+
+- FULL METHOD (if asked; lesion_components_k50.py, per network, network frozen, noise-free dynamics):
+- Computations C: memory, anti, decision, no-go, match, context, modality, integration, from the task design table. with(C) = tasks that need C; without(C) = every other task. Modality: with = the ring 1 tasks (DM 1, Ctx DM 1, Dly DM 1, Ctx Dly DM 1), so their ring 2 twins are protected.
+- Baselines on held-out trials (10 eval seeds × 64 = 640 trials per task): acc0_t intact; chance_t = accuracy with ALL active neurons clamped; margin_t = acc0_t − chance_t. Tasks with margin < 0.1 are dropped from both lists; C with no task left is undefined. Null check: clamping nothing must flip 0 trials.
+- Mean-clamp: after every time step, $r_i(t) \rightarrow keep_i\,r_i(t) + (1 - keep_i)\,\bar r_i(t)$, $\bar r_i(t)$ = intact rate of neuron i at time t averaged over that task's trials ($r$ = the rate, $h$ in the code). Only active neurons get a gate; the rest stay free.
+- Gates: $keep_i = \sigma(s\,\theta_i)$, $\theta_i = 0$ at start (keep 0.5), $s = 100^{step/199}$ (1 → 100) so the gates end near 0 or 1. One gate vector per (C, λ), all optimised together.
+- Optimisation trials: 32 noise-free trials per task, seeds 20000+ (never the eval trials). Per task: soft-accuracy drop $dA_t$ and normalised loss damage $dn_t = (L_t - L^0_t)/(L^{all}_t - L^0_t)$; $m_t$ = the hard accuracy margin on these trials (floor 0.05).
+- Soft accuracy (differentiable copy of the scoring rule): go trials $\sigma((\pi/5 - |\text{angle error}|)/0.2)\cdot\sigma((0.5 - \text{fixation output})/0.05)$; no-go trials $\sigma((\text{fixation output} - 0.5)/0.05)$.
+- Objective: $J(\theta) = -\frac{1}{|with|}\sum_{t \in with}\big[\min(dA_t/m_t, 1) + 0.2\min(dn_t, 1)\big] + 2\sum_{t \in without}\mathrm{relu}(dA_t - 0.02) + \lambda\sum_i(1 - keep_i)$. Adam, 200 steps, lr 0.1, $\lambda \in \{0.0005, 0.008, 0.03\}$ (three rankings).
+- Ranking: neurons sorted by $-\theta_i$ (most clamped first). The gates are only used to order the neurons.
+- Readout on the held-out trials, hard clamp of the top k: $D_t(k) = acc0_t - acc_t(k)$; $on(k) = \mathrm{mean}_{t \in with}\min(D_t/margin_t, 1)$; $off(k) = \max_{t \in without} D_t$. k50(C) = the smallest k where any of the 3 rankings gives $on \ge 0.5$ and $off \le 0.05$ ("50" = half the margin). None up to all active neurons: not separable.
+- k grid: 1–16 every k, then 18–32 step 2, 36–64 step 4, 72–128 step 8, then step 16, plus all active; above 16, k50 is only known to the grid step. A ranking stops early once it succeeds, or once every without-task loses > 5 points at two k in a row.
+- Controls at k50: 20 random groups with the same E/I numbers; and the k neurons that hurt the with-tasks most one at a time (single-neuron clamping fingerprint).
+- Limits: non-convex search, 3 rankings, no restarts (upper bound); the soft score is trained on 32 trials but judged with the hard rule on 640; noise-free trials.
+:::
+
+## Clamping 11 other neurons breaks only the anti tasks {#apx-k50-anti .apx data-apx="6 · Clamping and memory"}
+
+::: {.r-stack .k50st}
+::: {.k50st-item .fragment .fade-out data-fragment-index="1"}
+<p class="k50st-task">Anti<span>respond opposite to the stimulus</span></p>
+
+![](assets/k50_pca_fdanti_f66_anti_intact.gif){.fig}
+:::
+::: {.k50st-item .fragment .fade-in-then-out data-fragment-index="1"}
+<p class="k50st-task">Anti<span>respond opposite to the stimulus</span></p>
+
+![](assets/k50_pca_fdanti_f66_anti_clamped.gif){.fig}
+:::
+::: {.k50st-item .k50st-bars .fragment .fade-in data-fragment-index="2"}
+<p class="k50st-task">All 20 tasks<span>same 11 neurons clamped</span></p>
+
+![](assets/k50_bars_g3_35_anti.svg){.fig}
+:::
+:::
+
+<p class="cost-q fragment fade-in" data-fragment-index="3">Not just memory: anti has its own neurons too, and clamping them spares the other tasks.</p>
+
+::: notes
+- Premise: the previous slide says other computations get their own group in some networks. One example, in the same network as the memory slides (g3_35 seed 0, tighter rate budget 0.011, synaptic 0.024): its anti group is 11 neurons (all E), none of them among the 9 memory neurons.
+- On entry: Anti, intact: 16/16 correct; all test trials 100%. Top 3 PCs 61% of the variance.
+- Click 1: the same trials with the 11 anti neurons clamped (mean-clamping, as before): 4/16 correct; all test trials 100% → 31%.
+- Click 2: all 20 tasks with the 11 clamped, on all held-out test trials: Anti −69, RT Anti −73 points; every other task within 1.1 points (Dly DM tasks −0.5 to −1.1). Bold = anti tasks. Dly Anti is not hit (0): with a delay the network solves the anti step another way (its memory group, previous slides, does break it).
+- Click 3: takeaway.
+- Control: 11 random active neurons clamped cost anti tasks only 0.2 points on average.
+
+- Source: CMC_FRONT=f66 CMC_K50_COMP=anti results/scripts/fig_k50_pca.py steps:fdanti bars (+ CMC_THEME=dark for the twins), from results/cache/front_all_f66/front66/g3_35_s0_components.npz.
+:::

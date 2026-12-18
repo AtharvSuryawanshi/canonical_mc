@@ -2,6 +2,8 @@
 // theme variables only (style.css), so light and dark mode need no second set of files.
 //   <div class="roadmap"> on a slide "## {.roadmap-slide .rm-N}": four columns of tiles, column N is current. Columns
 //   before N are done, after N sit behind a veil (style.css); the veil over column N fades out when the slide is shown.
+//   "## {.roadmap-slide .rm-N .rm-sub-K}" (K 1-based, several allowed): item K of column N highlighted, the column's
+//   other items muted, only curves into the highlighted items in the accent.
 //   Curves (EDGES) link each tile to the earlier ones it builds on; curves into column N are drawn in the accent.
 //   <div class="rm-sketch" data-sketch="driscoll">: larger PCA sketch for the Driscoll et al. 2024 slide.
 (function () {
@@ -117,13 +119,6 @@
       }
       return out;
     },
-    // histograms
-    hist: () => {
-      const h = [5, 14, 27, 38, 33, 22, 13, 7, 3], out = [];
-      h.forEach((v, i) => out.push(`<rect x="${7 + i * 5.6}" y="${54 - v}" width="5.6" height="${v}" fill="${tint("var(--caption)", 34)}" stroke="${K}" stroke-width="1.2"/>`));
-      out.push(line(5, 54.5, 59, 54.5, K, 1.8));
-      return out;
-    },
     // E vs I: a balance
     ei: () => [
       line(7, 38, 57, 38, K, 2.2),
@@ -191,11 +186,11 @@
     { head: "Setup", items: [
       ["net", "Our network"], ["budgets", "Two budgets"], ["nsga", "NSGA-III front"], ["seeds", "5 seeds per point"]] },
     { head: "Basic trends", items: [
-      ["rates", "Firing rates"], ["syn", "Synapses"], ["hist", "Histograms"],
+      ["rates", "Firing rates"], ["syn", "Synapses"],
       ["ei", "<span class='E'>E</span> vs <span class='I'>I</span>"]] },
     { head: "Complex properties", items: [
       ["cofire", "Wired neurons co&#8209;fire"], ["motif", "Motifs"], ["tv", "Task variance"], ["l2l", "Shared task profiles"],
-      ["groups", "Groups"], ["lesion", "Lesions & PCA"]] },
+      ["groups", "Groups"], ["lesion", "Clamping & PCA"]] },
   ];
   const CHECK = `<svg class="rm-check" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -214,18 +209,22 @@
     const sec = root.closest("section");
     const m = sec && sec.className.match(/\brm-(\d)\b/);
     const cur = m ? +m[1] : 1;
+    // optional ".rm-sub-K" classes (1-based, several allowed): the current column's items K are highlighted, the rest muted
+    const subs = sec ? [...sec.className.matchAll(/\brm-sub-(\d+)\b/g)].map(x => +x[1]) : [];
     let h = `<div class="rm-kicker">Outline</div><div class="rm-grid"><svg class="rm-links" aria-hidden="true"></svg><svg class="rm-links rm-links-todo" aria-hidden="true"></svg>`;
     COLS.forEach((c, i) => {
       const st = i + 1 < cur ? "done" : i + 1 === cur ? "cur" : "todo";
       h += `<div class="rm-col ${st}${c.items.length > 4 ? " dense" : ""}" style="grid-column:${i + 1}"><div class="rm-head">${c.head}</div><div class="rm-items">`;
-      c.items.forEach(([ic, lab, sub]) => {
-        h += `<div class="rm-item" data-k="${ic}" data-col="${i}">${svgIcon(ic)}<div class="rm-lab">${lab}${sub ? `<span class="rm-sub">${sub}</span>` : ""}</div></div>`;
+      c.items.forEach(([ic, lab, sub], j) => {
+        const hl = st === "cur" && subs.length ? (subs.includes(j + 1) ? " hl" : " dim") : "";
+        h += `<div class="rm-item${hl}" data-k="${ic}" data-col="${i}">${svgIcon(ic)}<div class="rm-lab">${lab}${sub ? `<span class="rm-sub">${sub}</span>` : ""}</div></div>`;
       });
       h += `</div></div>`;
       h += `<div class="rm-seg ${st}" style="grid-column:${i + 1}"><span class="rm-line"></span>${st === "done" ? CHECK : ""}</div>`;
     });
     root.innerHTML = h + `</div>`;
     root.dataset.cur = cur;
+    if (subs.length) root.classList.add("rm-has-sub");
   }
 
   // ---------------------------------------------------------------- dependency curves, from the tiles' layout
@@ -248,7 +247,8 @@
     svg.dataset.sig = sig;
     svgs.forEach(v => { v.setAttribute("viewBox", `0 0 ${W} ${H}`); v.setAttribute("width", W); v.setAttribute("height", H); });
     const T = {}, C = {};
-    grid.querySelectorAll(".rm-item").forEach(t => { T[t.dataset.k] = box(t, grid); C[t.dataset.k] = +t.dataset.col; });
+    const D = {};                                                // muted items (".rm-sub-K" slides): their curves stay grey
+    grid.querySelectorAll(".rm-item").forEach(t => { T[t.dataset.k] = box(t, grid); C[t.dataset.k] = +t.dataset.col; D[t.dataset.k] = t.classList.contains("dim"); });
     const icx = k => T[k].l + (C[k] === 3 ? 33 : 41);           // x of the tile's icon centre (style.css paddings)
     // ports for "x" edges: spread along the tile edge, ordered by the other end's height so curves don't cross there
     const ports = {};
@@ -261,7 +261,7 @@
     });
     const out = { lo: [], hi: [], todo: [] };
     EDGES.forEach(([a, b, kind, pa, bulge], i) => {
-      const A = T[a], B = T[b], hot = C[b] === cur, s = hot ? 1.15 : 1;
+      const A = T[a], B = T[b], hot = C[b] === cur && !D[b], s = hot ? 1.15 : 1;
       let d, hd;
       if (!kind) {
         const x0 = A.r, y0 = A.cy + off[a + ">" + i], x1 = B.l - 0.5, y1 = B.cy + off[b + "<" + i], ex = x1 - 6 * s, k = (ex - x0) * 0.5;
