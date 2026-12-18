@@ -2,7 +2,7 @@ import sys, numpy as np, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
-sys.path.insert(0, "/home/atharv/Documents/Github/canonical_mc/results/scripts")
+sys.path.insert(0, "/home/atharv/Documents/Github/canonical_mc/results/scripts/compute")
 from fig_wiring_like2like import network
 from fig_wiring_roc import roc
 from fig_tv_ei_fanin import POINTS

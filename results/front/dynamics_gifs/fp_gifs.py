@@ -2,7 +2,7 @@ import sys, numpy as np, torch, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
-sys.path.insert(0, "/home/atharv/Documents/Github/canonical_mc/results/scripts")
+sys.path.insert(0, "/home/atharv/Documents/Github/canonical_mc/results/scripts/compute")
 from fig_fp_delaygo import setup, ALPHAS
 OUT = "/tmp/claude-1000/-home-atharv-Documents-Github-canonical-mc/739940c6-2167-4885-8e61-811b6968664a/scratchpad/"
 m, cfg, ck, tr, H, tgt, ud, ug = setup("C0", 4)

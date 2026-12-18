@@ -5,7 +5,7 @@
 //           every step); the end of the delay (= what is remembered at the go cue) as a dot; faint: intact ring
 //   bottom  accuracy on the 20 tasks, memory tasks (unit colour) left, the others (grey) right; tick = intact,
 //           dashed = the same number of random active neurons clamped
-// Data: assets/lesion_ring_data.js (results/scripts/lesion_ring.py). SVG, no libraries; all colours are CSS variables.
+// Data: assets/lesion_ring_data.js (results/scripts/compute/lesion_ring.py). SVG, no libraries; all colours are CSS variables.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const FONT = 'Cambria, "Cambria Math", Georgia, serif';

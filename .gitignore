@@ -78,11 +78,7 @@ target/
 # Jupyter Notebook
 .ipynb_checkpoints
 
-# Trained model weights
-# checkpoints/
-# All runs, including lambda_zoom weights (~1 MB per network), are committed:
-# long cluster sessions are unreliable, so git is the transfer. If runs/ grows
-# too large, move *.pt to git LFS rather than ignoring them.
+# Trained model weights: see the canonical_mc section at the end of this file.
 
 # IPython
 profile_default/
@@ -231,14 +227,47 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Paper PDFs stay local (size and copyright); cite them in the docs instead
+# ============================== canonical_mc ==============================
+# What goes in git and why: RULES.md ("What goes in git"). Patterns, not file names; .gitignore never untracks a file
+# that is already tracked, so everything committed before 2026-12-18 stays tracked until it is removed on purpose.
+
+# Paper PDFs stay local (size and copyright); papers/README.md lists them with full citations
 papers/*.pdf
 
-# Filippo's 90-point front, 450 networks (4.5 GB): weights stay out of git (copy with scp/rsync);
-# runs.csv and summary.json can still be committed.
-runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4/**/*.pt
-runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4_slim/**/*.pt
+# Network weights. Default for every NEW run: weights stay local (copied with scp / rsync / USB).
+# Small runs that an analysis needs are tracked explicitly (git add -f), and the two canonical fronts
+#   front66  = runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4   (3.3 GB of weights)
+#   L1 front = runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed             (132 MB of weights)
+# keep their runs.csv / summary.json in git; their (slim) weights are planned as a GitHub Release (cleanup step 2).
+runs/**/*.pt
+runs/**/runs.csv.appended
+runs/**/*_slim/
+runs/hebb_mats/
 
-# Talk-figure PDFs are intermediates for the old LaTeX deck (main.tex); the HTML deck uses the SVGs that
-# results/scripts/talk_style.save writes into presentation/html/assets/.
-presentation/figs/talk/*.pdf
+# LaTeX build files (archived LaTeX deck, paper crops in presentation/html/sources)
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+
+# Deck: PDF exports of the built deck, and the old LaTeX deck's intermediates that results/scripts/talk_style.save
+# and figures/anim_nsga3.py still write (presentation/figs/talk/*.pdf, frames_*)
+presentation/html/slides*.pdf
+presentation/figs/
+
+# Output folders of old figure scripts (their committed outputs are in archives/results/)
+results/conn_modules/
+results/cost_bars/
+results/ei_weights/
+results/learning_curves/
+results/selectivity/
+results/task_io/
+results/trials/
+results/unit_task_variance/
+
+# Notebook / test caches, scratch files
+notebooks/__marimo__/
+.pytest_cache/
+_tmp*.py

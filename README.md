@@ -10,10 +10,23 @@ train sign-constrained (Dale's law) RNNs on the Yang et al. (2019) cognitive tas
 battery while charging them for higher firing rates and for recurrent connectivity, and
 look at the Pareto front that trades task performance against those two costs.
 
+## Start here
+
+| You want to | Go to |
+|---|---|
+| know the rules (what goes in git, data flow between machines, naming, deck rules, wording) | [`RULES.md`](RULES.md) |
+| find the script, cache and slide of an analysis | [`results/INDEX.md`](results/INDEX.md) |
+| build or edit the talk | [`presentation/html/README.md`](presentation/html/README.md) |
+| read what was done, when, and why | [`docs/HANDOFF.md`](docs/HANDOFF.md) (running log), [`docs/IDEAS.md`](docs/IDEAS.md) (claims) |
+| the neuroscience behind the objectives / audited fixes | [`docs/theory.md`](docs/theory.md), [`docs/FIXED_ISSUES.md`](docs/FIXED_ISSUES.md) |
+| the papers | [`papers/README.md`](papers/README.md) |
+| context for an AI agent | [`CLAUDE.md`](CLAUDE.md) |
+
 ## Layout
 
 ```
-cmc/                    installable package -- all the code that runs
+README.md  RULES.md  CLAUDE.md
+cmc/                    installable package -- all the training code
   task.py               Yang et al. (2019) task battery, trial generation, c_mask
   network.py            LeakyRNN and DaleRNN (sign-constrained, E-only readout)
   train_cog.py          objectives, regularizers, budgets, training loop, CLI
@@ -24,22 +37,29 @@ cmc/                    installable package -- all the code that runs
   moo.py                NSGA-III (pymoo) search over cost budgets
   moo_zoom.py           many seeds at a few chosen budget points, every network saved
   batched.py            many networks trained together in one process (--batched)
+  moo_pick.py           picks zoom points from a finished moo front (cmc.moo_zoom --points)
+  fixed_points.py       fixed points of a trained DaleRNN (results/scripts/compute/fig_fp_*.py)
+  motifs.py             weighted E/I connectivity motifs with shuffle nulls (notebooks)
   paths.py              repo-anchored runs/ locations
   pareto.py, zoom_lambda.py   deprecated aliases of lambda_pareto / lambda_zoom
-notebooks/              lambda_pareto_analysis, moo_pareto_analysis, network analysis
-slurm/                  LRZ batch scripts (train, lambda_pareto, lambda_zoom, moo, moo_zoom)
-runs/                   all experiment output, committed (git is the cluster transfer)
-  checkpoints/          trained weights (written by cmc.train_cog)
-  lambda_pareto/<run>/  one directory per lambda sweep
-  lambda_zoom/<run>/    saved networks at chosen lambdas, weights included
-  moo/<run>/            one directory per NSGA-III search
-  moo_zoom/<run>/       saved networks at chosen budget points, weights included
-archives/               legacy code, kept for reference, not imported
-reports/                docs and write-ups:
-  theory.md             the neuroscience the objectives are meant to encode
-  FIXED_ISSUES.md       audited mismatches between that theory and the code
-  IMPLEMENTATION.md     implementation summary with exact values
-  PRESENTATION.md       talk outline; ABSTRACT.md: COSYNE 2027 plan
+tests/                  pytest: task generators, batched == single-network training
+slurm/                  batch scripts (LRZ AI Systems, lab cluster); slurm/f66/: the front66 analysis jobs
+runs/                   all training output (RULES.md section 2: which parts are in git)
+  checkpoints/          single trainings (cmc.train_cog)
+  lambda_pareto/<run>/  lambda sweeps          lambda_zoom/<run>/  saved networks at chosen lambdas
+  moo/<run>/            NSGA-III searches      moo_zoom/<run>/     saved networks at chosen budget points
+results/
+  INDEX.md              one row per analysis: compute script, cache, figure script, deck assets, slides
+  scripts/compute/      needs network weights or simulates; writes caches (and deck data)
+  scripts/figures/      reads caches only; writes figures (deck SVGs go to presentation/html/assets/)
+  scripts/*.py          shared helpers: talk_style.py (figure style, save()), front_map_style.py (front maps)
+  cache/                analysis caches, one folder per network set (front_all_f66 = front66, ...; README in each)
+  front/, front_all/    figure output of older analyses that live scripts still write or read
+presentation/html/      the talk: slides.qmd, animations (*.js), style.css, assets/, sources/, built slides.html
+notebooks/              analysis notebooks (lambda / moo fronts, zoom sets, cog20 front, task battery)
+docs/                   theory, fixed issues, implementation, MOO budgets, ideas, HANDOFF log; archive/
+papers/                 README with the reference list (the PDFs stay local)
+archives/               old code, notebooks, LaTeX deck, unused deck assets, old figure folders; never imported
 ```
 
 ## Install
@@ -122,8 +142,8 @@ sbatch slurm/lambda_zoom.sjob
 
 Each network lands in `runs/lambda_zoom/<run>/<point>/seed_XX.pt`, loadable with
 `cmc.train_cog.load_checkpoint`, together with its metrics and per-neuron task
-variance; `runs.csv` lists which seeds still do every task. Weights are committed
-(about 1 MB per network).
+variance; `runs.csv` lists which seeds still do every task (about 1 MB per network;
+whether the weights go in git: RULES.md section 2).
 
 Instead of a lambda grid, NSGA-III (pymoo) can choose which networks to train.
 Objectives are worst-task error and log metabolic / wiring cost, with
@@ -179,9 +199,41 @@ python -m cmc.moo_zoom --batched --batch-pop 50 --workers 2 --devices cuda:0,cud
 python tests/test_batched.py      # batched == single-network training, to float precision
 ```
 
-Analysis lives in `notebooks/`: `lambda_pareto_analysis.ipynb` for the fronts,
-`analysis_of_network.ipynb` for task variance and clustering,
-`task_exploration.ipynb` for the task battery itself.
+Notebooks in `notebooks/`: `lambda_pareto_analysis.ipynb` and `moo_pareto_analysis.ipynb` for the fronts,
+`moo_zoom_analysis.ipynb` for the saved zoom networks, `cog20_*` for the 20-task fronts (`cog20_front_explorer.py` is
+a marimo app: `marimo run notebooks/cog20_front_explorer.py`), `analysis_of_network.ipynb` for task variance and
+clustering, `task_exploration.ipynb` for the task battery itself. Dead notebooks are in `archives/notebooks/`.
+
+## Analyses, figures and the deck
+
+Every analysis of the talk is a row of [`results/INDEX.md`](results/INDEX.md). The chain is always
+
+```
+runs/**/seed_XX.pt  --results/scripts/compute/-->  results/cache/<set>/  --results/scripts/figures/-->  presentation/html/assets/NAME_<set>.svg  -->  slides.qmd
+```
+
+- **Recompute a cache** (needs the weights; slow): e.g.
+  `CMC_FRONT=f66 python results/scripts/compute/front_all.py --parts l2l --jobs 4`, then
+  `CMC_FRONT=f66 python results/scripts/compute/front_all.py --aggregate --no-figs`. On a cluster: `slurm/f66/`.
+- **Redraw a figure** (caches only; seconds): e.g.
+  `CMC_FRONT=f66 python results/scripts/figures/k50_memory_front_map.py`, and its dark twin with `CMC_THEME=dark`
+  in front. Figures land in `presentation/html/assets/`.
+- **Rebuild the deck**: `quarto render presentation/html/slides.qmd` (details in `presentation/html/README.md`).
+
+`CMC_FRONT` picks the network set: `f66` = front66 (the deck's main set), `l1` = the 3-seed L1 front, `l2` = the old
+L2 front (RULES.md section 4).
+
+## Where the big data lives
+
+| Data | Where | How to get it |
+|---|---|---|
+| front66 weights (330 networks, 3.3 GB) | `runs/moo_zoom/dale_all_front66_ratel1_fanin_150k_yang_seeds0to4/` on the laptop, the lab cluster and LRZ; `runs.csv` / `summary.json` in git | scp / rsync / USB; slim copies planned as a GitHub Release |
+| L1 front weights (210 networks, 132 MB) | `runs/moo_zoom/dale_all_l1front_fanin_150k_yang_3seed/`; `runs.csv` in git | as above |
+| Filippo's 90-point front (450 networks, 4.5 GB) | `runs/moo_zoom/dale_all_front90_fanin_150k_yang_seeds1to4/`; tables in git | scp / rsync (docs/LAB_CLUSTER_RUNS_filippo.md) |
+| older runs (lambda sweeps, zoom sets, searches) | in git, weights included | `git clone` |
+| analysis caches (all fronts) | `results/cache/` in git | `git clone` |
+| activity-correlation matrices (`front_all.py` part hebb) | `runs/hebb_mats/` (local) | recompute |
+| paper PDFs | `papers/*.pdf` (local) | `papers/README.md` lists them |
 
 ## Train on GPU (LRZ)
 

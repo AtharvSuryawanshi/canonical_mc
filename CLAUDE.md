@@ -7,77 +7,29 @@ RNNs on the Yang et al. (2019) cognitive task battery, penalize rate and
 wiring cost, and look at the resulting Pareto front (task accuracy vs.
 metabolic cost vs. wiring cost).
 
-## Layout
+## Where things are, and the rules
+
+**Read `RULES.md` first**: what goes in git and what not, the runs tiers, machines and data flow (who may commit
+what), naming, deck rules (light/dark, CSS variables, `NAME_dark.svg` twins) and wording (unconstrained, clamping).
+`README.md` has the repo map, install and rebuild commands. `results/INDEX.md` maps every analysis to its compute
+script, cache, figure script, deck assets and slides. Running history: `docs/HANDOFF.md`; open claims: `docs/IDEAS.md`.
 
 ```
-cmc/            installable package: task.py, network.py, train_cog.py,
-                front.py (dominance, feasibility), runner.py (train+eval one
-                network, common flags), lambda_pareto.py, lambda_zoom.py, moo.py,
-                moo_zoom.py, batched.py, paths.py. pareto.py / zoom_lambda.py are deprecated shims.
-notebooks/      lambda_pareto_analysis, moo_pareto_analysis, ...; import cmc.*
-slurm/          LRZ batch scripts
-runs/           ALL output: checkpoints/, lambda_pareto/, lambda_zoom/, moo/, moo_zoom/. Small runs
-                are committed incl. weights; large network sets (e.g. moo_zoom/..._front90_..., 4.5 GB)
-                are git-ignored and moved by scp/rsync/USB (see "Machines and data flow")
-archives/       legacy code, not imported by anything
-reports/        theory.md (neuroscience the objectives encode), FIXED_ISSUES.md (audit
-                of theory/code mismatches), IMPLEMENTATION.md, PRESENTATION.md, ABSTRACT.md
+cmc/            installable package: task.py, network.py, train_cog.py, front.py (dominance, feasibility), runner.py
+                (train+eval one network, common flags), lambda_pareto.py, lambda_zoom.py, moo.py, moo_zoom.py,
+                batched.py, paths.py. pareto.py / zoom_lambda.py are deprecated shims.
+results/        scripts/compute (needs weights, writes caches), scripts/figures (caches -> figures), cache/, INDEX.md
+presentation/   html/: the deck (slides.qmd, animations, assets/, sources/, built slides.html)
+runs/           ALL training output (see RULES.md §2 for what is in git)
+docs/           theory.md (neuroscience the objectives encode), FIXED_ISSUES.md (audit of theory/code mismatches),
+                IMPLEMENTATION.md, MOO_BUDGETS.md, IDEAS.md, HANDOFF.md, archive/
+notebooks/      analysis notebooks; import cmc.*
+slurm/  tests/  papers/ (README only; PDFs local)  archives/ (never imported)
 ```
 
 Env: `conda create -n cmc_env python=3.12 && pip install -r requirements.txt
 && pip install -e .`. Full install/run instructions are in README.md —
 don't duplicate them here.
-
-Naming: `lambda_*` = anything driven by hand-set lambdas (weighted sum),
-`moo_*` = the NSGA-III budget search. Shared, method-agnostic code lives in
-`cmc.front` / `cmc.runner`, never in a `lambda_*` or `moo` module.
-
-## Machines and data flow (agreed 2026-12-03; every session follows this)
-
-Machines: clusters = LRZ AI Systems (login.ai.lrz.de) and the lab cluster (tuwzc1n-amygdala);
-workstations = the Windows laptop and the Ubuntu machine (Dell Vostro).
-
-What travels how:
-- **git**: code (`cmc/`, `results/scripts/`, `slurm/`), small results (per-network caches
-  `results/cache/**/*.json|*.npz`, small `*.csv`), docs (`HANDOFF.md`, `reports/`), the deck
-  (`presentation/` sources and built assets).
-- **scp / rsync / USB, never git**: network files of large runs (full or slim `.pt`), training
-  histories, activity dumps, anything over ~50 MB.
-- **neither** (stays on the machine that made it): scratch scripts and figures, Slurm `.out`/`.err`
-  logs, slim copies (`front_all.py --slim`, rebuilt from the full files), `runs.csv.appended`,
-  per-seed debug plots.
-
-Who does what:
-- **Clusters** may: run jobs; add or extend the analysis code a job needs (e.g. a new
-  `front_all.py` part, a new `.sjob`); write per-network caches and run `--aggregate`; run sanity
-  checks; print text summaries; commit and push only those files.
-- **Clusters must not**: make figures (png/pdf/svg); touch `presentation/`, `HANDOFF.md`,
-  `reports/`, `IDEAS.md` or `CLAUDE.md`; edit `cmc/` unless asked; `git add runs/`; force-push or
-  rebase.
-- **Workstations**: figures, the deck, HANDOFF and reports, interpretation. Never commit large
-  network files.
-
-Avoiding conflicts:
-- `git pull` before starting, push when done, on every machine.
-- One machine edits a given file at a time; if a cluster is working on a script, workstations wait
-  for its push before editing it.
-- Results come by git *or* by scp, never both for the same files (git then refuses to overwrite).
-- `results/cache/front_all/metrics.csv` and `metrics_points.csv` are generated: never merge them by
-  hand; on a conflict take either version and re-run `front_all.py --aggregate`.
-
-## Deck: one deck, light and dark (key D)
-
-`presentation/html/slides.qmd` is ONE deck with a light/dark switch (key D; `?theme=dark` in the URL). Every edit
-must work in both modes, so:
-- Colours only through the CSS variables in `style.css` (`:root` = light, `html.dark` = dark partner). No new
-  hex literals in slides, CSS or animations; add a variable pair instead.
-- Animations (`*_anim.js`, `trial_sim.js`): SVG fills/strokes as `"var(--name)"` (or `color-mix(...)` with
-  `var(--bg)`); canvas code reads colours when drawing via `cmcColor` / `cmcRGB` (`_theme.html`).
-- Figures: a slide names `assets/NAME.svg` once; `dark_figs.lua` adds `assets/NAME_dark.svg` automatically if it
-  exists. Figures without a twin sit on a white tile in dark mode. When a figure is (re)made, make its dark twin
-  too: rerun the same script with `CMC_THEME=dark` (`talk_style.save` then writes only `NAME_dark.svg`, converting
-  greys / palette colours / white-anchored colour maps itself; no script changes needed). Never recompute caches or re-simulate networks just for dark mode without asking.
-- After an edit, check the slide in both modes.
 
 ## Model
 
@@ -88,7 +40,7 @@ must work in both modes, so:
 - Loss = task loss (masked MSE via `c_mask`) + `lambda_rate * rate_reg` +
   `lambda_connectivity * connectivity_reg`.
 
-## Neuroscience-faithfulness fixes already applied (see reports/FIXED_ISSUES.md)
+## Neuroscience-faithfulness fixes already applied (see docs/FIXED_ISSUES.md)
 
 These are the load-bearing facts — later work should not accidentally
 regress them:
@@ -113,7 +65,7 @@ regress them:
 6. Default eval noise level is `DALE_DEFAULT_NOISE_LEVEL = 0.1`.
 7. **Task generators match Yang 2019 (since 2026-11-19, `config["task_version"] = "yang"`).** Before
    that, Go/Anti/RT always used ring 1, RT switched the fixation input off at stimulus onset, Go/Anti
-   switched the stimulus off at go, and the loss mask was linear instead of squared (reports/FIXED_ISSUES.md
+   switched the stimulus off at go, and the loss mask was linear instead of squared (docs/FIXED_ISSUES.md
    #15-#18). Old checkpoints restore as `"v1"` and keep their old trials. **Every run before 2026-11-19 is
    on the v1 battery** and not comparable with runs after the fix. `Trial.add("stim")` requires `mods`.
 

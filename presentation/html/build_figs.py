@@ -14,11 +14,11 @@
   assets/lesion_data.js   data for the lesion explainer (lesion_anim.js): rate-constraint network, seed 0
   assets/lesion_front_data.js  data for the hover-a-point lesion matrices (lesion_front_anim.js): all 98 points
   assets/dist_front_data.js    data for the hover-a-point rate / weight histograms (dist_front_anim.js), from
-                               results/cache/front_all_l1/dist_hist.npz (results/scripts/dist_hist_front.py)
+                               results/cache/front_all_l1/dist_hist.npz (results/scripts/compute/dist_hist_front.py)
   assets/k50_data.js           data for the k50 explainer (k50_anim.js): f63 seed 0, memory and decision, and the
                                separable count per computation over the front (lesion_components_k50.py output)
   assets/hebb_front_data.js    data for the hover-a-point activity-correlation histograms (l2l_front_anim.js), from
-                               results/cache/front_all_l1/hebb_hist.npz (results/scripts/hebb_hist_front.py)
+                               results/cache/front_all_l1/hebb_hist.npz (results/scripts/compute/hebb_hist_front.py)
 
     python presentation/html/build_figs.py [nsga] [front] [l2l]   (cmc_env, repo root; plotly; names = only those)
     nsga: run with PYTHONHASHSEED=0 (the pymoo replay depends on the hash seed)
@@ -33,7 +33,7 @@ from matplotlib import colormaps, colors
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-sys.path.insert(0, str(REPO / "results/scripts"))
+sys.path[:0] = [str(REPO / "results/scripts" / d) for d in ("", "compute", "figures")]   # helpers, compute/, figures/
 from front_yang import POINTS, SEARCHES, load_front, load_points  # noqa: E402
 from talk_style import LABEL  # noqa: E402
 
@@ -578,7 +578,7 @@ def hebb_front_data():
     """Hover-a-point activity-correlation histograms (slide "Fire together, wire together across the front",
     l2l_front_anim.js with data-front HEBB_FRONT): as l2l_front_data, but the correlation of two neurons' activity within a
     task (sig_within of front_all.py part hebb, mean over tasks) for connected and unconnected pairs, from
-    <cache>/hebb_hist.npz (results/scripts/hebb_hist_front.py)."""
+    <cache>/hebb_hist.npz (results/scripts/compute/hebb_hist_front.py)."""
     l2l_front_data("hebb_hist.npz", ("hist_sig_within", "n_sig_within", "auc_sig_within"), "HEBB_FRONT",
                    "hebb_front_data.js", dict(xlab="activity correlation within a task", amin=0.0, amax=1.0,
                         aticks=[0, 0.25, 0.5, 0.75, 1]), fields=("EE", "IE"))     # as hebb_front_map.py
@@ -586,7 +586,7 @@ def hebb_front_data():
 
 def dist_front_data():
     """Hover-a-point rate and synaptic-weight histograms (slide "Rates and synaptic weights across the front",
-    dist_front_anim.js): for every front point (FRONT), from <cache>/dist_hist.npz (results/scripts/dist_hist_front.py),
+    dist_front_anim.js): for every front point (FRONT), from <cache>/dist_hist.npz (results/scripts/compute/dist_hist_front.py),
     the point's seeds pooled: E and I mean-rate histograms (fraction of the population's neurons, bin 0 = below 10^-3)
     and the kept-weight histogram per type (fraction of the kept synapses of that type), in units of 1e-4; mean kept
     synapses per network and their share of the possible ones; mean Gini of the E and I rates; mean Gini of the rates of
@@ -628,7 +628,7 @@ def dist_front_data():
 
 def k50_data(point=None, seed=0, show=("memory", "decision")):
     """k50 explainer (k50_anim.js, slide "Smallest group that breaks one computation"), from the k50 run
-    (results/scripts/lesion_components_k50.py, results/cache/front_all_l1/l1front/<point>_s<seed>_components.npz;
+    (results/scripts/compute/lesion_components_k50.py, results/cache/front_all_l1/l1front/<point>_s<seed>_components.npz;
     lesion_masks_REPORT.md section 10). Demo network L1 front f63 seed 0 (tight rate budget). Per shown computation C:
     the with-tasks, the clamp order (active neurons by optimised gate, the lambda shown) and the held-out accuracy of all
     20 tasks at each k of the sweep. memory: the lambda that gave k50 (k50 = 7), sweep up to k50; decision (not

@@ -1,6 +1,6 @@
-"""Shared style of the talk figures (presentation/figs/talk/*.pdf): drawn at the size they appear on a 16:9 Beamer
-slide (text width ~5.6 in), large labels, little text. Imported by presentation/figs/talk_figs.py, like2like.py and
-silhouette_seeds.py."""
+"""Shared style of the deck figures: drawn at the size they appear on a 16:9 slide (text width ~5.6 in), large labels,
+little text. save() writes presentation/html/assets/<name>[_<run>].svg (and its _dark twin with CMC_THEME=dark).
+Imported by most scripts in results/scripts/compute/ and results/scripts/figures/ (they put this folder on sys.path)."""
 import os
 from pathlib import Path
 

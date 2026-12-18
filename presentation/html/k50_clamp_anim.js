@@ -1,5 +1,5 @@
 // Slide "Clamping the 9 memory neurons breaks only memory tasks": the memory k50 group of front66 g3_35 seed 0, one
-// thing per click. Data: assets/k50_clamp_data_f66.js (window.K50_CLAMP; results/scripts/k50_clamp_data.py: 16 fixed
+// thing per click. Data: assets/k50_clamp_data_f66.js (window.K50_CLAMP; results/scripts/compute/k50_clamp_data.py: 16 fixed
 // noise-free trials per shown task, re-simulated intact and with the 9 neurons mean-clamped; 20-task accuracies from
 // the k50 cache). SVG + requestAnimationFrame, no libraries; every colour is a CSS variable (light / dark).
 // The step is the number of visible ".k50c-frag" spans:

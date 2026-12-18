@@ -10,7 +10,7 @@ One dot = one trial (the whole network state, 256 rates, projected on PCs); colo
 - `roc_threshold.gif`: the like-to-like AUC explained: a similarity threshold slides down, each threshold gives one ROC point (E→E, unconstrained top, C0 bottom). Made by `roc_gif.py <out_dir>` (imports fig_wiring_like2like / fig_wiring_roc).
 
 Made by the scripts here (`fp_gifs.py` -> gif1, gif2; `fp_gif3.py` -> gif3; `fp_gif_compare.py` -> gif4, gif5), run with
-the cmc_env from `results/scripts/` (they import fig_fp_delaygo / fig_fp_task_pair; gif2 needs the
+the cmc_env from `results/scripts/compute/` (they import fig_fp_delaygo / fig_fp_task_pair; gif2 needs the
 `results/front/fp_delaygo_C0_s4.npz` cache). Their output path `OUT` points to a scratch folder: change it before
 re-running.
 

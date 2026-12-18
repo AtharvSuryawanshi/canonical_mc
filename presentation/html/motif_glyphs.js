@@ -3,7 +3,7 @@
 // assets/motif_*.svg: 72 x 63 box, nodes r = 7.65 at bottom-left L, bottom-right R and top T; E synapses end in a
 // filled arrow head, I synapses in a bar; a synapse takes its sender's colour; reciprocal pairs are two arcs.
 //   <div class="mglyph" data-m="ee_recip"></div>   one motif of M below; data-nolab: no letters in the nodes.
-// The E-triad glyphs are the MAN classes of the directed triad census (results/scripts/triads_dense.py); each is one
+// The E-triad glyphs are the MAN classes of the directed triad census (results/scripts/compute/triads_dense.py); each is one
 // representative orientation (checked with networkx.triadic_census).
 (function () {
   const COL = { E: "var(--E)", I: "var(--I)" }, LAB = "var(--bg)";

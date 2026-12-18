@@ -2,7 +2,7 @@ import sys, contextlib, io, numpy as np, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
-sys.path.insert(0, "/home/atharv/Documents/Github/canonical_mc/results/scripts")
+sys.path.insert(0, "/home/atharv/Documents/Github/canonical_mc/results/scripts/compute")
 import fig_fp_task_pair as fpp
 from cmc.train_cog import load_checkpoint
 from fig_tv_ei_fanin import RUNS

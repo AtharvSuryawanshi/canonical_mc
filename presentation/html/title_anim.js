@@ -1,4 +1,4 @@
-// Title and Thank-you slides: the E/I network sketch of assets/title_net.svg (results/scripts/fig_title_net.py, same
+// Title and Thank-you slides: the E/I network sketch of assets/title_net.svg (results/scripts/figures/fig_title_net.py, same
 // seed, layout and edges; decoration, not data), drawn as inline SVG with theme variables so light and dark need no
 // second file, and animated: when the slide is shown the neurons appear one by one and the connections fade in; then
 // now and then a "spike" (a dot in the presynaptic colour, E blue / I red) runs along a connection, lights it up and

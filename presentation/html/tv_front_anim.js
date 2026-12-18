@@ -1,6 +1,6 @@
 // Clustered task-variance maps across the front, one network per point (its representative seed p.seed: the seed whose
 // chosen k, E and I, is closest to the mean over the point's seeds), data assets/tv_ei_front_data_f66.js
-// (window.TV_FRONT, results/scripts/tv_ei_front_data.py: the method of the slide-30 inset, fig_tv_ei_inset.py).
+// (window.TV_FRONT, results/scripts/compute/tv_ei_front_data.py: the method of the slide-30 inset, fig_tv_ei_inset.py).
 //
 //  .anim-tvfront  (appendix "Task-variance maps across the front"): left, the front twice (E, I), points coloured by
 //     the silhouette of the static map (silhouette_f66.svg: mean over k = 3-20 and the point's networks, viridis, same

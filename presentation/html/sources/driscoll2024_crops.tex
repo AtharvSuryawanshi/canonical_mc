@@ -1,0 +1,13 @@
+% Vector crops of Driscoll, Shenoy & Sussillo 2024 (Nat. Neurosci.), from papers/driscoll2024.pdf.
+% Page 1: Fig. 3a (task-period x unit variance matrix, modular clusters). Page 2: Fig. 3d,e (shared fixed points
+% and ring attractor across two tasks, with the panels' own legends). main.tex uses page 1.
+% Build (in presentation/html/sources): pdflatex driscoll2024_crops.tex
+% trim = left bottom right top, in bp from the edges of the 595.276 x 790.866 page.
+\documentclass[multi=cropfig,border=0pt]{standalone}
+\usepackage{graphicx}
+\newenvironment{cropfig}{}{}
+\newcommand{\paper}{../../../papers/driscoll2024.pdf}
+\begin{document}
+\begin{cropfig}\includegraphics[page=6,trim=12 417 311 52,clip]{\paper}\end{cropfig}
+\begin{cropfig}\includegraphics[page=6,trim=282 328 27 300,clip]{\paper}\end{cropfig}
+\end{document}

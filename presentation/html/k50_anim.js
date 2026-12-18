@@ -1,5 +1,5 @@
 // The k50 explainer (slide "The smallest group that breaks one computation"), on one real network: front66 g3_35 seed 0
-// (assets/k50_data_f66.js; before 2026-12-16 L1 front f63 seed 0, assets/k50_data.js; build_figs.py k50, from results/scripts/lesion_components_k50.py). SVG + requestAnimationFrame,
+// (assets/k50_data_f66.js; before 2026-12-16 L1 front f63 seed 0, assets/k50_data.js; build_figs.py k50, from results/scripts/compute/lesion_components_k50.py). SVG + requestAnimationFrame,
 // no libraries. The step is the number of visible fragments ".k50-frag" (three spans):
 //   0  one computation (memory): the tasks that need it (orange) and the others (grey); network intact
 //   1  clamp the optimiser's neurons one more at a time: bars = share of each task's margin lost; two gauges = the two
