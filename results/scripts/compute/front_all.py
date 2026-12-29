@@ -82,6 +82,19 @@ Parts, each cached per network as results/cache/front_all/<run>/<point>_s<seed>_
           auc_wout_EE (cosine of W_out rows), same null. Checks: hebb_rate_maxrel (vs ck mean_rate), chk_<C>_asym /
           _diag / _min / _max / _nan, init_rho vs hebb_g. Full matrices (float16, active-neuron index `units`, ntask_*
           = tasks used per pair) in runs/hebb_mats/<run>/<point>_s<seed>.npz (not git).
+  imotifs I-only triplets against the degree-preserving null of motifs9d (ms_null on the whole matrix with this
+          part's seed; only its I->I block is used: every I neuron keeps its I->I in- and out-degree; weighted: weights
+          stay with the sender). M = |W| / c on I->I, counted (M > 0.01) and weighted: i_cycle = trace(II^3) / 3 (I1->I2->I3
+          ->I1), i_fftri = sum((II @ II) * II) (I1->I2->I3 and I1->I3), i_clust = clustered I triad (reciprocal I pair
+          both linked to a third I, as e_clust), ii_recip (as motifs9d, a check). im_<kind>_<k> = observed / null mean
+          (NaN if 0), _obs, _null, _null_sd, _pup, _pdown; im_nedges_II, im_accept_II, im_changed_II, im_n_active_I.
+  wchange how far training moved each weight matrix from its initial value. Initial network rebuilt from the seed
+          (_init_model; checked against cmc.runner.make_fresh_model: wc_init_*_maxdiff). For W_in (inputs x neurons;
+          rows split into fix / stim / rule, columns into E / I targets), W_out (E neurons x outputs) and W_rec
+          (w = |W| / c as everywhere, diagonal excluded; all and per block EE, EI, IE, II): rel = ||W - W0|| / ||W0||,
+          nratio = ||W|| / ||W0|| (Frobenius), r = Pearson over entries of W with W0 (scale-free alignment; 1 = same
+          pattern). W_rec also: r_kept (over the pairs kept, w > 0.01; NaN if < 20), auc_w0 = P(w0 of a kept pair > w0
+          of a pruned pair) (did the survivors start strong?), p_kept. wc_<matrix>[_<group>]_<stat>.
 
     python results/scripts/compute/front_all.py --parts l2l,tv,motifs --jobs 4             (CPU, here: ~1 h for all)
     python results/scripts/compute/front_all.py --parts lesion --device cuda --jobs 4      (GPU)
@@ -154,7 +167,7 @@ elif FRONT == "f66":
 else:
     raise ValueError(f"CMC_FRONT must be 'l2', 'l1' or 'f66', not {FRONT!r}")
 PARTS = ("l2l", "tv", "motifs", "lesion", "sparse", "motifs9", "weights", "popsparse", "l2ltop",
-         "lesionw", "hebb", "motifs9d")  # append only: index seeds rng_for
+         "lesionw", "hebb", "motifs9d", "imotifs", "wchange")  # append only: index seeds rng_for
 SPARSE_THR = (0.01, 0.05, 0.10)
 THRESH, N_SHUFFLE, N_PERM, N_RAND, K_MAX = 1e-2, 500, 200, 20, 20
 SIZES = (("E", 10), ("E", 20), ("I", 2))
@@ -509,6 +522,74 @@ def part_motifs9d(model, ck, rng, burn=10, space=1):
             out[f"m9d_{kind}_{k}_pup"] = float((nk >= obs[k]).mean())
             out[f"m9d_{kind}_{k}_pdown"] = float((nk <= obs[k]).mean())
     out["m9d_t"] = time.time() - t0
+    return out
+
+
+def i_triplets(M, ne):
+    """I-only motif counts of M[pre, post] (counted or weighted), from its I->I block."""
+    II = M[ne:, ne:]
+    S = II + II.T
+    return {"ii_recip": (II * II.T).sum() / 2, "i_cycle": np.trace(II @ II @ II) / 3,
+            "i_fftri": ((II @ II) * II).sum(), "i_clust": (II * II.T * (S @ S)).sum() / 2}
+
+
+IMOTIFS = ("ii_recip", "i_cycle", "i_fftri", "i_clust")
+
+
+def part_imotifs(model, ck, rng):
+    tv, active, Wn = _base(model, ck)
+    ne = model.n_e
+    samples, st = ms_null(Wn > THRESH, Wn, ne, rng)
+    out = {k.replace("m9d_", "im_"): v for k, v in st.items() if k.endswith("_II")}
+    out["im_n_active_I"] = int(active[ne:].sum())
+    for kind, M, i in (("count", (Wn > THRESH).astype(float), 0), ("weighted", Wn, 1)):
+        obs = i_triplets(M, ne)
+        null = [i_triplets(s[i], ne) for s in samples]
+        for k in IMOTIFS:
+            nk = np.array([x[k] for x in null])
+            mu = nk.mean()
+            out[f"im_{kind}_{k}_obs"] = float(obs[k])
+            out[f"im_{kind}_{k}_null"] = float(mu)
+            out[f"im_{kind}_{k}_null_sd"] = float(nk.std())
+            out[f"im_{kind}_{k}"] = float(obs[k] / mu) if mu > 0 else float("nan")
+            out[f"im_{kind}_{k}_pup"] = float((nk >= obs[k]).mean())
+            out[f"im_{kind}_{k}_pdown"] = float((nk <= obs[k]).mean())
+    return out
+
+
+def _wstats(W, W0, key):
+    """rel change, norm ratio and Pearson alignment of W with its initial value W0 (same-shape float arrays)."""
+    a, b = W.ravel().astype(np.float64), W0.ravel().astype(np.float64)
+    n0 = np.linalg.norm(b)
+    r = np.corrcoef(a, b)[0, 1] if a.std() > 0 and b.std() > 0 else float("nan")
+    return {f"wc_{key}_rel": float(np.linalg.norm(a - b) / n0), f"wc_{key}_nratio": float(np.linalg.norm(a) / n0),
+            f"wc_{key}_r": float(r)}
+
+
+def part_wchange(model, ck, rng, path):
+    init = _init_model(ck)
+    out = {f"wc_{k}": v for k, v in _fresh_check(init, ck, path).items() if k.endswith("maxdiff")}
+    ne, n = model.n_e, model.n_rnn
+    c = ck["config"]
+    rs = c["rule_start"]
+    win, win0 = model.w_in.detach().numpy(), init.w_in.detach().numpy()
+    for g, rows in (("all", slice(None)), ("fix", slice(0, 1)), ("stim", slice(1, rs)), ("rule", slice(rs, None))):
+        for t, cols in (("", slice(None)), ("_E", slice(0, ne)), ("_I", slice(ne, n))):
+            out.update(_wstats(win[rows, cols], win0[rows, cols], f"win_{g}{t}"))
+    out.update(_wstats(model.w_out.detach().numpy(), init.w_out.detach().numpy(), "wout"))
+    _, _, Wn = _base(model, ck)
+    W0 = np.abs(init.effective_w_rec().detach().numpy()) / init.ei_row_scale().detach().numpy()[:, None]
+    off = ~np.eye(n, dtype=bool)
+    blocks = {"all": (slice(None), slice(None)), "EE": (slice(0, ne), slice(0, ne)), "EI": (slice(0, ne), slice(ne, n)),
+              "IE": (slice(ne, n), slice(0, ne)), "II": (slice(ne, n), slice(ne, n))}
+    for q, (r_, c_) in blocks.items():
+        o = off[r_, c_]
+        w, w0 = Wn[r_, c_][o], W0[r_, c_][o]
+        out.update(_wstats(w, w0, f"wrec_{q}"))
+        kept = w > THRESH
+        out[f"wc_wrec_{q}_p_kept"] = float(kept.mean())
+        out[f"wc_wrec_{q}_r_kept"] = float(np.corrcoef(w[kept], w0[kept])[0, 1]) if kept.sum() >= 20 else float("nan")
+        out[f"wc_wrec_{q}_auc_w0"] = _auc(w0, kept) if 0 < kept.sum() < kept.size else float("nan")
     return out
 
 
@@ -979,7 +1060,7 @@ def part_lesionw(model, ck, rng, cfg, device):
 
 # ------------------------------------------------------------------ running
 
-FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9", "l2ltop", "hebb", "motifs9d"}
+FAST_PARTS = {"sparse", "weights", "popsparse", "motifs9", "l2ltop", "hebb", "motifs9d", "imotifs", "wchange"}
 
 
 def fast_model(path):
@@ -1022,6 +1103,8 @@ def work(args):
                 res = part_lesion(model, ck, rng, cfg, device)
             elif part == "lesionw":
                 res = part_lesionw(model, ck, rng, cfg, device)
+            elif part == "wchange":
+                res = part_wchange(model, ck, rng, row["path"])
             elif part == "popsparse":
                 res = part_popsparse(model, ck, rng, cfg)
             elif part == "hebb":
@@ -1034,7 +1117,7 @@ def work(args):
             else:
                 res = {"l2l": part_l2l, "tv": part_tv, "motifs": part_motifs, "sparse": part_sparse,
                        "motifs9": part_motifs9, "weights": part_weights, "l2ltop": part_l2ltop,
-                       "motifs9d": part_motifs9d}[part](model, ck, rng)
+                       "motifs9d": part_motifs9d, "imotifs": part_imotifs}[part](model, ck, rng)
         f = cache_file(row["run"], row["point"], row["seed"], part)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(dict(run=row["run"], point=row["point"], seed=int(row["seed"]), **res)))
@@ -1110,6 +1193,8 @@ METRICS = {
     "motifs9 weighted": [f"m9_weighted_{k}" for k in MOTIFS9[:9]],
     "motifs9d counted": [f"m9d_count_{k}" for k in MOTIFS9[:9]],
     "motifs9d weighted": [f"m9d_weighted_{k}" for k in MOTIFS9[:9]],
+    "I triplets": [f"im_{kind}_{k}" for kind in ("count", "weighted") for k in IMOTIFS[1:]],
+    "weight change": ["wc_win_all_r", "wc_win_rule_r", "wc_win_stim_r", "wc_wout_r", "wc_wrec_all_r", "wc_wrec_all_r_kept"],
     "lesions": ["les_E10_fam", "les_E20_fam", "les_I2_fam", "les_E10_other", "les_E20_own", "les_I2_own"],
 }
 

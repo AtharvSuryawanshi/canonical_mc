@@ -2003,3 +2003,31 @@ Status: all open. Settings for reference (front66 `summary.json`): W_in, W_rec a
 13. **Train on the Khona & Fiete task set** (Filippo can run it).
 14. **Weight initialisation** (Matt, Joey): how are the networks initialised, and does it affect training success and
     modularity? Julijana unsure (none of the cited papers test it). Decide first.
+
+### 18.28 I triplets and weight change from init: parts `imotifs`, `wchange` (2026-12-29, Ubuntu; §18.27 items 1-2)
+
+Run locally on front66 + the L1 control (333 networks, `CMC_FRONT=f66 ... --parts imotifs,wchange --jobs 7`, ~4 min;
+set `OMP_NUM_THREADS=1` etc., else numpy's BLAS threads oversubscribe the workers). Definitions in the `front_all.py`
+docstring. Numbers: network medians per third of log synaptic cost (sparse / mid / dense), control in brackets,
+Spearman over the 330 front networks. `--aggregate --no-figs` only added columns (all old values identical).
+
+**I triplets (item 1), counted, vs the degree-preserving null (only networks with >= 5 observed and expected):**
+- I<->I reciprocal pairs over-represented: 2.2x mid, 1.2x dense (1.0); 89% of networks p < 0.05 above.
+- Closed I triangles under-represented: I cycle 0.63x mid (1.0), I feedforward triangle 0.43 / 0.62 / 0.97x; 83-92% of
+  networks p < 0.05 below. More so with fewer synapses (rho syn +0.9), a little with lower rate (rho rate -0.4).
+- Clustered I triads 1.1-1.2x (52% above), but they contain a reciprocal pair, so likely just the reciprocity.
+- So the I->I network is built from reciprocal pairs and avoids closed triangles (unlike E, where triangles and cycles are
+  over-represented, §18.20). Weighted ratios point the same way.
+- Coverage: sparse third has a median of 12 I->I synapses and 24 active I; counted ratios are measurable there in few
+  networks (166-188 of 330 networks pass the >= 5 cut).
+
+**Weight change from init (item 2); r = Pearson with the initial matrix (scale-free), nratio = ||W|| / ||W0||:**
+- Init rebuild exact (max diff 0 for W_in, W_rec, W_out).
+- All three matrices are rewritten, not fine-tuned: W_in r 0.13 / 0.16 / 0.18 (0.24), W_out 0.12-0.14 (0.16).
+- W_rec: in the control it keeps much of its random initial pattern (r 0.64), on the front far less: 0.12 / 0.24 /
+  0.36 (rho syn +0.93). With a synaptic budget the recurrent weights are learned structure, not the initial random matrix.
+- Which synapses survive is set by the initial weight: AUC (initial weight, kept vs pruned) 0.97 / 0.92 / 0.86 (0.94).
+  How strong a survivor ends up is not: r over kept synapses 0.03 / 0.06 / 0.22 (0.54).
+- The rate budget acts on the input and output weights: lower rate -> smaller W_in (nratio 2.1-3.0, rho rate +0.93) and
+  a much larger readout (W_out 16-18x its initial norm vs 3.8x in the control, rho rate -0.77), i.e. the readout scales
+  up to read sparse, low rates. The rule inputs are the least like their initial values (r 0.07-0.10).
