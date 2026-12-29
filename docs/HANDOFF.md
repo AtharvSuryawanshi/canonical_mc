@@ -1961,3 +1961,45 @@ Also `lesion_masks_summary.txt` and `lesion_masks_log/` (logs, `analysis/` famil
   margin first, k up to 18): another task loses > 5 points from k = 3, at 18 the decision tasks have lost half and the
   others 40 points: not separable; (4) across the front: separable count per computation and median k50. Details in
   the speaker notes. Checked in light and dark.
+
+### 18.27 To explore after the final talk: meeting feedback (2026-12-29, Ubuntu)
+
+From the meeting notes after the 2026-12-17 talk. Slide numbers are the talk deck's; titles given where they moved.
+Status: all open. Settings for reference (front66 `summary.json`): W_in, W_rec and W_out all trained (`freeze` empty),
+`sigma_rec` 0.05 in training, evaluation noise-free (`eval_noise_level` 0, no input noise).
+
+**Main (from the meeting)**
+1. **I->I motifs, especially I triplets** (slide 29, motifs): count I-I-I motifs against the degree-preserving null
+   (as part `motifs9d`); what does I->I connectivity do for the tasks? New counts on the existing networks.
+2. **Input/output vs recurrent weights**: how much do W_in and W_out change in training compared with W_rec, and what
+   does the recurrent part contribute to the computation? Initial weights rebuilt from the seed (`front_all._init_model`,
+   already used by part `hebb` for W_rec).
+3. **Noise and the clamp mean** (slide 13, the network): say on the slide that the networks get noise (check in the code
+   which: recurrent, input, both); the mean we clamp to is a mean over trials and time, not a constant within one trial.
+   Does Driscoll et al. 2024 use noise?
+4. **What the clamp averages over** (slide 40, "Clamping a task's top neurons"): over different conditions of one task
+   (different stimuli = different computations) or over repeats of one condition with different noise? Pin down from
+   the code, then state it on the slide.
+5. **Why decision / context / modality / integration are not separable when memory is** (slide 43, smallest group):
+   because of the recurrent network, or are they carried by W_in / W_out? Linked to 2.
+6. **Overlap between the groups of separable computations across the budgets** (slide 49, "Do computational groups
+   overlap in neurons?"): how big, and do the rate and synaptic budgets change it differently? Not done in previous
+   work. Extends the k50 overlap maps.
+
+**Future**
+7. **A decorrelation cost as a third budget** (Barlow Twins style; check the method in the Welch Labs video). New training.
+8. **Motif clamping**: clamp a motif's neurons to their mean (cutting connections creates new motifs), see which tasks
+   break.
+9. **Separability via task overlap**: across tasks and their periods, which neurons are active in the same way? An
+   alternative to the current method (which may be more accurate already).
+
+**Less important (maybe unnecessary)**
+10. **Autapses** (slide 13): train with self-connections to link to Khona & Fiete; do recurrent E-E motifs go, what
+    happens to memory neurons? New training.
+11. **A sturdier choice of the number of clusters** than the silhouette score (clustering slide).
+12. **Penalty vs hard budget** (slide 15, Matt): a weight penalty does not guarantee staying under a wiring budget, so we
+    project onto the L1 ball. Wording only. (The note ends "therefore we should regularise the weights": probably a
+    slip; check with the user.)
+13. **Train on the Khona & Fiete task set** (Filippo can run it).
+14. **Weight initialisation** (Matt, Joey): how are the networks initialised, and does it affect training success and
+    modularity? Julijana unsure (none of the cited papers test it). Decide first.
