@@ -2031,3 +2031,103 @@ Spearman over the 330 front networks. `--aggregate --no-figs` only added columns
 - The rate budget acts on the input and output weights: lower rate -> smaller W_in (nratio 2.1-3.0, rho rate +0.93) and
   a much larger readout (W_out 16-18x its initial norm vs 3.8x in the control, rho rate -0.77), i.e. the readout scales
   up to read sparse, low rates. The rule inputs are the least like their initial values (r 0.07-0.10).
+
+### 18.29 Where the computation lives: W_in / W_rec / W_out, and the memory group (2026-12-29, Ubuntu)
+
+**Main message: with W_in and W_out trainable, part of the computation (and part of the rate saving) sits in them,
+not only in W_rec.** Memory is the computation that lives in the recurrent weights; decision / context / integration
+are split between the input route and W_rec; Go / RT Go / Anti / RT Anti barely need learned recurrence. All tests below
+are on a few networks (one seed per point) unless stated; noise-free evaluation trials as part lesion.
+
+Networks ("4 corners"): unconstrained = l1front/control s0; synaptic budget = front66 g0_41 s0 (high rate, sparse
+synapses); rate budget = g0_14 s3 (low rate, dense synapses); both = g4_06 s0. Initial weights rebuilt exactly
+(`front_all._init_model`). Scripts `weight_swap4.py`, `weight_reset_rule4.py` (run from a scratch copy that was
+later wiped; the repo files are those scripts with output paths changed, not rerun since; outputs go to
+`results/cache/front_all_f66/weight_tests/` when rerun). Training settings: W_in, W_rec, W_out all trained, recurrent
+noise sigma_rec 0.05 in training, evaluation noise-free.
+
+**1. Swap test** (one trained matrix put back to its initial value, the other two trained; tasks >= 0.6 of 20,
+unconstrained / synaptic / rate / both): W_in reset 0 / 0 / 0 / 0; W_out reset 4 / 0 / 0 / 0; W_rec reset 4 / 4 / 4 / 4,
+always Go, RT Go, Anti, RT Anti (0.97-1.0). Same with the initial pattern rescaled to the trained norm ("@norm"), so not
+a size effect. Matching tasks at ~0.5 = chance (binary), not counted.
+
+**2. Partial reset W = W0 + a (W - W0)** (smallest a with accuracy >= 0.6; unconstrained / synaptic / rate / both):
+
+| task | W_rec | W_in | W_out |
+|---|---|---|---|
+| Go, RT Go, Anti, RT Anti | 0 everywhere | 0.3-0.6 | 0.0-0.2 |
+| DM 1 / Ctx DM 1 / Multi DM (integration) | 0.3 / 0.7 / 0.2-0.3 / 0.5-0.6 | 0.3-0.7 | 0.1-0.2 |
+| Dly DM 1 / Multi Dly DM / Matching | 0.6 / 0.9 / 0.7 / 0.8-0.9 | 0.4-0.8 | 0.1-0.2 |
+
+- Memory tasks need almost all of the learned W_rec, most strictly with sparse synapses (only a >= 0.9 works).
+- Integration (Multi DM) behaves exactly like DM / Ctx DM; with a delay (Multi Dly DM) like the memory tasks. Consistent
+  with k50: integration separable in 0 of 275 networks. Not a computation of its own; it runs on the decision machinery.
+- The readout needs only 10-20% of its learned change (mostly a matter of size). In the rate-budget network the readout
+  reads nothing at a = 0 and everything from a = 0.2.
+
+**3. Task similarity from W_in's rule rows** (Pearson over neurons of two tasks' rule-input weights; init |r| ~0.05):
+- DM 1, DM 2, Ctx DM 1/2, Multi DM form one block in every network (a shared decision input route); Ctx Dly DM 1/2 +
+  Multi Dly DM a second; Go/RT Go and Anti/RT Anti merge under budgets.
+- Memory tasks get no shared input route: memory-memory pairs r 0.02-0.27 vs non-memory pairs 0.21-0.44.
+- Reading: the mixing of decision / context / modality starts at the input (fits their non-separability, meeting item 5);
+  memory's separability comes from the recurrent network. Agreement with the task-unit table only moderate (Spearman
+  +0.20 to +0.32). Budgets shift the whole matrix positive (a shared component under the rate budget).
+
+**4. The rate budget is partly met by rescaling W_in and W_out** (from part `wchange`, 18.28; the loophole predicted in
+docs/MOO_BUDGETS.md 6.1): lower rate -> smaller W_in (rho +0.93) and a 16-18x larger readout (control 3.8x, rho -0.77).
+Part of every rate-side result may be this rescaling, not computation.
+
+**5. Initialisation picks the candidate synapses** (part `wchange`; docs/MOO_BUDGETS.md 6.2): kept vs pruned by initial
+weight AUC 0.97 sparse / 0.86 dense; the survivors' final strength is unrelated to their initial one (r 0.03-0.22).
+
+**6. Memory group's motifs** (`memgroup_motifs.py`, subagent; all 298 networks with a separable memory or anti group,
+E members only, >= 3 E members: 261 memory, 163 anti; degree-preserving null 100 samples, group fixed; instances split
+by the number of members; controls 50 random and 50 degree-matched sets; report `front_all_f66/memgroup_motifs/report.txt`):
+- Partly yes. Memory neurons sit in more over-represented E-E motifs than their degree explains: motifs touching the
+  group beat degree-matched sets in 65-79% of networks (counted), 82-98% (weighted); touching ratio e.g. clustered triad
+  1.56 vs 1.34 degree-matched (population medians, networks with >= 20 touching instances).
+- Specific to memory: anti groups beat degree-matched sets in only 5-11% (depleted of motifs). Memory and anti groups
+  barely overlap (0.2 shared E neurons).
+- But not "motifs exist because of memory": instances with no memory neuron show nearly the full excess (1.27 vs 1.31);
+  memory carries 20-40% of the excess. Memory E neurons are in-degree hubs (1.28x inputs, out-degree 1.03x);
+  connections among them are at null level (0.99): the enrichment is memory neuron + non-members, not a clique.
+- Strongest at intermediate wiring cost; ~chance in the densest third; too few instances in the sparsest third
+  (g0_41, g4_06 have 0-20 instances in total).
+
+**7. Reset only the memory group's recurrent synapses** (`memgroup_reset.py`, subagent; 5 networks; group = k50
+memory group; controls 10 random E/I-matched sets and 3 weight-matched sets; `front_all_f66/memgroup_reset/`):
+
+| network (k50 E/I) | trained mem / other | group in+out reset (a = 0) | random mean [min] | weight-matched | whole W_rec reset |
+|---|---|---|---|---|---|
+| g3_35 s0 (5/4) | .99 / 1.00 | **.71 / 1.00** | .93 [.83] / 1.00 | .93 / 1.00 | .30 / .55 |
+| g0_14 s4, rate (4/5) | 1.00 / 1.00 | **.64 / .99** | .88 [.80] / 1.00 | .90 / 1.00 | .30 / .54 |
+| g4_06 s0, both (7/1) | .97 / 1.00 | **.47 / .91** | .72 [.48] / .86 | .69 / .84 | .32 / .33 |
+| g0_41 s2, synaptic (9/1) | .93 / .99 | .51 / .90 | .50 [.38] / .63 | .45 / .66 | .28 / .20 |
+| control s1 (10/14) | 1.00 / 1.00 | .74 / .99 | .70 [.63] / .95 | .72 / .97 | .25 / .46 |
+
+- In 3 of 5 networks (budget-constrained, W_rec dense enough) the memory group's learned synapses carry memory-specific
+  function: below the worst random set on memory tasks, other tasks spared; size and total weight do not explain it.
+- Inputs to and outputs from the group both matter (g3_35: in .79, out .72 vs random .95 / .94); synapses among group
+  members almost nothing (only k^2 entries). Resetting only the kept synapses gives the same: learned values, not
+  re-added connections. Graded in a.
+- Not in the control (memory distributed) or the sparsest network (any 10 of 69 active neurons hit everything).
+- Only part of the memory computation: the group reset takes memory to .47-.74, not to the ~.3 of a whole-W_rec reset.
+
+**Also learned today (meeting items 3-4):** the clamp value of part lesion (`lesion_taskgroups.lesion_changes`) is, per
+time step, the mean rate over the evaluation batch of the same task (different stimulus conditions, noise-free
+trials), not over noise repeats; evaluation is noise-free, training has recurrent noise.
+
+**Decided / open (not started):**
+- **The question.** "Where does each computation live" is answered above, but the project question is whether cortex-like
+  motifs and modules emerge in the recurrent circuit. With trainable W_in / W_out part of the computation and of the rate
+  saving sits outside W_rec, so the recurrent analyses see only part of it. Next (cluster, later): **train with W_in and
+  W_out frozen** (at least W_out frozen, `--freeze w_out --w-out-init fanin`, which closes the rescaling loophole):
+  (1) unconstrained network first, check all 20 tasks are learned and how many steps it needs; (2) three rays (rate,
+  synaptic, both) x ~8 budgets x 2-3 seeds, batched, to find the cliffs (earlier ray runs exist: `dale_all_rays3_5seed`,
+  `rateray`, `wiringray`); (3) then a front. Expected: the rate wall moves to higher rates (a fixed readout cannot
+  amplify low rates); how far it moves measures how much of the rate effect was rescaling. Add `--budget-ramp` (init).
+- **Initialisation (meeting item 14):** no big sweep. Two weights-only checks: overlap of the kept synapses with the
+  strongest-k initial synapses (same k); motifs of the network pruned by initial weight against the same null
+  (ratio ~1 while trained networks show 2-8x = motifs are learned). Plus `--budget-ramp` in the frozen pilot.
+- Whole-front versions of the swap / partial reset / rule similarity: not worth it now (4 networks are clear; at most
+  2-3 seeds per corner for a slide).

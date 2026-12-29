@@ -1,0 +1,15 @@
+g3_35 s0: k50 9 (5E 4I) G=[0, 25, 47, 90, 135, 205, 207, 237, 252], 243 conditions, group in+out Wn 129.63, rand 122.30 [113.87,132.22], wmatch 129.63-129.63
+  task 1/20 in 14 s
+  done 341 s; trained acc min 0.974 (npz acc0 min 0.966)
+g0_41 s2: k50 10 (9E 1I) G=[38, 39, 43, 77, 118, 138, 150, 190, 201, 213], 243 conditions, group in+out Wn 36.65, rand 27.20 [18.65,36.97], wmatch 36.64-36.65
+  task 1/20 in 14 s
+  done 234 s; trained acc min 0.844 (npz acc0 min 0.841)
+g0_14 s4: k50 9 (4E 5I) G=[44, 50, 148, 191, 225, 240, 242, 246, 254], 243 conditions, group in+out Wn 223.32, rand 215.48 [199.30,243.67], wmatch 223.31-223.33
+  task 1/20 in 14 s
+  done 219 s; trained acc min 0.974 (npz acc0 min 0.963)
+g4_06 s0: k50 8 (7E 1I) G=[38, 64, 94, 111, 148, 155, 202, 228], 243 conditions, group in+out Wn 28.22, rand 21.84 [14.24,30.46], wmatch 28.21-28.23
+  task 1/20 in 14 s
+  done 156 s; trained acc min 0.849 (npz acc0 min 0.838)
+control s1: k50 24 (10E 14I) G=[0, 1, 15, 19, 36, 41, 81, 116, 180, 196, 204, 205, 214, 216, 218, 220, 221, 224, 230, 231, 236, 251, 252, 254], 243 conditions, group in+out Wn 424.96, rand 431.42 [420.48,446.66], wmatch 424.96-424.96
+  task 1/20 in 9 s
+  done 151 s; trained acc min 0.984 (npz acc0 min 0.977)

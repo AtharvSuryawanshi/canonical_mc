@@ -243,6 +243,7 @@ runs/**/*.pt
 runs/**/runs.csv.appended
 runs/**/*_slim/
 runs/hebb_mats/
+runs/memgroup_motifs/
 
 # LaTeX build files (archived LaTeX deck, paper crops in presentation/html/sources)
 *.aux

@@ -1,0 +1,140 @@
+298 networks analysed
+
+=== selected networks
+
+control s0  log10 rate -0.47  log10 wiring -1.59  memory k50 36 (32 E, 4 I), active E 204
+  p(conn) obs/null: mm 0.693/0.674  mr 0.662/0.665  rm 0.656/0.660  rr 0.653/0.653
+  EE degree in/out: memory 134.4/135.3, other active E 132.9/132.7
+  count ee_recip total 1.03 | touch 1.02 rand 1.03 [1.02,1.04] pct 0.24 deg 1.03 pct 0.28 | classes(members:obs/null=ratio) 0:6480/6264.9=1.03(p0.00) 1:2461/2420.2=1.02(p0.04) 2:247/225.6=1.10(p0.02)
+  count e_fftri  total 1.00 | touch 1.00 rand 1.00 [1.00,1.01] pct 0.18 deg 1.00 pct 0.18 | classes(members:obs/null=ratio) 0:1402988/1394926.0=1.01(p0.00) 1:808738/813007.9=0.99(p0.80) 2:155722/152246.1=1.02(p0.01) 3:9921/9164.2=1.08(p0.05)
+  count e_cycle  total 1.00 | touch 1.00 rand 1.00 [1.00,1.01] pct 0.14 deg 1.00 pct 0.20 | classes(members:obs/null=ratio) 0:465226/463393.0=1.00(p0.00) 1:268521/270324.0=0.99(p0.84) 2:51767/50687.9=1.02(p0.02) 3:3306/3059.5=1.08(p0.07)
+  count e_clust  total 1.04 | touch 1.03 rand 1.03 [1.02,1.05] pct 0.26 deg 1.03 pct 0.32 | classes(members:obs/null=ratio) 0:1895985/1823953.6=1.04(p0.00) 1:1098642/1075898.8=1.02(p0.03) 2:216651/203794.2=1.06(p0.00) 3:14254/12419.4=1.15(p0.02)
+  weigh ee_recip total 1.10 | touch 1.20 rand 1.11 [1.03,1.15] pct 1.00 deg 1.07 pct 1.00 | classes(members:obs/null=ratio) 0:1.06(p0.00) 1:1.17(p0.00) 2:1.54(p0.00)
+  weigh e_fftri  total 1.05 | touch 1.08 rand 1.04 [1.01,1.09] pct 0.86 deg 1.04 pct 1.00 | classes(members:obs/null=ratio) 0:1.02(p0.03) 1:1.07(p0.00) 2:1.15(p0.00) 3:1.31(p0.04)
+  weigh e_cycle  total 1.01 | touch 1.05 rand 1.01 [0.98,1.04] pct 1.00 deg 1.00 pct 1.00 | classes(members:obs/null=ratio) 0:0.99(p0.95) 1:1.03(p0.02) 2:1.15(p0.00) 3:1.30(p0.01)
+  weigh e_clust  total 1.18 | touch 1.29 rand 1.18 [1.10,1.24] pct 1.00 deg 1.14 pct 1.00 | classes(members:obs/null=ratio) 0:1.09(p0.00) 1:1.23(p0.00) 2:1.53(p0.00) 3:1.95(p0.00)
+
+control s2  log10 rate -0.49  log10 wiring -1.50  memory k50 32 (29 E, 3 I), active E 204
+  p(conn) obs/null: mm 0.750/0.737  mr 0.730/0.732  rm 0.718/0.720  rr 0.712/0.711
+  EE degree in/out: memory 146.7/148.7, other active E 145.0/144.7
+  count ee_recip total 1.02 | touch 1.02 rand 1.02 [1.01,1.03] pct 0.70 deg 1.01 pct 1.00 | classes(members:obs/null=ratio) 0:7829/7706.9=1.02(p0.00) 1:2725/2677.8=1.02(p0.00) 2:236/220.4=1.07(p0.03)
+  count e_fftri  total 1.00 | touch 1.00 rand 1.00 [1.00,1.01] pct 0.20 deg 1.00 pct 0.30 | classes(members:obs/null=ratio) 0:1907999/1903221.9=1.00(p0.06) 1:993494/996483.8=1.00(p0.78) 2:168201/166066.1=1.01(p0.10) 3:9262/8793.6=1.05(p0.11)
+  count e_cycle  total 1.00 | touch 1.00 rand 1.00 [1.00,1.00] pct 0.14 deg 1.00 pct 0.26 | classes(members:obs/null=ratio) 0:634432/633285.4=1.00(p0.09) 1:330129/331712.6=1.00(p0.85) 2:55985/55287.2=1.01(p0.10) 3:3096/2931.1=1.06(p0.12)
+  count e_clust  total 1.02 | touch 1.02 rand 1.02 [1.01,1.03] pct 0.50 deg 1.01 pct 0.96 | classes(members:obs/null=ratio) 0:2762124/2713113.4=1.02(p0.00) 1:1463092/1440309.5=1.02(p0.01) 2:253307/242610.9=1.04(p0.01) 3:14336/12949.3=1.11(p0.04)
+  weigh ee_recip total 1.07 | touch 1.14 rand 1.07 [1.02,1.12] pct 1.00 deg 1.03 pct 1.00 | classes(members:obs/null=ratio) 0:1.04(p0.00) 1:1.14(p0.00) 2:1.17(p0.03)
+  weigh e_fftri  total 1.05 | touch 1.08 rand 1.04 [0.99,1.08] pct 0.94 deg 1.04 pct 1.00 | classes(members:obs/null=ratio) 0:1.03(p0.01) 1:1.08(p0.00) 2:1.10(p0.01) 3:1.05(p0.31)
+  weigh e_cycle  total 1.02 | touch 1.06 rand 1.02 [0.99,1.04] pct 0.98 deg 1.00 pct 1.00 | classes(members:obs/null=ratio) 0:0.99(p0.73) 1:1.05(p0.00) 2:1.07(p0.03) 3:1.03(p0.35)
+  weigh e_clust  total 1.14 | touch 1.22 rand 1.14 [1.07,1.18] pct 1.00 deg 1.10 pct 1.00 | classes(members:obs/null=ratio) 0:1.09(p0.00) 1:1.20(p0.00) 2:1.28(p0.00) 3:1.24(p0.07)
+
+g0_41 s2  log10 rate -0.69  log10 wiring -2.48  memory k50 10 (9 E, 1 I), active E 44
+  p(conn) obs/null: mm 0.028/0.011  mr 0.010/0.006  rm 0.022/0.014  rr 0.009/0.008
+  EE degree in/out: memory 1.9/0.9, other active E 1.1/1.2
+  count ee_recip total 2.86 | touch 0.00 rand 0.00 [0.00,25.00] pct 0.00 deg 16.67 pct 0.00 | classes(members:obs/null=ratio) 0:1/0.3=3.23(p0.28) 1:0/0.0=0.00(p1.00) 2:0/0.0=nan(p1.00)
+  count e_fftri  total 3.70 | touch 0.00 rand 0.00 [0.00,8.21] pct 0.00 deg 0.00 pct 0.00 | classes(members:obs/null=ratio) 0:3/0.5=5.66(p0.01) 1:0/0.3=0.00(p1.00) 2:0/0.0=0.00(p1.00) 3:0/0.0=nan(p1.00)
+  count e_cycle  total 5.26 | touch 0.00 rand 16.67 [0.00,nan] pct 0.00 deg 50.00 pct 0.00 | classes(members:obs/null=ratio) 0:1/0.1=9.09(p0.11) 1:0/0.1=0.00(p1.00) 2:0/0.0=0.00(p1.00) 3:0/0.0=nan(p1.00)
+  count e_clust  total 0.00 | touch nan rand nan [nan,nan] pct 0.00 deg nan pct 0.00 | classes(members:obs/null=ratio) 0:0/0.0=0.00(p1.00) 1:0/0.0=nan(p1.00) 2:0/0.0=nan(p1.00) 3:0/0.0=nan(p1.00)
+  weigh ee_recip total 1.18 | touch 0.00 rand 0.00 [0.00,25.85] pct 0.26 deg 13.42 pct 0.18 | classes(members:obs/null=ratio) 0:1.31(p0.15) 1:0.00(p0.46) 2:3.98(p0.01)
+  weigh e_fftri  total 2.80 | touch 0.00 rand 0.00 [0.00,0.01] pct 0.28 deg 0.00 pct 0.46 | classes(members:obs/null=ratio) 0:4.43(p0.08) 1:0.00(p0.42) 2:0.00(p0.29) 3:0.00(p0.08)
+  weigh e_cycle  total 5.10 | touch 0.00 rand 12.78 [0.00,3251447.72] pct 0.16 deg 298.07 pct 0.00 | classes(members:obs/null=ratio) 0:7.25(p0.03) 1:0.00(p0.86) 2:0.00(p0.30) 3:0.00(p0.03)
+  weigh e_clust  total 0.00 | touch 0.15 rand 2.67 [0.00,6.57] pct 0.28 deg 4.95 pct 0.04 | classes(members:obs/null=ratio) 0:0.00(p0.07) 1:0.17(p0.29) 2:0.00(p0.34) 3:0.00(p0.08)
+
+g0_41 s1  log10 rate -0.68  log10 wiring -2.48  memory k50 22 (19 E, 3 I), active E 142
+  p(conn) obs/null: mm 0.018/0.010  mr 0.008/0.009  rm 0.010/0.010  rr 0.009/0.008
+  EE degree in/out: memory 1.7/1.7, other active E 1.4/1.6
+  count ee_recip total 6.62 | touch 4.76 rand 6.90 [0.00,14.68] pct 0.30 deg 6.16 pct 0.36 | classes(members:obs/null=ratio) 0:7/0.9=7.45(p0.00) 1:1/0.4=2.63(p0.31) 2:1/0.0=25.00(p0.04)
+  count e_fftri  total 2.78 | touch 3.23 rand 3.33 [1.44,6.03] pct 0.46 deg 3.05 pct 0.60 | classes(members:obs/null=ratio) 0:7/2.8=2.48(p0.01) 1:6/1.6=3.85(p0.00) 2:0/0.3=0.00(p1.00) 3:0/0.0=0.00(p1.00)
+  count e_cycle  total 3.40 | touch 1.56 rand 3.81 [0.00,9.33] pct 0.18 deg 2.38 pct 0.18 | classes(members:obs/null=ratio) 0:4/0.8=4.82(p0.02) 1:1/0.6=1.67(p0.45) 2:0/0.0=0.00(p1.00) 3:0/0.0=nan(p1.00)
+  count e_clust  total 4.76 | touch 0.00 rand 0.00 [0.00,20.00] pct 0.00 deg 0.00 pct 0.00 | classes(members:obs/null=ratio) 0:1/0.1=7.69(p0.09) 1:0/0.1=0.00(p1.00) 2:0/0.0=0.00(p1.00) 3:0/0.0=nan(p1.00)
+  weigh ee_recip total 7.38 | touch 11.87 rand 9.87 [0.00,57.64] pct 0.58 deg 8.75 pct 0.64 | classes(members:obs/null=ratio) 0:5.83(p0.03) 1:11.35(p0.00) 2:18.24(p0.01)
+  weigh e_fftri  total 1.96 | touch 0.85 rand 1.38 [0.29,7.37] pct 0.38 deg 1.14 pct 0.30 | classes(members:obs/null=ratio) 0:2.63(p0.11) 1:1.01(p0.29) 2:0.00(p0.74) 3:0.00(p0.25)
+  weigh e_cycle  total 5.17 | touch 0.65 rand 6.22 [0.00,21.55] pct 0.22 deg 5.02 pct 0.30 | classes(members:obs/null=ratio) 0:9.94(p0.03) 1:0.69(p0.21) 2:0.00(p0.86) 3:1.34(p0.17)
+  weigh e_clust  total 15.02 | touch 0.00 rand 0.00 [0.00,344.05] pct 0.22 deg 0.00 pct 0.42 | classes(members:obs/null=ratio) 0:17.43(p0.01) 1:0.00(p0.17) 2:0.00(p0.11) 3:26.13(p0.02)
+
+g0_14 s2  log10 rate -1.82  log10 wiring -1.34  memory k50 20 (16 E, 4 I), active E 143
+  p(conn) obs/null: mm 0.567/0.573  mr 0.640/0.638  rm 0.565/0.576  rr 0.640/0.644
+  EE degree in/out: memory 121.4/132.7, other active E 134.5/133.2
+  count ee_recip total 1.02 | touch 1.05 rand 1.03 [1.01,1.05] pct 0.94 deg 1.04 pct 0.86 | classes(members:obs/null=ratio) 0:8438/8294.7=1.02(p0.00) 1:1260/1203.0=1.05(p0.00) 2:44/39.1=1.13(p0.15)
+  count e_fftri  total 1.00 | touch 1.01 rand 1.01 [1.00,1.01] pct 0.68 deg 1.01 pct 0.54 | classes(members:obs/null=ratio) 0:2132638/2133464.5=1.00(p0.67) 1:469710/466192.1=1.01(p0.10) 2:31416/31104.8=1.01(p0.43) 3:619/625.2=0.99(p0.49)
+  count e_cycle  total 1.00 | touch 1.00 rand 1.00 [1.00,1.01] pct 0.32 deg 1.00 pct 0.24 | classes(members:obs/null=ratio) 0:705759/706271.6=1.00(p0.80) 1:154310/154128.0=1.00(p0.49) 2:10238/10292.3=0.99(p0.51) 3:198/208.3=0.95(p0.61)
+  diff_b_a = b - a
+  core_rand=np.nanmedian(cr), core_deg=np.nanmedian(cd) if len(cd) else np.nan,
+  total=obs[g].sum() / nm[g].sum(), r0=rat[g, 0], touch=touch[g], core=core[g],
+  touch_rand=np.nanmedian(tr), touch_deg=np.nanmedian(td) if len(td) else np.nan,
+  share_null=nm[g, 1:].sum() / nm[g].sum(),
+  total=obs[g].sum() / nm[g].sum(), r0=rat[g, 0], touch=touch[g], core=core[g],
+  core_rand=np.nanmedian(cr), core_deg=np.nanmedian(cd) if len(cd) else np.nan,
+  touch_rand=np.nanmedian(tr), touch_deg=np.nanmedian(td) if len(td) else np.nan,
+  total=obs[g].sum() / nm[g].sum(), r0=rat[g, 0], touch=touch[g], core=core[g],
+  share_null=nm[g, 1:].sum() / nm[g].sum(),
+
+  weigh ee_recip total 1.17 | touch 2.12 rand 1.31 [1.08,1.57] pct 1.00 deg 1.52 pct 1.00 | classes(members:obs/null=ratio) 0:1.02(p0.17) 1:2.03(p0.00) 2:4.88(p0.00)
+  weigh e_fftri  total 1.14 | touch 1.54 rand 1.24 [1.13,1.35] pct 1.00 deg 1.30 pct 1.00 | classes(members:obs/null=ratio) 0:1.05(p0.00) 1:1.48(p0.00) 2:2.39(p0.00) 3:2.40(p0.02)
+  weigh e_cycle  total 1.02 | touch 1.32 rand 1.09 [1.00,1.18] pct 1.00 deg 1.15 pct 1.00 | classes(members:obs/null=ratio) 0:0.95(p1.00) 1:1.29(p0.00) 2:1.81(p0.00) 3:2.29(p0.02)
+  weigh e_clust  total 1.41 | touch 2.70 rand 1.63 [1.34,1.94] pct 1.00 deg 1.86 pct 1.00 | classes(members:obs/null=ratio) 0:1.13(p0.00) 1:2.44(p0.00) 2:6.62(p0.00) 3:8.33(p0.00)
+
+g0_14 s0  log10 rate -1.82  log10 wiring -1.42  memory k50 8 (3 E, 5 I), active E 123
+  p(conn) obs/null: mm 0.333/0.527  mr 0.589/0.573  rm 0.514/0.531  rr 0.560/0.565
+  EE degree in/out: memory 113.3/122.0, other active E 120.3/119.8
+  count ee_recip total 1.03 | touch 1.05 rand 1.04 [0.99,1.08] pct 0.56 deg 1.03 pct 0.78 | classes(members:obs/null=ratio) 0:8036/7838.5=1.03(p0.00) 1:217/206.2=1.05(p0.03) 2:0/0.8=0.00(p1.00)
+  count e_fftri  total 1.00 | touch 1.02 rand 1.01 [1.00,1.02] pct 0.84 deg 1.01 pct 0.90 | classes(members:obs/null=ratio) 0:1957286/1958871.6=1.00(p0.99) 1:78831/77368.0=1.02(p0.01) 2:419/652.9=0.64(p0.75) 3:0/0.9=0.00(p1.00)
+  count e_cycle  total 1.00 | touch 1.00 rand 1.01 [0.99,1.02] pct 0.16 deg 1.00 pct 0.28 | classes(members:obs/null=ratio) 0:647763/648833.1=1.00(p1.00) 1:25756/25705.7=1.00(p0.36) 2:135/217.8=0.62(p0.86) 3:0/0.3=0.00(p1.00)
+  count e_clust  total 1.02 | touch 1.05 rand 1.04 [1.01,1.07] pct 0.66 deg 1.03 pct 0.88 | classes(members:obs/null=ratio) 0:2568095/2526924.6=1.02(p0.00) 1:100431/95001.8=1.06(p0.00) 2:347/740.1=0.47(p0.74) 3:0/0.9=0.00(p1.00)
+  weigh ee_recip total 1.35 | touch 3.91 rand 1.59 [0.85,2.71] pct 1.00 deg 1.53 pct 1.00 | classes(members:obs/null=ratio) 0:1.28(p0.00) 1:3.92(p0.00) 2:0.15(p0.62)
+  weigh e_fftri  total 1.35 | touch 2.23 rand 1.62 [1.18,2.38] pct 0.94 deg 1.84 pct 0.74 | classes(members:obs/null=ratio) 0:1.32(p0.00) 1:2.25(p0.00) 2:0.77(p0.48) 3:0.03(p0.73)
+  weigh e_cycle  total 1.20 | touch 1.73 rand 1.35 [0.99,1.82] pct 0.86 deg 1.52 pct 0.70 | classes(members:obs/null=ratio) 0:1.18(p0.00) 1:1.74(p0.00) 2:0.82(p0.38) 3:0.05(p0.70)
+  weigh e_clust  total 2.18 | touch 7.44 rand 2.61 [1.45,4.63] pct 1.00 deg 3.16 pct 1.00 | classes(members:obs/null=ratio) 0:1.98(p0.00) 1:7.48(p0.00) 2:2.62(p0.05) 3:0.01(p0.72)
+
+g4_06 s0  log10 rate -1.49  log10 wiring -2.56  memory k50 8 (7 E, 1 I), active E 82
+  p(conn) obs/null: mm 0.000/0.030  mr 0.019/0.015  rm 0.027/0.022  rr 0.011/0.010
+  EE degree in/out: memory 2.4/2.0, other active E 1.1/1.4
+  count ee_recip total 5.22 | touch 8.33 rand 6.90 [0.00,17.92] pct 0.64 deg 5.13 pct 0.90 | classes(members:obs/null=ratio) 0:3/0.8=3.80(p0.05) 1:3/0.3=8.82(p0.00) 2:0/0.0=0.00(p1.00)
+  count e_fftri  total 1.69 | touch 1.77 rand 2.25 [0.00,6.93] pct 0.44 deg 1.73 pct 0.50 | classes(members:obs/null=ratio) 0:2/1.2=1.61(p0.37) 1:2/1.0=2.00(p0.27) 2:0/0.1=0.00(p1.00) 3:0/0.0=nan(p1.00)
+  count e_cycle  total 3.37 | touch 4.55 rand 3.12 [0.00,13.48] pct 0.52 deg 3.64 pct 0.60 | classes(members:obs/null=ratio) 0:1/0.5=2.22(p0.41) 1:2/0.4=5.13(p0.05) 2:0/0.0=0.00(p1.00) 3:0/0.0=0.00(p1.00)
+  count e_clust  total 20.00 | touch 14.29 rand 17.14 [0.00,nan] pct 0.44 deg 22.50 pct 0.34 | classes(members:obs/null=ratio) 0:1/0.0=33.33(p0.02) 1:1/0.1=16.67(p0.06) 2:0/0.0=0.00(p1.00) 3:0/0.0=nan(p1.00)
+  weigh ee_recip total 10.14 | touch 18.10 rand 11.44 [0.00,33.84] pct 0.66 deg 10.28 pct 0.92 | classes(members:obs/null=ratio) 0:6.47(p0.00) 1:18.86(p0.00) 2:0.00(p0.91)
+  weigh e_fftri  total 2.29 | touch 2.55 rand 1.07 [0.00,13.98] pct 0.70 deg 3.19 pct 0.36 | classes(members:obs/null=ratio) 0:2.10(p0.14) 1:2.90(p0.15) 2:0.00(p0.76) 3:0.00(p0.91)
+  weigh e_cycle  total 7.25 | touch 8.42 rand 0.43 [0.00,43.37] pct 0.66 deg 13.20 pct 0.36 | classes(members:obs/null=ratio) 0:6.00(p0.05) 1:9.28(p0.02) 2:0.00(p0.85) 3:0.00(p0.90)
+  weigh e_clust  total 9.68 | touch 4.70 rand 4.29 [0.00,14628172.75] pct 0.52 deg 4.24 pct 0.52 | classes(members:obs/null=ratio) 0:12.02(p0.02) 1:5.59(p0.03) 2:0.00(p0.06) 3:0.00(p0.91)
+
+g3_35 s0  log10 rate -1.72  log10 wiring -1.62  memory k50 9 (5 E, 4 I), active E 154
+  p(conn) obs/null: mm 0.200/0.295  mr 0.246/0.245  rm 0.310/0.289  rr 0.249/0.248
+  EE degree in/out: memory 57.0/47.2, other active E 48.8/47.7
+  count ee_recip total 1.22 | touch 1.61 rand 1.25 [1.03,1.56] pct 0.98 deg 1.23 pct 1.00 | classes(members:obs/null=ratio) 0:1224/1027.0=1.19(p0.00) 1:104/65.0=1.60(p0.00) 2:2/0.9=2.30(p0.21)
+  count e_fftri  total 1.07 | touch 1.14 rand 1.10 [1.06,1.13] pct 0.98 deg 1.10 pct 1.00 | classes(members:obs/null=ratio) 0:104127/97766.1=1.07(p0.00) 1:10601/9254.7=1.15(p0.00) 2:262/233.8=1.12(p0.37) 3:0/1.5=0.00(p1.00)
+  count e_cycle  total 1.02 | touch 1.10 rand 1.04 [0.99,1.10] pct 0.94 deg 1.03 pct 1.00 | classes(members:obs/null=ratio) 0:31123/30709.4=1.01(p0.00) 1:3260/2952.9=1.10(p0.00) 2:72/76.7=0.94(p0.55) 3:0/0.5=0.00(p1.00)
+  count e_clust  total 1.38 | touch 1.85 rand 1.44 [1.18,1.76] pct 1.00 deg 1.44 pct 1.00 | classes(members:obs/null=ratio) 0:61602/46233.8=1.33(p0.00) 1:8504/4641.9=1.83(p0.00) 2:329/124.8=2.64(p0.01) 3:0/0.9=0.00(p1.00)
+  weigh ee_recip total 1.56 | touch 3.71 rand 1.64 [0.90,3.16] pct 1.00 deg 1.67 pct 1.00 | classes(members:obs/null=ratio) 0:1.42(p0.00) 1:3.68(p0.00) 2:7.44(p0.01)
+  weigh e_fftri  total 1.66 | touch 2.79 rand 1.74 [1.28,2.19] pct 1.00 deg 1.78 pct 1.00 | classes(members:obs/null=ratio) 0:1.56(p0.00) 1:2.74(p0.00) 2:4.98(p0.00) 3:0.00(p1.00)
+  weigh e_cycle  total 1.19 | touch 1.76 rand 1.31 [0.98,1.72] pct 0.96 deg 1.15 pct 1.00 | classes(members:obs/null=ratio) 0:1.13(p0.00) 1:1.73(p0.00) 2:3.00(p0.04) 3:0.00(p1.00)
+  weigh e_clust  total 3.07 | touch 7.45 rand 3.16 [1.62,6.37] pct 0.98 deg 3.60 pct 1.00 | classes(members:obs/null=ratio) 0:2.64(p0.00) 1:7.25(p0.00) 2:17.11(p0.00) 3:0.00(p0.94)
+
+=== population count memory: 261 networks (group E part >= 3)
+   motif  total  class0  touch  touch_rand  touch_deg  frac_above_deg  wilcox_p  pct_deg  frac_pct95  core  core_deg  share_null  share_exc
+ee_recip  1.974   1.743  2.521       1.818      2.002           0.739 4.641e-18     0.86       0.379 1.170     0.854       0.167      0.271
+ e_fftri  1.452   1.397  1.489       1.432      1.454           0.659 3.588e-11     0.72       0.261 1.153     1.163       0.215      0.302
+ e_cycle  1.243   1.143  1.309       1.192      1.208           0.651 5.174e-13     0.74       0.264 1.124     1.014       0.241      0.421
+ e_clust  3.272   2.633  3.804       3.023      3.232           0.690 1.208e-15     0.80       0.368 1.936     1.270       0.259      0.366
+
+=== population count anti: 163 networks (group E part >= 3)
+   motif  total  class0  touch  touch_rand  touch_deg  frac_above_deg  wilcox_p  pct_deg  frac_pct95  core  core_deg  share_null  share_exc
+ee_recip  1.551   1.605  1.050       1.496      1.278           0.129 1.046e-14     0.02       0.018 1.036     1.021       0.090      0.040
+ e_fftri  1.273   1.301  1.034       1.281      1.268           0.117 1.970e-18     0.04       0.012 1.138     1.025       0.134      0.083
+ e_cycle  1.094   1.125  0.997       1.036      1.032           0.123 3.137e-18     0.02       0.012 1.057     0.997       0.134     -0.025
+ e_clust  2.283   2.388  1.125       1.767      1.415           0.098 1.009e-16     0.02       0.000 1.134     1.093       0.125      0.078
+
+=== population weighted memory: 261 networks (group E part >= 3)
+   motif  total  class0  touch  touch_rand  touch_deg  frac_above_deg  wilcox_p  pct_deg  frac_pct95  core  core_deg  share_null  share_exc
+ee_recip  2.863   2.042  6.451       2.286      2.806           0.900 2.492e-32     1.00       0.632 1.167     0.105       0.152      0.440
+ e_fftri  1.810   1.561  2.280       1.778      1.836           0.743 1.202e-13     0.90       0.429 1.585     1.212       0.190      0.325
+ e_cycle  1.403   1.134  2.012       1.282      1.363           0.828 2.224e-17     0.92       0.437 1.349     0.847       0.211      0.570
+
+
+=== population weighted anti: 163 networks (group E part >= 3)
+   motif  total  class0  touch  touch_rand  touch_deg  frac_above_deg  wilcox_p  pct_deg  frac_pct95  core  core_deg  share_null  share_exc
+ee_recip  2.481   2.561  1.008       1.917      1.749           0.153 1.146e-17     0.06       0.037 1.142     0.408       0.104  3.545e-04
+ e_fftri  1.648   1.698  1.363       1.739      1.606           0.319 1.055e-10     0.26       0.055 1.425     1.259       0.146  1.241e-01
+ e_cycle  1.239   1.279  1.021       1.245      1.191           0.276 7.216e-11     0.16       0.049 1.179     0.926       0.153  1.526e-02
+ e_clust  4.807   5.031  1.689       3.778      3.118           0.196 1.066e-13     0.06       0.031 1.209     1.386       0.142  7.416e-02
+
+memory e_clust log(touch/touch_deg) vs log costs: corr rate nan, wiring nan, nE nan
+saved /tmp/claude-1000/-home-atharv-Documents-Github-canonical-mc/aacd5e88-bcdb-4f5a-af4e-bf5ca3e67a64/scratchpad/memwiring/memwiring_summary.png
