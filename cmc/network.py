@@ -290,6 +290,8 @@ class DaleRNN(nn.Module):
         prune_eps=0.0,
         seed=0,
         w_out_init="small",
+        w_in_scale=1.0,
+        w_out_scale=1.0,
     ):
         super().__init__()
         if activation == "tanh":
@@ -314,7 +316,11 @@ class DaleRNN(nn.Module):
         w_raw0, sign0 = _init_dale_w_rec(
             n_rnn, self.n_e, w_rec_init, target_rho, rng, w_rec_start=0.5
         )
-        w_in0 = rng.randn(n_input, n_rnn) / np.sqrt(n_input)
+        # w_in_scale / w_out_scale multiply the initial W_in / W_out after they are drawn (same random draws, so 1.0 is
+        # bit-identical to before). Meant for frozen weights (--freeze w_in,w_out), whose size training cannot fix:
+        # a frozen readout at the plain fanin size forces high rates, a frozen W_in at randn/sqrt(n_in) is too weak to
+        # learn (freeze pilots 2026-12-30: core5 learns with W_in x3, W_out x4 both frozen; docs/HANDOFF.md 18.30).
+        w_in0 = rng.randn(n_input, n_rnn) / np.sqrt(n_input) * float(w_in_scale)
 
         self.w_in = nn.Parameter(torch.from_numpy(w_in0.astype(np.float32)))
         self.w_raw = nn.Parameter(torch.from_numpy(w_raw0))  # Dale: learn magnitudes, not signed W
@@ -322,12 +328,15 @@ class DaleRNN(nn.Module):
         # Readout init: "small" (0.01 * randn, every run so far: outputs start near neutral) or
         # "fanin" (randn / sqrt(n_e): O(1) output, for a frozen readout that has to carry signal).
         if w_out_init == "small":
-            w_out_scale = 0.01
+            w_out_std = 0.01
         elif w_out_init == "fanin":
-            w_out_scale = 1.0 / math.sqrt(self.n_e)
+            w_out_std = 1.0 / math.sqrt(self.n_e)
         else:
             raise ValueError(f"w_out_init must be 'small' or 'fanin', got {w_out_init!r}")
-        self.w_out = nn.Parameter(torch.randn(self.n_e, n_output) * w_out_scale)  # Dale: E-only readout
+        w_out0 = torch.randn(self.n_e, n_output) * w_out_std
+        if float(w_out_scale) != 1.0:
+            w_out0 = w_out0 * float(w_out_scale)
+        self.w_out = nn.Parameter(w_out0)  # Dale: E-only readout
         self.b_out = nn.Parameter(torch.zeros(n_output))
 
         self.register_buffer("sign_vector", torch.from_numpy(sign0))  # Dale: fixed presynaptic sign

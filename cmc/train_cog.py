@@ -563,6 +563,8 @@ def make_dale_model(
     seed=0,
     device="cpu",
     w_out_init="small",
+    w_in_scale=1.0,
+    w_out_scale=1.0,
 ):
     # `seed` alone must determine the network. numpy's RandomState(seed) covers
     # w_in/w_rec, but w_out and the per-step training noise come from torch's
@@ -582,6 +584,8 @@ def make_dale_model(
         prune_eps=prune_eps,
         seed=seed,
         w_out_init=w_out_init,
+        w_in_scale=w_in_scale,
+        w_out_scale=w_out_scale,
     )
     rho = model.recurrent_spectral_radius()
     print(f"DaleRNN: N={n_neurons}  frac_e={frac_e}  rho(W)={rho:.3f}  activation={activation}")
@@ -1340,6 +1344,20 @@ def parse_args():
         help="DaleRNN readout init: small = 0.01*randn (default, all earlier runs), "
         "fanin = randn/sqrt(n_E) (use with --freeze w_out).",
     )
+    parser.add_argument(
+        "--w-in-scale",
+        type=float,
+        default=1.0,
+        help="DaleRNN: multiply the initial W_in by this (default 1.0 = randn/sqrt(n_in)). For a frozen W_in "
+        "(--freeze w_in,...): 3 learned core5 in the 2026-12-30 pilot, 1 did not.",
+    )
+    parser.add_argument(
+        "--w-out-scale",
+        type=float,
+        default=1.0,
+        help="DaleRNN: multiply the initial W_out by this (default 1.0). For a frozen readout (--freeze w_out "
+        "--w-out-init fanin): 4 ~ the size a trained 20-task readout reaches, so rates stay normal.",
+    )
     parser.add_argument("--plot-results", type=bool, default=False)
     parser.add_argument(
         "--save-path",
@@ -1369,6 +1387,8 @@ def _model_kwargs_from_args(args):
         "sigma_rec": args.sigma_rec,
         "prune_eps": getattr(args, "prune_eps", 0.0),
         "w_out_init": getattr(args, "w_out_init", "small"),
+        "w_in_scale": float(getattr(args, "w_in_scale", 1.0)),
+        "w_out_scale": float(getattr(args, "w_out_scale", 1.0)),
         "seed": args.seed,
     }
 

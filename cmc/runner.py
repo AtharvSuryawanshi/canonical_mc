@@ -156,6 +156,20 @@ def add_common_args(parser, n_seeds=True):
         help="DaleRNN readout init: small = 0.01*randn (default, all earlier runs), "
         "fanin = randn/sqrt(n_E) (use with --freeze w_out).",
     )
+    parser.add_argument(
+        "--w-in-scale",
+        type=float,
+        default=1.0,
+        help="DaleRNN: multiply the initial W_in by this (default 1.0 = randn/sqrt(n_in)). For a frozen W_in "
+        "(--freeze w_in,...): 3 learned core5 in the 2026-12-30 pilot, 1 did not.",
+    )
+    parser.add_argument(
+        "--w-out-scale",
+        type=float,
+        default=1.0,
+        help="DaleRNN: multiply the initial W_out by this (default 1.0). For a frozen readout (--freeze w_out "
+        "--w-out-init fanin): 4 ~ the size a trained 20-task readout reaches, so rates stay normal.",
+    )
     parser.add_argument("--output-dir", type=str, default=None)
     return parser
 

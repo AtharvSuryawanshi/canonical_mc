@@ -2131,3 +2131,35 @@ trials), not over noise repeats; evaluation is noise-free, training has recurren
   (ratio ~1 while trained networks show 2-8x = motifs are learned). Plus `--budget-ramp` in the frozen pilot.
 - Whole-front versions of the swap / partial reset / rule similarity: not worth it now (4 networks are clear; at most
   2-3 seeds per corner for a slide).
+
+### 18.30 Freezing W_in / W_out: laptop pilots and the new scale flags (2026-12-30, laptop)
+
+Question (§18.29 "decided"): what to freeze, and at what size, so the computation has to sit in W_rec. Two pilots,
+core5, unconstrained, seed 0, `w_out_init fanin`, single-network training, current battery; scripts and logs in a
+laptop scratch dir (not kept). One seed and 3-4k steps only: differences of ~0.1 are within seed noise.
+
+| run | W_in | W_out | Go | Anti | DM 1 | Ctx DM 1 | DMS | min | mean rate |
+|---|---|---|---|---|---|---|---|---|---|
+| A (4k) | trained | trained | 1.00 | 1.00 | 1.00 | .99 | .93 | .93 | 0.47 |
+| B (4k) | trained | frozen x1 | 1.00 | 1.00 | 1.00 | .95 | .84 | .84 | 1.92 |
+| C (4k) | frozen x1 | frozen x1 | .80 | .07 | .34 | .40 | .35 | .07 | 1.28 |
+| D (4k) | frozen x2 | frozen x1 | 1.00 | .78 | .83 | .67 | .55 | .55 | 1.81 |
+| F1 (3k) | frozen x3 | frozen x1 | 1.00 | 1.00 | .89 | .70 | .50 | .50 | 2.26 |
+| F2 (3k) | frozen x3 | frozen x4 | 1.00 | 1.00 | .95 | .86 | .62 | .62 | 0.87 |
+| F3 (3k) | frozen x1 | frozen x4 | 1.00 | 1.00 | .94 | .81 | .53 | .53 | 0.62 |
+| F4 (3k) | frozen, fix x2 / rings x2 / rules x5 | frozen x4 | 1.00 | 1.00 | .91 | .80 | .50 | .50 | 0.84 |
+| F5 (3k) | frozen pattern, trainable per-row gain (init 3) | frozen x4 | 1.00 | 1.00 | .96 | .87 | .62 | .62 | 0.86 |
+| F6 (3k) | trained | frozen x4 | 1.00 | 1.00 | 1.00 | .97 | .81 | .81 | 0.56 |
+
+- A frozen readout at the plain fanin size forces high rates (B 4x A; the trained readout grows 2.4x on core5, 3.8x
+  in the 20-task unconstrained networks). x4 brings the rate back down; it is a fixed size, so the rescaling loophole
+  (docs/MOO_BUDGETS.md 6.1) stays closed.
+- Both frozen at the default sizes fails on everything but Go; W_in x3 + W_out x4 learns. The rule inputs are not the
+  problem (F4 no better); learned per-row input gains stay near 3 and add nothing (F5 = F2).
+- DMS is the limit with both frozen (.62 vs .81 with trained W_in) and was rising slowly; whether it catches up with
+  150k steps on 20 tasks is open.
+- New flags `--w-in-scale`, `--w-out-scale` (DaleRNN, both CLIs, saved in model_kwargs; 1.0 bit-identical,
+  tests/test_init_scale.py).
+- Plan for the cluster: unconstrained 20 tasks, 150k, 2 seeds: (main) `--freeze w_in,w_out --w-out-init fanin
+  --w-in-scale 3 --w-out-scale 4`, (reference) `--freeze w_out --w-out-init fanin --w-out-scale 4`; then three rays
+  (rate, synaptic, both) and a front with the design that learns all 20 tasks.
